@@ -22,5 +22,13 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).slice(0, 90
   const hq = await db.collection('optimaHkQueue').orderBy('at', 'desc').limit(25).get();
   const t = (v) => v ? new Date(v).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem' }) : '';
   note('HK queue (newest 25)', hq.docs.map((d) => { const x = d.data(); return [x.hotel, x.room, x.status, t(x.at), t(x.doneAt), x.reason || ''].join(' '); }).join(' | ') || 'empty');
+  { const today = new Date().toISOString().slice(0, 10), end = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), out = {};
+    for (const [sh, hid] of Object.entries({ hostel: 'main', sola: 'hezj3h4cj', boheme: 'h9xtmhzkm', sevenseas: 'hq4tapo0a' })) {
+      const bq = await db.collection('bookings').where('hotel', '==', hid).get(); const c = { optima: 0, other: 0, optGroup: 0, lineDates: 0, groups14: 0 };
+      bq.forEach((d) => { const b = d.data() || {}; if (b.status === 'cancelled' || !b.ci || (b.co || b.ci) < today || b.ci > end) return; if (b.src === 'optima') { c.optima++; if (b.group) c.optGroup++; if ((b.rooms || []).some((r) => r.ci && (r.ci !== b.ci || r.co !== b.co))) c.lineDates++; } else c.other++; });
+      const gq = await db.collection('groups').where('hotel', '==', hid).get();
+      gq.forEach((d) => { const g = d.data() || {}; if (['confirmed', 'option'].includes(g.status) && g.ci && g.ci <= end && (g.co || g.ci) >= today) c.groups14++; });
+      out[sh] = c; }
+    note('Next 14 days', JSON.stringify(out)); }
   for (const h of ['sola', 'boheme', 'sevenseas']) { const s2 = (await db.doc('optimaState/' + h).get()).data() || {}; note('State ' + h, JSON.stringify({ lastItems: s2.lastItems, lastSaved: s2.lastSaved, at: s2.at ? new Date(s2.at).toISOString() : '' })); }
 })().catch((e) => { console.log('::error title=check::' + e.message); process.exit(1); });

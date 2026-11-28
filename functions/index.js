@@ -2224,12 +2224,14 @@ async function tenDaysOne(h, hotelName, today) {
     const co = b.co || isoAdd(b.ci, 1); if (co <= from || b.ci > days[days.length - 1]) return;
     const lines = (b.rooms || []).length ? b.rooms : [{ type: '', people: +b.people || 0, board: b.board }];
     for (const l of lines) {
+      // each room line may have its own dates (Optima, Nov 28): fall back to the booking's dates
+      const lci = l.ci || b.ci, lco = l.co || (l.ci ? isoAdd(l.ci, 1) : co);
       const ppl = Math.max(0, +l.people || 0), dorm = hostel && TD_DORM.test(String(l.type || '')), bd = tdBoard(l.board || b.board);
-      if (hostel && dorm) add(b.ci, 'cid', ppl || 1); else add(b.ci, 'ci', 1);
-      if (!dorm) add(co, 'co', 1);
+      if (hostel && dorm) add(lci, 'cid', ppl || 1); else add(lci, 'ci', 1);
+      if (!dorm) add(lco, 'co', 1);
       for (const d of days) {
-        if (stays(b.ci, co, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bd)) add(d, 'bf', ppl);
-        if (stays(b.ci, co, d) && ['hb', 'fb'].includes(bd)) add(d, 'dn', ppl);
+        if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bd)) add(d, 'bf', ppl);
+        if (stays(lci, lco, d) && ['hb', 'fb'].includes(bd)) add(d, 'dn', ppl);
       }
     }
   });
@@ -2254,8 +2256,9 @@ async function tenDaysOne(h, hotelName, today) {
   for (const [w, ds] of Object.entries(byWeek)) {
     const ref = db.doc('schedule/' + (h === 'main' ? w : w + '_' + h)), snap = await ref.get(), cur = snap.exists ? (snap.data().daily || {}) : {}, upd = {};
     for (const d of ds) {
-      const c = cur[d] || {}, keep = c.src === 'sr' ? ['ci', 'co', 'cid'] : [];
-      for (const [k, v] of Object.entries(N[d])) if (!keep.includes(k) && c[k] !== v) upd['daily.' + d + '.' + k] = v;
+      // bookings are the only source now (owner, Nov 28): night shift reports no longer hold ci/co/cid
+      const c = cur[d] || {};
+      for (const [k, v] of Object.entries(N[d])) if (c[k] !== v) upd['daily.' + d + '.' + k] = v;
     }
     if (!Object.keys(upd).length) continue;
     ds.forEach((d) => { upd['daily.' + d + '.auto'] = Date.now(); });

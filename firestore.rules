@@ -908,7 +908,7 @@ service cloud.firestore {
       allow write: if canGrp();
       // group guide page (owner, Nov 5): reception / hotel managers set the group's rooms, guide details, link key and messages
       allow update: if (frontIn(resource.data.hotel) || gmIn(resource.data.hotel) || manages(resource.data.hotel))
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guideRooms', 'guideName', 'guidePhone', 'guideKey', 'guideMsgs', 'guideAt', 'guideBy', 'guideWaReq', 'meals', 'roomPax', 'roomCat', 'halls', 'hallsAt', 'hallsBy', 'coAt', 'coBy', 'coByName', 'ciAt', 'ciBy', 'ciByName'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guideRooms', 'guideName', 'guidePhone', 'guideKey', 'guideMsgs', 'guideAt', 'guideBy', 'guideWaReq', 'meals', 'roomPax', 'roomCat', 'halls', 'hallsAt', 'hallsBy', 'coAt', 'coBy', 'coByName', 'ciAt', 'ciBy', 'ciByName', 'roomsSrc', 'roomsAt', 'roomsManAt'])
         && (!('coBy' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.coBy == request.auth.uid)
         && (!('ciBy' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.ciBy == request.auth.uid)
         && (!('halls' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.halls.size() == resource.data.get('halls', []).size())
@@ -917,6 +917,14 @@ service cloud.firestore {
     // groups without prices for reception (written only by the server: mirrorGroupPub)
     match /groupsPub/{id} {
       allow read: if canGrp() || canCeo() || (gmRole() && (roleHotels().size() == 0 || resource.data.hotel in roleHotels())) || frontIn(resource.data.hotel);
+    }
+    // Optima group bookings that matched no group (written by the server, grpopt.js)
+    // Optima agent freshness (last sync per hotel + heartbeat), written by the server only
+    match /optimaLive/{id} {
+      allow read: if signedIn();
+    }
+    match /optimaUnlinked/{h} {
+      allow read: if canGrp();
     }
     match /agents/{id} {
       allow read, write: if canGrp();

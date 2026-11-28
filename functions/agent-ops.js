@@ -711,7 +711,12 @@ async function hkPlanRun(day, opt = {}) {
   log({ kind: 'hkplan', hotel: opt.hotel || 'all', day, items: out.length, by: opt.by || 'aliana' });
   return out;
 }
-// morning: ask reception to confirm today's room assignment (06:30), build anyway at 07:30
+// Optima agent synced this hotel in the last 2 h (or sent a heartbeat while the hotel is connected) → no confirmation needed (owner, Nov 28)
+async function optFresh(h) {
+  try { const [a, b] = await Promise.all([db.doc('optimaLive/' + h).get(), db.doc('optimaLive/agent').get()]); if (!a.exists) return false;
+    return Date.now() - Math.max(+a.data().at || 0, b.exists ? +b.data().at || 0 : 0) < 2 * 36e5; } catch (e) { return false; }
+}
+// morning: ask reception to confirm today's room assignment (06:30), build anyway at 07:30 (when Optima is fresh: no question, Optima is the assignment)
 async function hkPlanMorning() {
   const cfg = { ...DEFAULTS, ...(await C.cfg('ops')) }; if (cfg.enabled !== true || cfg.hkPlan === false) return;
   const now = Date.now(), today = C.ilDate(new Date(now)), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(now)).replace(/^24/, '00');
@@ -719,12 +724,13 @@ async function hkPlanMorning() {
   for (const ht of await loadHotels()) {
     const pref = db.doc('hkPlan/' + ht.id + '__' + today), p = (await pref.get()).data() || {};
     if (p.confirmedAt || p.autoAt) continue;
+    const fresh = await optFresh(ht.id);
     if (hm >= autoAt) {
       await pref.set({ hotel: ht.id, date: today, autoAt: now }, { merge: true });
-      await hkPlanRun(today, { hotel: ht.id, note: 'הקבלה עוד לא אישרה את שיבוץ החדרים, סידרתי לפי מה שיש עכשיו.' });
+      await hkPlanRun(today, { hotel: ht.id, note: fresh ? 'לפי שיבוץ החדרים באופטימה.' : 'הקבלה עוד לא אישרה את שיבוץ החדרים, סידרתי לפי מה שיש עכשיו.' });
       continue;
     }
-    if (hm >= askAt && !p.askedAt) {
+    if (hm >= askAt && !p.askedAt && !fresh) {
       const bs = (await q('bookings', ['hotel', '==', ht.id])).filter((b) => b.status !== 'cancelled' && b.ci === today);
       const gs = (await q('groups', ['hotel', '==', ht.id])).filter((g) => ['confirmed', 'option'].includes(g.status) && require('./grpsegs.js').grpSegs(g).some((z) => z.ci === today) && !require('./grpsegs.js').segCo(g, require('./grpsegs.js').segOn(g, today)));
       if (!bs.length && !gs.length) { await pref.set({ hotel: ht.id, date: today, askedAt: now, nothing: true }, { merge: true }); continue; }
@@ -740,7 +746,14 @@ exports.opsHkPlanMorning = functions.region(REGION).runWith({ timeoutSeconds: 30
 // reception pressed "the room assignment is right" (or pressed it again after a change) → rebuild that day and tell housekeeping
 exports.opsHkPlanConfirm = functions.region(REGION).runWith({ timeoutSeconds: 300, memory: '512MB' }).firestore.document('hkPlan/{id}').onWrite(async (ch) => {
   const a = ch.after.exists ? ch.after.data() : null, b = ch.before.exists ? ch.before.data() : {};
-  if (!a || !a.confirmedAt || a.confirmedAt === b.confirmedAt || !a.hotel || !a.date || a.date < C.ilDate(new Date())) return null;
+  if (!a || !a.hotel || !a.date || a.date < C.ilDate(new Date())) return null;
+  // Optima sync changed today's/tomorrow's room assignment → rebuild without asking, no push (workers get their own assignment pushes)
+  if (a.optReq && a.optReq !== b.optReq && !(a.confirmedAt && a.confirmedAt !== b.confirmedAt)) {
+    if (!(await optFresh(a.hotel))) return null;
+    await hkPlanRun(a.date, { hotel: a.hotel, reception: false, by: 'optima', push: false });
+    return null;
+  }
+  if (!a.confirmedAt || a.confirmedAt === b.confirmedAt) return null;
   await hkPlanRun(a.date, { hotel: a.hotel, reception: false, by: 'confirm', note: a.confirmedByName ? `(אחרי אישור השיבוץ ע״י ${a.confirmedByName})` : '' });
   return null;
 });

@@ -2275,6 +2275,7 @@ async function tenDaysAll() {
   return n;
 }
 exports.tenDaysAuto = functions.region(REGION).pubsub.schedule('every 15 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await tenDaysAll(); return null; });
+exports.grpOptSync = functions.region(REGION).pubsub.schedule('every 30 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await require('./grpopt.js')(db, { write: true, today: ilDate(new Date()) }); return null; }); // group rooming lines from Optima group bookings (owner, Nov 28)
 exports.onGroupRooms = trig('groups/{id}').onUpdate(async (ch) => {
   const a = ch.after.data() || {}, b = ch.before.data() || {};
   const same = (a.guideRooms || '') === (b.guideRooms || '') && JSON.stringify(a.roomPax || {}) === JSON.stringify(b.roomPax || {}) && a.ci === b.ci && a.co === b.co && JSON.stringify(a.segs || []) === JSON.stringify(b.segs || []) && a.status === b.status && a.hotel === b.hotel && (a.ciAt || 0) === (b.ciAt || 0) && (a.coAt || 0) === (b.coAt || 0);

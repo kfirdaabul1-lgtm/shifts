@@ -7,7 +7,7 @@
 .pfold>summary::after{content:' ▾';color:var(--muted)}
 .pfold[open]>summary::after{content:' ▴'}
 .pfold[open]{padding-bottom:12px}
-</style><script src="lang.js?v=2f304538e9"></script></head><body>
+</style><script src="lang.js?v=58bfdeffdc"></script></head><body>
 <style>
 .evtop{background:var(--surface);border-bottom:1px solid var(--line)}
 .evtop-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -466,7 +466,19 @@ table.ctable{border-collapse:collapse;width:100%;min-width:620px;font-size:14px;
           <div class="actions"><button class="btn" id="prPdf">PDF דרישת תשלום</button><button class="btn" id="prWaSys" type="button" hidden style="background:#25D366;color:#fff;border-color:#25D366">📲 וואטסאפ מהמערכת</button><a class="btn" id="prWa" href="#" target="_blank" rel="noopener">שליחה בוואטסאפ</a><a class="btn" id="prOl" href="#" target="_blank" rel="noopener">שליחה ב-Outlook</a><a class="btn" id="prGm" href="#" target="_blank" rel="noopener">שליחה ב-Gmail</a><button class="btn ghost" id="prCopy">העתק נוסח</button></div>
           </details>
         </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+          <div class="sec-t" style="font-size:15px">גמר חשבון</div>
+          <div id="finList"></div>
+          <details class="pfold"><summary>🧾 גמר חשבון ושליחה ללקוח</summary>
+          <p class="meta" style="font-size:13px;color:var(--muted);margin:4px 0 8px">כל העמוד הראשון של ההצעה: פירוט הפריטים, הסיכום, התשלומים שהתקבלו והיתרה לתשלום.</p>
+          <label class="f">לתשלום עד<input id="finDue" type="date"></label>
+          <label class="f">הערה בגמר החשבון<input id="finNote" placeholder="לא חובה"></label>
+          <div class="meta" id="finSum" style="font-size:13px;color:var(--muted);margin:2px 0 8px"></div>
+          <div class="actions"><button class="btn" id="finPdf">PDF גמר חשבון</button><button class="btn" id="finWaSys" type="button" hidden style="background:#25D366;color:#fff;border-color:#25D366">📲 וואטסאפ מהמערכת</button><a class="btn" id="finWa" href="#" target="_blank" rel="noopener">שליחה בוואטסאפ</a><a class="btn" id="finOl" href="#" target="_blank" rel="noopener">שליחה ב-Outlook</a><a class="btn" id="finGm" href="#" target="_blank" rel="noopener">שליחה ב-Gmail</a><button class="btn ghost" id="finCopy">העתק נוסח</button></div>
+          </details>
+        </div>
         <div style="position:absolute;left:-20000px;top:0;width:794px" aria-hidden="true"><div class="paperwrap"><div class="doc" id="payDoc"></div></div></div>
+        <div style="position:absolute;left:-20000px;top:0;width:794px" aria-hidden="true"><div class="paperwrap"><div class="doc" id="finDoc"></div></div></div>
       </div>
 
       <div class="sec"><div class="sec-t">שמירה ושליחה</div>
@@ -1390,6 +1402,96 @@ $('#prPdf').addEventListener('click',async e=>{
   finally{btn.disabled=false;btn.textContent=old}
 });
 
+/* ---------- final account (גמר חשבון, owner Nov 29): the quote's first page (items + totals) + payments received + balance ---------- */
+const finNum=()=>`${cur.num||'—'}-ג${(cur.finals||[]).length+1}`;
+function finDocHTML(){
+  const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue),bal=Math.max(0,balance(q)),due=$('#finDue').value,note=$('#finNote').value.trim();
+  const contact=[b.contact,b.phone,b.email,b.tax?('ח.פ '+b.tax):''].filter(Boolean).map(esc).join(' · ');
+  const hours=q.event.start||q.event.end?`${q.event.start||''}–${q.event.end||''}`:'',hd=c.lines.some(l=>l.disc),paid=(q.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0);
+  return `<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(v.name)}</div>`}<div class="dtype">גמר חשבון</div></div>
+  <div class="top"><div><div class="biz sm">${esc(b.name)||esc(v.name)}</div><div class="bizc">${contact}</div></div>
+    <div class="ttl"><div>מס' ${esc(finNum())}</div><div>תאריך: ${fmtDate(today())}</div><div>${docType(q)} מס' ${q.num||'—'}</div>${due?`<div>לתשלום עד: ${fmtDate(due)}</div>`:''}</div></div>
+  <div class="vband"><b>${v.name}</b>${[v.place,esc(q.event.area||'')].filter(Boolean).join(' · ')}</div>
+  <div class="two">
+    <div><div class="lbl">לכבוד</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" style="text-align:right">${esc(q.client.phone)}</div><div dir="ltr" style="text-align:right">${esc(q.client.email)}</div></div>
+    <div><div class="lbl">פרטי האירוע</div><div>${esc(q.event.type)}</div><div>${evDateTxt(q.event,'תאריך יתואם')}${hours?' · '+hours+(evDays(q.event)>1?' בכל יום':''):''}</div><div>${q.event.guests||0} אורחים</div></div>
+  </div>
+  <table><thead><tr><th>פריט</th><th>יחידה</th><th class="n">כמות</th><th class="n">מחיר</th>${hd?'<th class="n">הנחה</th>':''}<th class="n">סה״כ</th></tr></thead><tbody>
+  ${c.lines.map(l=>`<tr><td>${esc(l.name)||'—'}</td><td>${UNIT_L[l.unit]||'קבוע'}${(l.unit==='gday'||l.unit==='day')&&evDays(q.event)>1?' × '+evDays(q.event):''}</td><td class="n">${l.qty}</td><td class="n">${money(l.price)}</td>${hd?`<td class="n">${l.disc?l.disc+'%':'—'}</td>`:''}<td class="n">${money(l.total)}</td></tr>`).join('')}
+  </tbody></table>
+  <div class="tot">
+    <div><span>סכום ביניים</span><span>${money(c.sub)}</span></div>
+    ${c.disc?`<div><span>הנחה ${q.discount}%</span><span>-${money(c.disc)}</span></div>`:''}
+    <div><span>סה״כ לפני מע״מ</span><span>${money(c.net)}</span></div>
+    <div><span>מע״מ ${settings.vatRate}%</span><span>${money(c.vat)}</span></div>
+    ${c.tip?`<div><span>סה״כ לפני טיפ</span><span>${money(c.preTip)}</span></div><div><span>טיפ ${c.tipPct}%</span><span>${money(c.tip)}</span></div>`:''}
+    <div class="g"><span>סה״כ</span><span>${money(c.total)}</span></div>
+    ${(q.payments||[]).map(p=>`<div><span>שולם: ${PAY_KIND[p.kind]||'תשלום'}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')}
+    ${paid?`<div><span>סה״כ שולם</span><span>-${money(paid)}</span></div>`:''}
+    <div class="g"><span>יתרה לתשלום</span><span>${money(bal)}</span></div>
+  </div>
+  ${note?`<div class="notes"><div class="lbl">הערה</div>${esc(note)}</div>`:''}
+  ${bal>0.5&&b.pay?`<div class="notes"><div class="lbl">פרטי תשלום</div>${esc(b.pay)}</div>`:''}`;
+}
+function finText(){
+  const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue),bal=Math.max(0,balance(q)),due=$('#finDue').value,note=$('#finNote').value.trim();
+  const paid=(q.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0),where=v.name+(q.event.area?` (${q.event.area})`:'');
+  return `שלום ${q.client.name||''},\n\nמצורף גמר חשבון מס' ${finNum()} עבור ${q.event.type} ב${where}${q.event.date?`, ${evDateTxt(q.event)}`:''} (${docType(q)} מס' ${q.num||''}).\n\nסה״כ: ${money(c.total)} כולל מע״מ\n${paid?`שולם: ${money(paid)}\n`:''}${bal>0.5?`יתרה לתשלום: ${money(bal)}${due?` עד ${fmtDate(due)}`:''}`:'החשבון סגור, תודה!'}\n${note?`\n${note}\n`:''}${bal>0.5&&b.pay?`\nפרטי תשלום:\n${b.pay}\n`:''}\nתודה,\n${b.contact||b.name||''}${b.phone?'\n'+b.phone:''}`.trim();
+}
+function renderFinal(){
+  if(!$('#finDue'))return;
+  const c=calc(cur),bal=Math.max(0,balance(cur));
+  $('#finSum').textContent=`סה״כ ${money(c.total)} · יתרה לתשלום ${money(bal)}`;
+  const su=`גמר חשבון ${finNum()} – ${venueOf(cur.event.venue).name}`,t=finText();
+  $('#finOl').href=olLink(cur.client.email,su,t);$('#finGm').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cur.client.email||'')}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(t)}`;
+  $('#finWa').href=`https://wa.me/${waPhone(cur.client.phone)}?text=${encodeURIComponent(t)}`;
+  if($('#prWaSys'))$('#finWaSys').hidden=$('#prWaSys').hidden;
+  const rs=cur.finals||[];
+  $('#finList').innerHTML=rs.length?`<div class="totals" style="margin-top:10px">${rs.slice().reverse().map(r=>`<div><span>גמר חשבון ${esc(r.num||'')} · ${fmtDate(String(r.at||'').slice(0,10))}</span><span>יתרה ${money(r.balance)}</span></div>`).join('')}</div>`:'';
+  const vh=venueOf(cur.event.venue).hex;$('#finDoc').style.setProperty('--vt',vh);$('#finDoc').style.setProperty('--vtSoft',soft(vh));
+  $('#finDoc').innerHTML=finDocHTML();
+}
+function finCheck(){
+  if(viewingVer){toast('אתה צופה בגרסה ישנה');return false}
+  if(!cur.id){toast('קודם שמור את ההצעה');return false}
+  if(!calc(cur).lines.length){toast('אין פריטים בהצעה');return false}
+  return true;
+}
+async function finRecord(){
+  const c=calc(cur),rec={num:finNum(),total:Math.round(c.total*100)/100,balance:Math.round(Math.max(0,balance(cur))*100)/100,due:$('#finDue').value||'',note:$('#finNote').value.trim(),at:new Date().toISOString(),by:myId||null};
+  const last=(cur.finals||[]).slice(-1)[0];
+  if(last&&last.total===rec.total&&last.balance===rec.balance&&last.note===rec.note&&Date.now()-Date.parse(last.at||0)<15*60e3)return;
+  cur.finals=[...(cur.finals||[]),rec];
+  try{await saveQuote(cur,'final')}catch(e){console.warn(e);toast('גמר החשבון לא נשמר בהיסטוריה')}
+  renderFinal();
+}
+['finDue','finNote'].forEach(id=>$('#'+id).addEventListener('input',renderFinal));
+$('#finWa').addEventListener('click',e=>{if(!finCheck()){e.preventDefault();return}if(!cur.client.phone){e.preventDefault();toast('הזן טלפון של הלקוח');$('#cPhone').focus();return}finRecord()});
+$('#finWaSys').addEventListener('click',async()=>{if(!db||!finCheck())return;const d=waPhone(cur.client.phone);if(d.length<11){toast('הזן טלפון תקין של הלקוח');$('#cPhone').focus();return}
+  let c=null;try{const cs=await db.doc('waChats/'+d).get();c=cs.exists?cs.data():null}catch(_){}
+  if(!(c&&c.lastInAt&&Date.now()-c.lastInAt<864e5)){if(confirm('הלקוח לא כתב לעסק בוואטסאפ ב-24 השעות האחרונות, ולכן אפשר לשלוח לו רק תבנית מאושרת.\n\nלפתוח את השיחה בעמוד הלידים כדי לשלוח תבנית?'))window.open('index.html#leads?wa='+d,'_blank');return}
+  try{await db.collection('waChats/'+d+'/msgs').add({dir:'out',type:'text',text:finText(),status:'queued',by:myId,byName:nameCache[myId]||'',at:Date.now(),src:'system',quoteId:cur.id,final:finNum()});await finRecord();toast('גמר החשבון נשלח בוואטסאפ מהמספר של העסק')}
+  catch(e){toast('לא נשלח: '+(e&&e.message||''))}});
+['finOl','finGm'].forEach(id=>$('#'+id).addEventListener('click',e=>{if(!finCheck()){e.preventDefault();return}if(!cur.client.email){e.preventDefault();toast('הזן אימייל של הלקוח');$('#cEmail').focus();return}finRecord()}));
+$('#finCopy').addEventListener('click',async()=>{if(!finCheck())return;try{await navigator.clipboard.writeText(finText());toast('הנוסח הועתק')}catch(_){toast('ההעתקה לא הצליחה')}finRecord()});
+$('#finPdf').addEventListener('click',async e=>{
+  if(!finCheck())return;
+  if(!window.html2canvas||!window.jspdf){toast('רכיב ה-PDF לא נטען. רענן את הדף ונסה שוב.');return}
+  const btn=e.currentTarget,old=btn.textContent;btn.disabled=true;btn.textContent='מכין PDF…';
+  let blob;const pngs=[],name=`גמר חשבון ${finNum()} ${cur.client.name||''}`.replace(/\s+/g,' ').trim()+'.pdf';
+  try{
+    try{await document.fonts.ready}catch(_){}
+    renderFinal();const d=measureDoc($('#finDoc'));
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'p',compress:true});
+    for(let i=0;i<d.segs.length;i++){const [y0,y1]=d.segs[i];const jpg=await renderPage(d.node,y0,y1,i===0,d.segs.length>1?`עמוד ${i+1} מתוך ${d.segs.length}`:'');if(i)pdf.addPage();pdf.addImage(jpg,'JPEG',0,0,210,297,undefined,'FAST');pngs.push(jpg)}
+    blob=pdf.output('blob');
+  }catch(err){console.error(err);toast('יצירת ה-PDF נכשלה: '+(err?.message||err));btn.disabled=false;btn.textContent=old;return}
+  await finRecord();
+  try{const dl=window.claude?.use?await window.claude.use('downloads'):null;if(!dl)throw {code:'unavailable'};await dl.save({filename:name,data:blob});toast('גמר החשבון נשמר')}
+  catch(err){if(err?.code==='declined')toast('ההורדה בוטלה');else if(err?.code==='rate_limited')toast('חלון הורדה כבר פתוח');else showImageFallback(pngs)}
+  finally{btn.disabled=false;btn.textContent=old}
+});
+
 function msgText(){
   const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue);
   const where=v.name+(q.event.area?` (${q.event.area})`:'');
@@ -1408,7 +1510,7 @@ function updateLinks(){
 let draftT;
 // the unsaved quote in this browser is kept per signed-in user (owner, Oct 26: two users on one computer overwrote each other's work)
 const draftKey=()=>myId?'quoteDraft:'+myId:'quoteDraft';
-function refresh(skipItems){renderBizLine();renderClash();renderContractDoc();renderContractPick();renderAuthor();watchHistory();renderTotals();renderPayments();renderPayReq();renderDoc();renderMenuDoc();renderMenuPick();updateLinks();scheduleSignLink();renderSignUI();clearTimeout(draftT);draftT=setTimeout(()=>lsSet(draftKey(),cur),400)}
+function refresh(skipItems){renderBizLine();renderClash();renderContractDoc();renderContractPick();renderAuthor();watchHistory();renderTotals();renderPayments();renderPayReq();renderFinal();renderDoc();renderMenuDoc();renderMenuPick();updateLinks();scheduleSignLink();renderSignUI();clearTimeout(draftT);draftT=setTimeout(()=>lsSet(draftKey(),cur),400)}
 
 /* ---------- toast ---------- */
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
@@ -2385,7 +2487,7 @@ $('#syncState').textContent='';
   settings=structuredClone(DEF_SETTINGS);quotes=[];menus=[];contracts=[];
   try{const o=await db.doc('orgcfg/main').get();if(o.exists){const od=o.data()||{};if(Array.isArray(od.venues)){setVenues(od.venues);brandLine()}if(od.name){document.querySelectorAll('.evbrand,.drawer-h b').forEach(e=>e.textContent=od.name);document.title=document.title.replace('Seven Collection',od.name)}renderVenues&&renderVenues()}}catch(_){ }
   if(Array.isArray(window.QVENUES)){const keep=VENUES.filter(v=>window.QVENUES.includes(v.id));if(keep.length){VENUES.splice(0,VENUES.length,...keep);if(cur&&!cur.id&&!VENUES.some(v=>v.id===cur.event.venue)){cur.event.venue=VENUES[0].id;cur.event.areas=[];cur.event.area='';try{fillForm()}catch(_){ }}if(typeof SPACES!=='undefined')SPACES.splice(0,SPACES.length,...mkSpaces());brandLine();renderVenues&&renderVenues()}}
-  if(window.HAS_LEADS)db.doc('wapub/main').onSnapshot(s=>{$('#btnWaSys').hidden=!(s.exists&&s.data().on);$('#prWaSys').hidden=$('#btnWaSys').hidden},()=>{});
+  if(window.HAS_LEADS)db.doc('wapub/main').onSnapshot(s=>{$('#btnWaSys').hidden=!(s.exists&&s.data().on);$('#prWaSys').hidden=$('#btnWaSys').hidden;$('#finWaSys').hidden=$('#btnWaSys').hidden},()=>{});
   db.doc('config/main').onSnapshot(s=>{
     if(s.exists){settings=Object.assign(structuredClone(DEF_SETTINGS),structuredClone(s.data()));settings.business=Object.assign({},DEF_SETTINGS.business,settings.business||{})}
     applySettings();if(!$('#tab-settings').hidden)renderSettings();

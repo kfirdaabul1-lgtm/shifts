@@ -1558,10 +1558,15 @@ async function grpPdfMake(id,g){
   const el=document.createElement('div');el.setAttribute('data-i18n-skip','');el.dir='rtl';
   el.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#1B2336;padding:40px 44px;font-family:Assistant,Arial,sans-serif;box-sizing:border-box';
   el.innerHTML=grpPdfHTML(id,g);document.body.appendChild(el);
-  try{await (document.fonts?document.fonts.ready:Promise.resolve());const cv=await window.html2canvas(el,{scale:2,backgroundColor:'#ffffff'});
+  try{await (document.fonts?document.fonts.ready:Promise.resolve());
+    // break points: bottoms of blocks/table rows, so a page never cuts through a line (owner, Nov 29)
+    const top0=el.getBoundingClientRect().top,cuts=[...el.querySelectorAll(':scope>div,:scope>table,tr')].map(n=>n.getBoundingClientRect().bottom-top0).sort((x,y)=>x-y);
+    const cv=await window.html2canvas(el,{scale:2,backgroundColor:'#ffffff'}),k=cv.height/el.offsetHeight;
     const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),pageH=Math.floor(cv.width*297/210);
-    for(let y=0,i=0;y<cv.height;y+=pageH,i++){const h=Math.min(pageH,cv.height-y),pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;pc.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
-      if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,h*210/cv.width)}
+    if(cv.height<=pageH*1.6){const f=Math.min(1,pageH/cv.height),w=210*f,h=cv.height*210/cv.width*f;pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,0,w,h)} // fits on one A4 page (shrunk a little when needed)
+    else for(let y=0,i=0;y<cv.height-4;i++){let e=Math.min(cv.height,y+pageH);if(e<cv.height){const c=cuts.map(v=>Math.round(v*k)).filter(v=>v>y+pageH*0.5&&v<=e).pop();if(c)e=c}
+      const h=e-y,pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;const cx=pc.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,h);cx.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,h*210/cv.width);y=e}
     const name=`הצעת מחיר ${g.name||'קבוצה'} ${grpQNum(id)}`.replace(/[\\/:*?"<>|.]/g,'-').replace(/\s+/g,' ').trim()+'.pdf';
     return {blob:pdf.output('blob'),name,pdf}}finally{el.remove()}}
 function grpOfferText(g){const c=grpCalc(g),cur=g.cur,hn=hotelName(g.hotel)||'';

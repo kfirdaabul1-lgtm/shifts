@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=a96609ca51"></script>
+<script src="lang.js?v=dea4dceb95"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5152,15 +5152,15 @@ function sheetEmp(){
   ${manual&&!isNew?`<div class="sep"></div><h3>זמינות לשבוע ${weekLabel(S.week)}</h3>${slotsHTML(u,S.week,false,'av-t')}`:''}`;
 }
 // AI agents per person (owner, Nov 9): employees/{uid}.ai {sharon, aliana}; read by assistant-ui.js and the functions (assistant / Aliana chatOk)
-function aiCardHTML(u,e){const a=e.ai||{};return `<div class="sep"></div><h3>🤖 גישה לסוכני AI</h3><p class="muted" style="font-size:.82rem;margin-top:-4px">רק מי שמסומן כאן רואה את הכפתור ✦ ויכול לדבר עם הסוכן. כל סוכן רואה רק את המידע שמותר לעובד לפי ההרשאות שלו.</p>
-  <label class="check"><input type="checkbox" data-empai="help" data-u="${esc(u)}" ${a.help!==false?'checked':''}> ✦ שרון · הדרכה בשימוש באפליקציה בלבד (בלי נתונים של המלון)</label>
-  <label class="check"><input type="checkbox" data-empai="sharon" data-u="${esc(u)}" ${a.sharon?'checked':''}> ✦ שרון · עוזרת כללית (משמרות, חדרים, תקלות, מלאי, דוחות והודעות לעובדים)</label>
-  <label class="check"><input type="checkbox" data-empai="aliana" data-u="${esc(u)}" ${a.aliana?'checked':''}> 📣 עדי · קמפיינים (פרסום ממומן של ${e.hotel===CHAIN?'כל הרשת':'המלון של העובד'})</label>
-  <label class="check"><input type="checkbox" data-empai="adam" data-u="${esc(u)}" ${a.adam?'checked':''}> 🤵 אדם · אימון סוכן מכירת האירועים (ללמד אותו ולבדוק מה היה עונה ללקוחות)</label>
-  <label class="check"><input type="checkbox" data-empai="hila" data-u="${esc(u)}" ${a.hila?'checked':''}> 💆 הילה · אימון סוכנת המכירות של הספא והתארגנות כלה (ללמד אותה ולבדוק מה הייתה עונה ללקוחות)</label>
-  <label class="check"><input type="checkbox" data-empai="gili" data-u="${esc(u)}" ${a.gili?'checked':''}> ✍️ גילי · סוכנת הבלוג וה-SEO (ללמד אותה עובדות על המלונות ולשאול על הטיוטות)</label>
-  <label class="check"><input type="checkbox" data-empai="ariel" data-u="${esc(u)}" ${a.ariel?'checked':''}> 🧑‍💼 אריאל · אימון סוכנת הגיוס (ללמד אותה על המשרות ולבדוק מה הייתה עונה למועמדים)</label>
-  <label class="check"><input type="checkbox" data-empai="guy" data-u="${esc(u)}" ${a.guy?'checked':''}> 📈 גיא · סוכן תשואה (שאלות על המחירים והפריטי; צריך גם הרשאה לעמוד השוואת מחירים)</label>`}
+function aiCardHTML(u,e){const a=e.ai||{},self=u===S.uid&&!S.isOwner;return `<div class="sep"></div><h3>🤖 גישה לסוכני AI</h3>${self?'<div class="notice">את הגישה לסוכנים שלך אפשר לשנות רק מכרטיס של מנהל אחר או אצל בעל הרשת.</div>':''}<p class="muted" style="font-size:.82rem;margin-top:-4px">רק מי שמסומן כאן רואה את הכפתור ✦ ויכול לדבר עם הסוכן. כל סוכן רואה רק את המידע שמותר לעובד לפי ההרשאות שלו.</p>
+  <label class="check"><input type="checkbox" data-empai="help" data-u="${esc(u)}" ${self?'disabled':''} ${a.help!==false?'checked':''}> ✦ שרון · הדרכה בשימוש באפליקציה בלבד (בלי נתונים של המלון)</label>
+  <label class="check"><input type="checkbox" data-empai="sharon" data-u="${esc(u)}" ${self?'disabled':''} ${a.sharon?'checked':''}> ✦ שרון · עוזרת כללית (משמרות, חדרים, תקלות, מלאי, דוחות והודעות לעובדים)</label>
+  <label class="check"><input type="checkbox" data-empai="aliana" data-u="${esc(u)}" ${self?'disabled':''} ${a.aliana?'checked':''}> 📣 עדי · קמפיינים (פרסום ממומן של ${e.hotel===CHAIN?'כל הרשת':'המלון של העובד'})</label>
+  <label class="check"><input type="checkbox" data-empai="adam" data-u="${esc(u)}" ${self?'disabled':''} ${a.adam?'checked':''}> 🤵 אדם · אימון סוכן מכירת האירועים (ללמד אותו ולבדוק מה היה עונה ללקוחות)</label>
+  <label class="check"><input type="checkbox" data-empai="hila" data-u="${esc(u)}" ${self?'disabled':''} ${a.hila?'checked':''}> 💆 הילה · אימון סוכנת המכירות של הספא והתארגנות כלה (ללמד אותה ולבדוק מה הייתה עונה ללקוחות)</label>
+  <label class="check"><input type="checkbox" data-empai="gili" data-u="${esc(u)}" ${self?'disabled':''} ${a.gili?'checked':''}> ✍️ גילי · סוכנת הבלוג וה-SEO (ללמד אותה עובדות על המלונות ולשאול על הטיוטות)</label>
+  <label class="check"><input type="checkbox" data-empai="ariel" data-u="${esc(u)}" ${self?'disabled':''} ${a.ariel?'checked':''}> 🧑‍💼 אריאל · אימון סוכנת הגיוס (ללמד אותה על המשרות ולבדוק מה הייתה עונה למועמדים)</label>
+  <label class="check"><input type="checkbox" data-empai="guy" data-u="${esc(u)}" ${self?'disabled':''} ${a.guy?'checked':''}> 📈 גיא · סוכן תשואה (שאלות על המחירים והפריטי; צריך גם הרשאה לעמוד השוואת מחירים)</label>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-empai]'))return;if(!S.can.hr){toast('רק בעלי הרשאת עובדים');return}
   const u=t.dataset.u,k=t.dataset.empai,on=!!t.checked;fdb.doc('employees/'+u).update(new firebase.firestore.FieldPath('ai',k),on).then(()=>{const em=(S.emps||{})[u];if(em){em.ai=Object.assign({},em.ai,{[k]:on})}toast(on?'הגישה ניתנה':'הגישה הוסרה')},er=>{t.checked=!on;toast('לא נשמר: '+errMsg(mapErr(er)))})});
 function appLink(){return (CFG.appUrl||'').trim()||(location.origin+location.pathname)}

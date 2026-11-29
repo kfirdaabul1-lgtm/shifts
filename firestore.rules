@@ -254,7 +254,9 @@ service cloud.firestore {
       allow list: if seesHotel(resource.data.hotel) || (isEmployee() && resource.data.hotel == myHotel()) || canCeo();
       // הרשמה עצמית רק עם קוד הצטרפות תקף, למלון של הקוד
       // עובד נרשם בעצמו בלי מחלקה; את המחלקה קובע מי שיש לו הרשאת עובדים
-      allow create: if (hrIn(hotelOf(request.resource.data)) && (hotelOf(request.resource.data) != 'chain' || allHotels())) || (
+      // nobody but the owner gives AI agents to themselves (Nov 29 security scan: an hr holder could tick ai.* on their own card)
+      allow create: if (hrIn(hotelOf(request.resource.data)) && (hotelOf(request.resource.data) != 'chain' || allHotels())
+            && (request.auth.uid != uid || isOwner() || !('ai' in request.resource.data))) || (
         signedIn() && request.auth.uid == uid
         && request.resource.data.get('depts', []).size() == 0
         && !('ai' in request.resource.data)
@@ -264,7 +266,8 @@ service cloud.firestore {
       );
       // עובד מעדכן רק שם, טלפון, תפקיד, משמרות רצויות ומחלקות
       allow update: if (hrIn(hotelOf(resource.data)) && hrIn(hotelOf(request.resource.data))
-            && (hotelOf(resource.data) == hotelOf(request.resource.data) || (hotelOf(resource.data) != 'chain' && hotelOf(request.resource.data) != 'chain') || allHotels()))
+            && (hotelOf(resource.data) == hotelOf(request.resource.data) || (hotelOf(resource.data) != 'chain' && hotelOf(request.resource.data) != 'chain') || allHotels())
+            && (request.auth.uid != uid || isOwner() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ai'])))
         // מסך ההרשאות: העברת מלון / תפקיד ניהולי בלבד (רק למלון שבהרשאה; לרשת רק בהרשאה לכל המלונות)
         || ((manages(hotelOf(resource.data)) || (canPerms() && seesHotel(hotelOf(resource.data))))
             && (manages(hotelOf(request.resource.data)) || (canPerms() && seesHotel(hotelOf(request.resource.data))))

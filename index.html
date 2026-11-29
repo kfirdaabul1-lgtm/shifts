@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=68222132ca"></script>
+<script src="lang.js?v=a96609ca51"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1523,6 +1523,47 @@ function agentsHTML(){const q=String(S.agQ||'').trim(),gs=Object.values(S.grps||
   return `<label class="f" style="max-width:360px"><input type="search" data-agq="1" value="${esc(q)}" placeholder="חיפוש סוכן"></label>
   ${S.agentsReady?(list.length?`<div class="plist">${list.map(([id,a])=>{const mine=gs.filter(g=>g.agentId===id&&g.status!=='cancelled'),conf=mine.filter(g=>g.status==='confirmed');
     return `<button class="prow" style="width:100%;text-align:inherit;cursor:pointer;font:inherit;color:inherit" data-act="agent-open" data-id="${id}"><span class="who"><b>${esc(a.name||'')}${a.company?' · '+esc(a.company):''}</b><small>${[a.contact,a.phone,a.email,a.country].filter(Boolean).map(esc).join(' · ')||'אין פרטי קשר'}</small><small>${mine.length} קבוצות · ${conf.length} מאושרות${AG_TMAP[a.terms]?' · תשלום: '+AG_TMAP[a.terms]:''}</small></span>${a.active===false?'<span class="pill">לא פעיל</span>':''}</button>`}).join('')}</div>`:emptyBox('אין עדיין סוכנים','לוחצים "+ סוכן חדש" כדי להוסיף.')):'<p class="muted">טוען…</p>'}`}
+/* ---------- group offer PDF (owner approved the sketch, Nov 29): A4 RTL from the same data as grpOfferText/grpCalc ---------- */
+const HOTEL_ADDR={hezj3h4cj:'אריה שנקר 2, תל אביב',h9xtmhzkm:'שביל האטד 5, נווה צדק, תל אביב',hq4tapo0a:'הרברט סמואל 56, תל אביב',main:'יונה הנביא 2, תל אביב'};
+const grpQNum=id=>'G-'+String(id||'').replace(/[^\w]/g,'').slice(-6).toUpperCase();
+function grpPdfHTML(id,g){const c=grpCalc(g),cur=g.cur,M=v=>grpMoney(v,cur),uR=grpUnit(g)==='room',n=c.n,ag=(S.agents||{})[g.agentId]||{};
+  const addr=(S.hotels[g.hotel]||{}).address||S.settingsAll[g.hotel]?.address||(LEGACY?HOTEL_ADDR[g.hotel]||'':'');
+  const pl0=grpMode(g)==='pl'&&g.plId?plOf(g.plId):null,L=(pl0?grpLines(g).map(l=>{const r=plRate(pl0,l,g.board,g.ci,g.co,g.dayBoards,g.segs);return r==null?l:{...l,price:r}}):grpLines(g)).filter(l=>+l.rooms);
+  const td='border-bottom:1px solid #E4DBC8;padding:9px 8px',tn=td+';text-align:center;white-space:nowrap';
+  const rows=L.map(l=>{const r=+l.rooms||0,pp=+l.ppr||0,cat=(GRP_CAT.find(([k])=>k===(l.cat||'guest'))||GRP_CAT[0])[1],nm=(PL_PPR.find(([k])=>k===pp)||[])[1]||(pp+' בחדר');
+    return `<tr><td style="${td}">${esc(cat)} · ${esc(nm)}</td><td style="${tn}">${r}</td><td style="${tn}">${pp}</td><td style="${tn}">${M(l.price)} ${uR?'לחדר':'לאדם'}</td><td style="${tn};font-weight:700">${M((uR?r:r*pp)*n*(+l.price||0))}</td></tr>`}).join('');
+  const brow=c.board?`<tr><td style="${td}">ארוחות${g.board?' · '+esc(GRP_BN[g.board]||''):''}</td><td style="${tn}">—</td><td style="${tn}">${c.pax} אורחים</td><td style="${tn}">${+g.boardPrice?M(g.boardPrice)+' לאורח':'—'}</td><td style="${tn};font-weight:700">${M(c.board)}</td></tr>`:'';
+  const xrows=grpExt(g).filter(x=>grpExtV(x,n)).map(x=>`<tr><td style="${td}">${esc(x.n||'תוספת')}</td><td style="${tn}">—</td><td style="${tn}">—</td><td style="${tn}">${x.per==='day'?M(x.a)+' ליום × '+grpExtDays(x,n):'—'}</td><td style="${tn};font-weight:700">${M(grpExtV(x,n))}</td></tr>`).join('');
+  const days=(g.dayBoards||[]).filter(z=>z&&z.d&&z.b).map(z=>`${fmtDM(z.d)}: ${esc(GRP_BN[z.b]||z.b)}`).join(' · ');
+  const tl=(a,b,bold)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;${bold?'font-weight:700;font-size:19px;border-top:2px solid #14213D;margin-top:6px;padding-top:9px':''}"><span>${a}</span><span dir="ltr">${b}</span></div>`;
+  const box=(k,v)=>`<div style="flex:1;min-width:150px"><div style="font-size:12px;color:#7A5C2E;font-weight:700">${k}</div><div style="font-size:15px;margin-top:2px">${v}</div></div>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #14213D;padding-bottom:14px">
+    <div><div style="font-family:'Frank Ruhl Libre',serif;font-size:30px;font-weight:700;color:#14213D">${esc(hotelName(g.hotel))}</div><div style="font-size:14px;color:#555;margin-top:4px">${esc(appName())}${addr?' · '+esc(addr):''}</div></div>
+    <div style="text-align:left;font-size:14px;line-height:1.7"><div><b>הצעה מס׳ ${esc(grpQNum(id))}</b></div><div>תאריך: ${fmtDM(todayISO())}</div>${g.optUntil?`<div>בתוקף עד: ${fmtDM(g.optUntil)}</div>`:''}</div></div>
+  <div style="margin-top:18px;font-family:'Frank Ruhl Libre',serif;font-size:23px;font-weight:700;color:#14213D">הצעת מחיר לקבוצה: ${esc(g.name||'')}</div>
+  <div style="font-size:15px;margin-top:4px">לכבוד: <b>${esc(ag.name||g.agentName||'')}</b>${ag.company?' · '+esc(ag.company):''}${g.contact?' · איש קשר: '+esc(g.contact):''}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:14px;background:#F6F1E7;border:1px solid #E4DBC8;border-radius:6px;padding:12px 14px;margin-top:14px">
+    ${box('תאריכים',grpSegs(g).map(x=>fmtDM(x.ci)+' – '+(x.co?fmtDM(x.co):'')).join('<br>')+` · ${n} לילות`)}${box('אורחים וחדרים',`${c.pax} אורחים · ${c.rooms} חדרים`)}
+    ${box('ארוחות',(g.board?esc(GRP_BN[g.board]||''):'—')+(days?`<div style="font-size:12px;color:#555">${days}</div>`:''))}${box('מע״מ',c.origin==='abroad'?'תיירים מחו״ל · פטור ממע״מ על האורחים':c.origin==='il'?'ישראלים · כולל מע״מ '+c.vatRate+'%':'—')}</div>
+  <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:15px"><thead><tr style="background:#14213D;color:#fff"><th style="padding:9px 8px;text-align:right">סוג חדר</th><th style="padding:9px 8px">חדרים</th><th style="padding:9px 8px">אורחים בחדר</th><th style="padding:9px 8px">מחיר ללילה</th><th style="padding:9px 8px">סה״כ</th></tr></thead>
+  <tbody>${rows}${brow}${xrows}</tbody></table>
+  <div style="width:330px;margin-top:14px;margin-right:auto;font-size:15px">
+    ${tl('סכום ביניים',M(c.sub))}${c.freeDisc?tl(`אורחים חינם: ${c.freeN} (אחד על כל ${c.freeEvery})`,'-'+M(c.freeDisc)):''}${c.ilDiscAmt?tl(`הנחה לצוות ישראלי ${c.ilPct}%`,'-'+M(c.ilDiscAmt)):''}
+    ${c.vat?tl('לפני מע״מ',M(c.exVat))+tl(`מע״מ ${c.vatRate}%`,M(c.vat)):''}${tl('סה״כ לתשלום'+(c.vat?' (כולל מע״מ)':''),M(c.total),1)}</div>
+  ${g.notes?`<div style="margin-top:18px;font-size:14px;background:#FFFDF8;border:1px solid #E4DBC8;border-radius:6px;padding:10px 12px;white-space:pre-wrap"><b>הערות</b><br>${esc(g.notes)}</div>`:''}
+  <div style="margin-top:26px;font-size:12px;color:#777;border-top:1px solid #E4DBC8;padding-top:8px">ההצעה כפופה לזמינות במועד האישור. ${esc(hotelName(g.hotel))} · ${esc(appName())}</div>`}
+async function grpPdfMake(id,g){
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
+  catch(_){throw new Error('לא הצלחתי לטעון את רכיב ה-PDF. בדקו חיבור לאינטרנט.')}
+  const el=document.createElement('div');el.setAttribute('data-i18n-skip','');el.dir='rtl';
+  el.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#1B2336;padding:40px 44px;font-family:Assistant,Arial,sans-serif;box-sizing:border-box';
+  el.innerHTML=grpPdfHTML(id,g);document.body.appendChild(el);
+  try{await (document.fonts?document.fonts.ready:Promise.resolve());const cv=await window.html2canvas(el,{scale:2,backgroundColor:'#ffffff'});
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),pageH=Math.floor(cv.width*297/210);
+    for(let y=0,i=0;y<cv.height;y+=pageH,i++){const h=Math.min(pageH,cv.height-y),pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;pc.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,h*210/cv.width)}
+    const name=`הצעת מחיר ${g.name||'קבוצה'} ${grpQNum(id)}`.replace(/[\\/:*?"<>|.]/g,'-').replace(/\s+/g,' ').trim()+'.pdf';
+    return {blob:pdf.output('blob'),name,pdf}}finally{el.remove()}}
 function grpOfferText(g){const c=grpCalc(g),cur=g.cur,hn=hotelName(g.hotel)||'';
   return `שלום${g.contact?' '+g.contact:''},\nהצעה לקבוצה "${g.name||''}" ב${hn}:\n\nתאריכים: ${grpSegs(g).map(s=>fmtDM(s.ci)+' – '+(s.co?fmtDM(s.co):'')).join(' · ')} (${c.n} לילות)\n${GRP_CAT.map(([cat,t])=>{const ls=grpLines(g).filter(l=>(l.cat||'guest')===cat&&+l.rooms);return ls.length?t+':\n'+ls.map(l=>`• ${+l.rooms} חדרים × ${+l.ppr||0} אנשים בחדר · ${grpMoney(l.price,cur)} ${grpUL(g)} ללילה`).join('\n')+'\n':''}).join('')}סה״כ: ${c.rooms} חדרים · ${c.pax} אנשים\n${g.board?'בסיס: '+GRP_BN[g.board]+'\n':''}${(g.dayBoards||[]).filter(z=>z&&z.d&&z.b).map(z=>`• בלילה של ${fmtDM(z.d)}: ${GRP_BN[z.b]||z.b}${+z.adj?` (${+z.adj>0?'+':''}${grpMoney(+z.adj,cur)} לאדם)`:''}\n`).join('')}${+g.boardPrice?`ארוחות: ${grpMoney(g.boardPrice,cur)} לאורח ללילה\n`:''}${grpExt(g).filter(x=>grpExtV(x,c.n)).length?'תוספות:\n'+grpExt(g).filter(x=>grpExtV(x,c.n)).map(x=>`• ${x.n||'תוספת'}: ${x.per==='day'?`${grpMoney(x.a,cur)} ליום × ${grpExtDays(x,c.n)} ימים = `:''}${grpMoney(grpExtV(x,c.n),cur)}`).join('\n')+'\n':''}${c.freeDisc?`\nהנחת סוכן: ${c.freeN} אורחים חינם (אחד על כל ${c.freeEvery}): -${grpMoney(c.freeDisc,cur)}`:''}${c.ilDiscAmt?`\nהנחה על צוות ישראלי ${c.ilPct}%: -${grpMoney(c.ilDiscAmt,cur)}`:''}${c.vat?`\nלפני מע״מ: ${grpMoney(c.exVat,cur)}\nמע״מ ${c.vatRate}%: ${grpMoney(c.vat,cur)}`:c.origin==='abroad'?'\nתיירים מחו״ל – פטור ממע״מ':''}\nסה״כ${c.vat?' כולל מע״מ':''}: ${grpMoney(c.total,cur)}${+g.comm?`\nעמלת סוכן ${+g.comm}%: ${grpMoney(c.comm,cur)}`:''}${g.status==='option'&&g.optUntil?`\n\nהאופציה שמורה עד ${fmtDM(g.optUntil)}.`:''}${g.notes?`\n\n${g.notes}`:''}\n\nתודה,\n${S.meName||''}`}
 const fmtDM=iso=>{const [y,m,d]=String(iso).split('-');return `${d}/${m}/${y}`};
@@ -1557,7 +1598,7 @@ function sheetGrp(){const id=S.sheet.id,x=(S.grps||{})[id]||{},isNew=!(S.grps||{
   <label class="f">הערות<textarea rows="3" data-f="grp.notes">${esc(g('notes',''))}</textarea></label>
   ${grpHallsHTML(id,x,isNew)}
   ${isNew?'':`<details class="gd-g" ${(S.fold||{})['gd:'+id]?'open':''} data-fold="gd:${esc(id)}"><summary><b>🧭 עמוד למדריך הקבוצה</b> <span class="muted">${x.guideKey?'קישור פעיל':'עוד אין קישור'}${x.guideRooms?' · '+hkParse(x.guideRooms).length+' חדרים':''}</span></summary>${guideBoxHTML(id,x)}</details>`}
-  <div class="actions" style="margin-top:12px"><button class="btn pri" data-act="grp-save">שמירה</button>${isNew?'':`<a class="btn" href="https://wa.me/${ph}?text=${encodeURIComponent(grpOfferText(cur))}" target="_blank" rel="noopener">שליחת ההצעה בוואטסאפ</a><button class="btn ghost" data-act="grp-copy">העתקת ההצעה</button><button class="btn ghost" data-act="grp-dup">⧉ שכפול הקבוצה</button><button class="btn ghost" data-act="grp-del">${S.confirm==='grp-del'?'לחיצה נוספת תמחק':'מחיקה'}</button>`}</div>`}
+  <div class="actions" style="margin-top:12px"><button class="btn pri" data-act="grp-save">שמירה</button>${isNew?'':`<button class="btn" data-act="grp-pdf">📄 הורדת PDF</button>${S.grpPdf&&S.grpPdf.id===id?`<button class="btn pri" data-act="grp-pdfshare">📤 לחצו כאן לשליחת ה-PDF</button>`:`<button class="btn" data-act="grp-pdfwa" style="background:#25D366;color:#fff;border-color:#25D366">📲 שליחת PDF בוואטסאפ</button>`}<button class="btn ghost" data-act="grp-copy">העתקת ההצעה (טקסט)</button><button class="btn ghost" data-act="grp-dup">⧉ שכפול הקבוצה</button><button class="btn ghost" data-act="grp-del">${S.confirm==='grp-del'?'לחיצה נוספת תמחק':'מחיקה'}</button>`}</div>`}
 /* ---------- group guide page (owner, Nov 5): the group's guide gets a personal link (guide.html?k=<guideKey>, no sign-up) to a mini page with
    the group's rooms and whether they were cleaned today, the group's halls and messages from reception. groups/{id} guideRooms (spec "101-110 205"),
    guideName, guidePhone, guideKey ('g'+32 hex), guideMsgs [{id, at, text, by, byName}], guideAt, guideBy. Data for the page comes from the
@@ -6155,6 +6196,17 @@ const ACT={
   'gh-del':D=>{const id=S.sheet.id,x=(S.grps||{})[id];if(!x)return;const i=+D.i;if(S.confirm!=='gh:'+i){S.confirm='gh:'+i;render();return}S.confirm=null;
     const hl=(x.halls||[])[i];if(!hl)return;const halls=(x.halls||[]).filter((_,j)=>j!==i);S.grps={...S.grps,[id]:{...x,halls}};render();
     (hl.qid?fdb.doc('quotes/'+hl.qid).delete():Promise.resolve()).then(()=>fdb.doc('groups/'+id).set({halls,updatedAt:Date.now()},{merge:true})).then(()=>toast('האולם הוסר מלוח האירועים'),e=>toast('לא הצלחתי: '+errMsg(mapErr(e))))},
+  'grp-pdf':async()=>{const id=S.sheet.id,g={...((S.grps||{})[id]||{}),...(S.drafts.grp||{})};toast('מכין PDF…');
+    try{const r=await grpPdfMake(id,g);r.pdf.save(r.name);toast('ה-PDF ירד')}catch(e){toast(e.message||'יצירת ה-PDF נכשלה')}},
+  'grp-pdfwa':async()=>{const id=S.sheet.id,g={...((S.grps||{})[id]||{}),...(S.drafts.grp||{})},ag=(S.agents||{})[g.agentId]||{},ph=String(ag.phone||g.phone||'').replace(/\D/g,'').replace(/^0/,'972');
+    const text=`שלום${g.contact?' '+g.contact:''}, מצורפת הצעת המחיר לקבוצה "${g.name||''}" ב${hotelName(g.hotel)} (${grpQNum(id)}).`;
+    const files=typeof navigator.canShare==='function'&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]});
+    const w=files?null:window.open('','_blank');toast('מכין PDF…');
+    try{const r=await grpPdfMake(id,g),file=new File([r.blob],r.name,{type:'application/pdf'});
+      if(files){try{await navigator.share({files:[file],text});return}catch(e){if(e&&e.name==='AbortError')return}S.grpPdf={id,file,text};render();toast('ה-PDF מוכן · לוחצים על "לחצו כאן לשליחת ה-PDF" ובוחרים וואטסאפ',7000);return}
+      r.pdf.save(r.name);const u=`https://wa.me/${ph}?text=${encodeURIComponent(text)}`;if(w)w.location.href=u;else window.open(u,'_blank');toast('ה-PDF ירד · מצרפים אותו בשיחה שנפתחה בוואטסאפ',7000)}
+    catch(e){if(w)w.close();toast(e.message||'יצירת ה-PDF נכשלה')}},
+  'grp-pdfshare':async()=>{const P=S.grpPdf;if(!P)return;try{await navigator.share({files:[P.file],text:P.text})}catch(_){}S.grpPdf=null;render()},
   'grp-copy':async()=>{const x={...((S.grps||{})[S.sheet.id]||{}),...(S.drafts.grp||{})};try{await navigator.clipboard.writeText(grpOfferText(x));toast('ההצעה הועתקה')}catch(_){toast('ההעתקה לא הצליחה')}},
   'grp-del':()=>{if(S.confirm!=='grp-del'){S.confirm='grp-del';render();return}S.confirm=null;const id=S.sheet.id,c={...S.grps},hl=((c[id]||{}).halls||[]);delete c[id];S.grps=c;S.sheet=null;render();hl.forEach(h=>h.qid&&fdb.doc('quotes/'+h.qid).delete().catch(()=>{}));fdb.doc('groups/'+id).delete().then(()=>toast('הקבוצה נמחקה'),e=>toast('לא הצלחתי: '+errMsg(mapErr(e))))},
   'agent-new':()=>{S.drafts.agent=null;S.confirm=null;S.sheet={type:'agent',id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};render()},

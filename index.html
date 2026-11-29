@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=58bfdeffdc"></script>
+<script src="lang.js?v=68222132ca"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6073,7 +6073,12 @@ const ACT={
     if(cur){S.drafts.grp={plId:plPick({hotel:h0})||cur[0]};grpApplyPl('plId')}render()},
   // duplicate: a new group with the same name, agent and price list (hotel kept so the list still matches); dates/rooms are filled again
   'grp-dup':()=>{const x=(S.grps||{})[S.sheet.id];if(!x)return;S.confirm=null;S.sheet={type:'grp',id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
-    S.drafts.grp={name:x.name||'',hotel:x.hotel||'',agentId:x.agentId||'',plId:x.plId||'',noPl:!x.plId&&!!x.noPl};if(x.plId)grpApplyPl('plId');render();toast('נפתחה קבוצה חדשה עם אותו שם, סוכן ומחירון – משלימים תאריכים וחדרים ושומרים')},
+    // owner Nov 29: copy the whole offer (rooms, meals, extras, prices…) — not the status, money received, guide/halls/Optima link
+    const cp=v=>JSON.parse(JSON.stringify(v==null?'':v)),nm=String(x.name||'').trim();
+    S.drafts.grp={name:nm?(/\(עותק\)$/.test(nm)?nm:nm+' (עותק)'):'',hotel:x.hotel||'',agentId:x.agentId||'',contact:x.contact||'',origin:x.origin||'',ci:x.ci||'',co:x.co||'',segs:cp(x.segs||[]),
+      lines:cp(grpLines(x)),cur:x.cur||'ils',board:x.board||'',boardPrice:x.boardPrice??'',dayBoards:cp(x.dayBoards||[]),ext:cp(grpExt(x)),
+      plId:x.plId||'',noPl:!x.plId&&!!x.noPl,priceBy:x.priceBy||'',freeEvery:x.freeEvery??'',ilDisc:x.ilDisc??'',vat:x.vat??'',notes:x.notes||'',optUntil:x.optUntil||'',status:'offer'};
+    if(x.plId)grpApplyPl('dates');render();toast('הקבוצה שוכפלה עם כל הפרטים. משנים מה שצריך (למשל תאריכים) ושומרים',6000)},
   'grp-open':D=>{S.drafts.grp=null;S.confirm=null;S.sheet={type:'grp',id:D.id};const x=(S.grps||{})[D.id]||{};if(!x.plId&&!x.noPl&&grpMode(x)==='pl'){const p=plPick(x);if(p){S.drafts.grp={plId:p};grpApplyPl('plId')}}render()},
   'grp-save':()=>{const id=S.sheet.id,x=(S.grps||{})[id]||{},isNew=!(S.grps||{})[id],g=k=>dv('grp',k,x[k]??''),num=k=>{const v=+g(k);return isFinite(v)&&v>0?v:0},now=Date.now();
     const name=String(g('name')).trim(),ci=String(g('ci')),co=String(g('co')),hotel=String(g('hotel')||grpHs()[0]||''),agentId=String(g('agentId')||'');

@@ -122,6 +122,11 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
       if (need.length) { const cnt = {}; (await db.collection('invoices').select('supplier').get()).forEach((d) => { const k = d.get('supplier'); if (k) cnt[k] = (cnt[k] || 0) + 1; });
         let b = db.batch(), n = 0, reg = 0; for (const d of need) { const r = !d.id.startsWith('stlv_') || (cnt[d.id] || 0) >= 3; if (r) reg++; b.update(d.ref, { regular: r }); if (++n % 400 === 0) { await b.commit(); b = db.batch(); } } await b.commit();
         console.log(`::notice title=Suppliers::regular set on ${n} (${reg} regular, ${n - reg} one-off)`); } }
+    // Nov 30 (owner): ordered items leave "below minimum" — fill inventory.onOrder from open purchase requests (idempotent)
+    { const q = await db.collection('purchaseReqs').where('status', 'in', ['pending', 'approved', 'ordered']).get(); const m = {}; q.forEach((d) => { const r = d.data(); if (r.itemId) m[r.itemId] = (m[r.itemId] || 0) + (+r.qty || 0); });
+      const iq = await db.collection('inventory').where('onOrder', '>', 0).get(); iq.forEach((d) => { if (!(d.id in m)) m[d.id] = 0; });
+      let n = 0; for (const [id, v] of Object.entries(m)) { if (id.includes('/')) continue; const ref = db.doc('inventory/' + id), it = await ref.get(); if (it.exists && (+it.data().onOrder || 0) !== v) { await ref.update({ onOrder: v, onOrderAt: Date.now() }); n++; } }
+      console.log(`::notice title=Stock::onOrder updated on ${n} items`); }
     const ok = db.doc('agentKB/ops');
     if (!(await ok.get()).exists) { const t = require('fs').readFileSync(require('path').join(__dirname, 'kb', 'ops.md'), 'utf8').trim(); await ok.set({ text: t, updatedAt: Date.now(), updatedBy: 'setup', updatedByName: 'תשובות הבעלים 12.11' }); console.log('::notice title=Ops::agentKB/ops created, ' + t.length + ' chars'); }
   } catch (e) { console.log('::warning title=Adam seed::' + String(e.message || e).slice(0, 200)); }

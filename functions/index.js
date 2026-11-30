@@ -125,6 +125,22 @@ exports.onPurchaseReq = trig('purchaseReqs/{id}').onCreate(async (snap) => {
   return sendTo(to, { title: 'דרישת רכש חדשה', body: `${r.itemName || ''} · ${r.qty || ''} ${r.unit || ''} · ${DEPT[r.dept] || ''}`, hash: '#stock?pr=' + snap.id, tag: 'pr-' + snap.id });
 });
 
+// owner (Nov 30): an item that was ordered leaves "below minimum" — inventory.onOrder = qty of its open purchase requests (pending/approved/ordered)
+const PR_OPEN = ['pending', 'approved', 'ordered'];
+async function onOrderSync(itemId) {
+  if (!itemId || typeof itemId !== 'string' || itemId.includes('/')) return;
+  const ref = db.doc('inventory/' + itemId), it = await ref.get(); if (!it.exists) return;
+  const q = await db.collection('purchaseReqs').where('itemId', '==', itemId).get();
+  const n = q.docs.map((d) => d.data()).filter((r) => PR_OPEN.includes(r.status)).reduce((a, r) => a + (+r.qty || 0), 0);
+  if ((+it.data().onOrder || 0) !== n) await ref.update({ onOrder: n, onOrderAt: Date.now() });
+}
+exports.prOnOrder = trig('purchaseReqs/{id}').onWrite(async (ch) => {
+  const b = ch.before.exists ? ch.before.data() : {}, a = ch.after.exists ? ch.after.data() : {};
+  if (b.status === a.status && b.qty === a.qty && b.itemId === a.itemId) return;
+  for (const id of new Set([b.itemId, a.itemId].filter(Boolean))) await onOrderSync(id);
+});
+exports._onOrderSync = onOrderSync;
+
 // ---------- new fault → maintenance + hotel managers ----------
 // reception desk accounts (roles with station: true) of a hotel
 // Arsona guest-request alerts go ONLY to the reception clerks on shift now + the hotel's physical reception desks (owner, Nov 17); unknown hotel → every hotel's
@@ -146,7 +162,7 @@ exports.onFault = trig('faults/{id}').onCreate(async (snap) => {
 exports.onStock = trig('inventory/{id}').onWrite(async (ch) => {
   const b = ch.before.exists ? ch.before.data() : null, a = ch.after.exists ? ch.after.data() : null;
   if (!a) return;
-  const low = (x) => x && +x.min > 0 && (+x.qty || 0) <= +x.min;
+  const low = (x) => x && +x.min > 0 && (+x.qty || 0) <= +x.min && !(+x.onOrder > 0);
   if (!low(a) || low(b)) return;
   return sendTo(await roleHolders(a.hotel, ['gm', 'shifts'], a.dept), { title: 'פריט הגיע למינימום', body: `${a.name || ''} · נשארו ${+a.qty || 0}${a.unit ? ' ' + a.unit : ''} (מינימום ${+a.min})`, hash: '#stock', tag: 'st-' + ch.after.id });
 });

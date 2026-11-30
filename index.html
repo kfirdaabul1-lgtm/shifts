@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=35307bf9e3"></script>
+<script src="lang.js?v=b9096a0368"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3750,7 +3750,7 @@ function vGm(){const hs=modHs('gm',scopeHs());if(!hs.length)return wrap(emptyBox
 }
 /* ---------- in-app alerts: badge on the menu, page title count, and a phone/browser notification while the site is open ---------- */
 // an item reached its minimum: quantity at or below the minimum set for it
-const isLow=x=>+x.min>0&&(+x.qty||0)<=+x.min;
+const isLow=x=>+x.min>0&&(+x.qty||0)<=+x.min&&!(+x.onOrder>0); // owner (Nov 30): an item already ordered (server keeps inventory.onOrder) is not 'below minimum'
 const lowItems=()=>Object.entries(S.alertInv||{}).filter(([,x])=>isLow(x));
 function alertCount(){let n=(S.can&&S.can.leads?waUnread()+myTasksDue()+myLateLeads():0)+myPending().length+swapIn().length+(S.admin?swapMgr().filter(([,r])=>visibleHotels().includes(r.hotel)).length:0);
   if(S.can.gm||S.can.shifts||S.isOwner)n+=Object.values(S.alertPreqs||{}).filter(r=>r.status==='pending').length+lowItems().length;
@@ -3835,7 +3835,7 @@ function stkShopHTML(h,rows,pend){const C=cartOf(h),Q=S.shopQ||(S.shopQ={}),qs=S
   const list=rows.filter(([,x])=>!qs||String(x.name||'').toLowerCase().includes(qs)||String(x.supplierName||'').toLowerCase().includes(qs));
   const tot=L.reduce((a,[id,x,q])=>a+cartPrice(h,id,x)*q,0),cnt=L.reduce((a,[,,q])=>a+q,0);
   const card=([id,x])=>{const lo=isLow(x),pr=pend.some(([,r])=>r.itemId===id),inC=+C[id]||0,q=Q[h+'|'+id]??stkSug(x),d=DMAP[x.dept]||{h:200};
-    return `<div class="shop-c${lo?' low':''}"><div class="shop-img" style="--h:${d.h}"><span aria-hidden="true">${STK_ICO[x.dept]||'📦'}</span>${lo?'<span class="shop-tag">במינימום</span>':''}${inC?`<span class="shop-in">🛒 ${inC}</span>`:''}</div>
+    return `<div class="shop-c${lo?' low':''}"><div class="shop-img" style="--h:${d.h}"><span aria-hidden="true">${STK_ICO[x.dept]||'📦'}</span>${lo?'<span class="shop-tag">במינימום</span>':''}${+x.onOrder>0?`<span class="shop-in">📦 בהזמנה ${+x.onOrder}</span>`:''}${inC?`<span class="shop-in">🛒 ${inC}</span>`:''}</div>
       <div class="shop-b"><b class="shop-n">${esc(x.name)}</b><small class="muted">${esc(d.n||'')} · במלאי ${+x.qty||0}${x.unit?' '+esc(x.unit):''}${+x.min?' · מינ׳ '+(+x.min):''}</small>${x.supplierName?`<small class="muted">${esc(x.supplierName)}</small>`:''}${pr?'<small><span class="pill warn">יש דרישה ממתינה</span></small>':''}
       <div class="shop-p">${+x.price?ilsP(+x.price)+(x.unit?` <small class="muted">ל${esc(x.unit)}</small>`:''):'<small class="muted">אין מחיר</small>'}</div>
       <div class="shop-q"><button class="btn sm" data-act="shop-q" data-id="${id}" data-n="1" aria-label="עוד אחד">+</button><b class="mono">${q}</b><button class="btn sm" data-act="shop-q" data-id="${id}" data-n="-1" aria-label="אחד פחות">−</button></div>
@@ -3915,7 +3915,7 @@ function vStock(){const hs=modHs('stock',scopeHs());if(!hs.length)return wrap(em
     <div class="kpis">${kpi('פריטים',String(all.length))}${kpi('מתחת למינימום',String(low.length),low.length?'כדאי להזמין':'הכל מעל המינימום',low.length?'bad':'ok')}${kpi('דרישות רכש ממתינות',String(pend.length),stockBoss(h)?'מאשרים למטה':'ממתינות לאישור המנהל')}</div></section>`;
   if(S.stockErr&&!(S.stockAll||{})[h])return wrap(head+`<div class="notice">לא הצלחתי לטעון: ${esc(S.stockErr)}</div>`);
   const table=rows.length?`<div class="card"><div class="scroll-x"><table class="plain"><thead><tr><th>פריט</th><th>מחלקה</th><th class="num">במלאי</th><th class="num">מינימום</th><th></th></tr></thead><tbody>
-    ${rows.map(([id,x])=>{const lo=isLow(x),pr=pend.some(([,r])=>r.itemId===id);return `<tr${lo?' style="background:var(--bad-bg)"':''}><td><b>${esc(x.name)}</b>${x.unit?` <span class="muted">(${esc(x.unit)})</span>`:''}${x.supplierName?`<br><small class="muted">${esc(x.supplierName)}</small>`:''}</td><td>${esc(DMAP[x.dept]?.n||'')}</td>
+    ${rows.map(([id,x])=>{const lo=isLow(x),pr=pend.some(([,r])=>r.itemId===id);return `<tr${lo?' style="background:var(--bad-bg)"':''}><td><b>${esc(x.name)}</b>${x.unit?` <span class="muted">(${esc(x.unit)})</span>`:''}${+x.onOrder>0?` <span class="pill">📦 בהזמנה ${+x.onOrder}</span>`:''}${x.supplierName?`<br><small class="muted">${esc(x.supplierName)}</small>`:''}</td><td>${esc(DMAP[x.dept]?.n||'')}</td>
       <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-act="stock-qty" data-id="${id}" data-n="-1" aria-label="פחות">−</button> <b class="mono">${+x.qty||0}</b> <button class="btn sm ghost" data-act="stock-qty" data-id="${id}" data-n="1" aria-label="יותר">+</button></td>
       <td class="num">${+x.min||'—'}</td><td style="white-space:nowrap">${pr?'<span class="pill warn">יש דרישה</span>':`<button class="btn sm ${lo?'pri':''}" data-act="preq-open" data-id="${id}">דרישת רכש</button>`} <button class="btn sm ghost" data-act="stock-open" data-id="${id}">עריכה</button></td></tr>`}).join('')}</tbody></table></div></div>`
     :emptyBox(all.length?'אין פריטים בסינון הזה':'עוד אין פריטים במלאי','לוחצים "פריט חדש", בוחרים מחלקה ומגדירים כמה יש ומה המינימום. כשפריט יורד מתחת למינימום הוא מסומן באדום, ומנהל המחלקה שולח דרישת רכש.');

@@ -10,7 +10,7 @@
 //  - a room checked out in Optima → checked out in the app's housekeeping day too (OD/OC → VD), and its worker gets a push (Nov 28)
 // Housekeeping, app → Optima (Nov 28, claude/optima-hk-sync-patch.md): a room that became VC in the app is queued (optimaHkQueue);
 //  the agent takes the queue (op hkqueue), sets VC in Optima's Room Status screen and reports (op hkdone). Off unless optimacfg/main.hkSync[hotel].
-module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate }) => {
+module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok }) => {
   const crypto = require('crypto');
   const HOTELS = ['sola', 'boheme', 'sevenseas', 'hostel'], STAYS = ['res', 'in', 'out', 'cancelled'];
   const HOTEL_ID = { sola: 'hezj3h4cj', boheme: 'h9xtmhzkm', sevenseas: 'hq4tapo0a', hostel: 'main' }; // 7EVEN, The Gutman, The Seven Seas, Hostel 180
@@ -129,7 +129,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate }) =
       const hotel = cfg.on ? HOTELS.find((h) => { const k = String((cfg.keys || {})[h] || ''); return k.length >= 24 && got.length === k.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(k)); }) : null;
       if (!hotel) { res.status(403).json({ error: 'forbidden' }); return; }
       const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}, now = Date.now();
-      if (b.op === 'heartbeat') { await db.doc('optimaState/agent').set({ at: now, agent: s(b.agent, 10), errors: int(b.errors) }, { merge: true }); await db.doc('optimaLive/agent').set({ at: now }); res.json({ ok: true }); return; }
+      if (b.op === 'heartbeat') { await db.doc('optimaState/agent').set({ at: now, agent: s(b.agent, 10), errors: int(b.errors), ...(b.screen ? { screen: s(b.screen, 20), screenAt: +b.screenAt || 0, exportOk: +b.exportOk || 0 } : {}) }, { merge: true }); await db.doc('optimaLive/agent').set({ at: now }); res.json({ ok: true }); return; }
       if (b.hotel !== hotel) { res.status(403).json({ error: 'hotel' }); return; } // the key belongs to another hotel
       if (b.op === 'hkqueue' || b.op === 'hkdone') { await hkOps(b, hotel, now, res); return; }
       const hid = String(((cfg.hotelIds || {})[hotel]) || HOTEL_ID[hotel]);
@@ -174,5 +174,37 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate }) =
     } catch (e) { console.error('optimaIngest', e); res.status(500).json({ error: 'server' }); }
   });
 
-  return { optimaIngest, onHkToOptima, _t: { merge, cleanItem, hkQueueJobs, optUnit } };
+  // ---------- alert to the owner when the Optima server stops working (owner, Nov 30; project doc claude/optima-watch-patch.md) ----------
+  // The agent's heartbeat (every 2 minutes) carries what the last export round found: screen ok | optima_closed | locked | stuck, and when an export last worked.
+  // optimaWatch (every 10 minutes) pushes the owner once per problem (again every 3 hours while it lasts) and once when it is over.
+  const WATCH = {
+    server: ['שרת Optima לא מגיב', 'הסוכן לא דיווח מאז {t}. השרת כבוי, בלי אינטרנט, או שהסוכן נעצר. הזמנות וחדרים לא מתעדכנים.'],
+    optima_closed: ['Optima סגורה בשרת', 'אין ייצוא מאז {t}. צריך להתחבר לשרת ולהיכנס ל-Optima.'],
+    locked: ['המסך בשרת Optima נעול', 'אין ייצוא מאז {t}. צריך להתחבר לשרת (gutman2) ולהשאיר את החלון פתוח.'],
+    stuck: ['Optima תקועה בשרת', 'אין ייצוא מאז {t}. חלון פתוח או מסך לא צפוי ב-Optima: צריך להחזיר אותה למסך הראשי.'],
+  };
+  const hhmm = (ms) => new Date(ms).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false });
+  // pure: what is wrong now ('' = fine) and since when. 20 minutes without a heartbeat = the server; 50 minutes without an export (at night they run every 30) = the screen.
+  function watchKind(a, now) {
+    if (!a || !a.at) return { kind: '' };                                  // the agent never reported: nothing to watch yet
+    if (now - a.at > 20 * 6e4) return { kind: 'server', since: a.at };
+    const ok = +a.exportOk || 0;
+    if (ok && now - ok > 50 * 6e4) return { kind: ['optima_closed', 'locked'].includes(a.screen) ? a.screen : 'stuck', since: ok };
+    return { kind: '' };
+  }
+  const owners = async () => { const out = []; (await ownTok()).forEach((d) => out.push(d.id)); return out; };
+  const optimaWatch = functions.region(REGION).pubsub.schedule('every 10 minutes').timeZone('Asia/Jerusalem').onRun(async () => {
+    const cs = await db.doc('optimacfg/main').get(); if (!cs.exists || !cs.data().on) return;
+    const now = Date.now(), a = (await db.doc('optimaState/agent').get()).data() || {}, wref = db.doc('optimaState/watch'), w = (await wref.get()).data() || {};
+    const k = watchKind(a, now);
+    if (!k.kind) {
+      if (w.kind) { await wref.set({ kind: '', okAt: now }); await sendTo(await owners(), { title: '✅ Optima חזרה לעבוד', body: `העדכון מהשרת התחדש (${hhmm(now)}).`, hash: '#hk', tag: 'optima-watch' }); }
+      return;
+    }
+    if (w.kind === k.kind && now - (+w.alertedAt || 0) < 3 * 36e5) return;     // the same problem: again only every 3 hours
+    await wref.set({ kind: k.kind, since: k.since, alertedAt: now });
+    const [title, body] = WATCH[k.kind];
+    await sendTo(await owners(), { title: '⚠️ ' + title, body: body.replace('{t}', hhmm(k.since)), hash: '#hk', tag: 'optima-watch' });
+  });
+  return { optimaIngest, onHkToOptima, optimaWatch, _t: { merge, cleanItem, hkQueueJobs, optUnit, watchKind } };
 };

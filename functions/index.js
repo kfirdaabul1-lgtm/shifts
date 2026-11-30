@@ -111,7 +111,18 @@ exports.onShiftReport = trig('shiftReports/{id}').onCreate(async (snap) => {
 // ---------- purchase request → hotel managers ----------
 exports.onPurchaseReq = trig('purchaseReqs/{id}').onCreate(async (snap) => {
   const r = snap.data() || {}; if (r.status !== 'pending') return;
-  return sendTo(await roleHolders(r.hotel, ['gm', 'shifts']), { title: 'דרישת רכש חדשה', body: `${r.itemName || ''} · ${r.qty || ''} ${r.unit || ''} · ${DEPT[r.dept] || ''}`, hash: '#stock?pr=' + snap.id, tag: 'pr-' + snap.id });
+  const to = await roleHolders(r.hotel, ['gm', 'shifts']);
+  if (r.orderId) { // owner (Nov 30): ONE push per order from the cart, not one per item
+    const oid = String(r.orderId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60); if (!oid) return;
+    try { await db.doc('pushOnce/pr_' + oid).create({ at: Date.now(), hotel: r.hotel || '' }); } catch (e) { return; } // another item of this order already sent it
+    await new Promise((ok) => setTimeout(ok, 6000)); // let the rest of the batch arrive
+    const q = await db.collection('purchaseReqs').where('orderId', '==', r.orderId).get();
+    const its = q.docs.map((d) => d.data()).filter((x) => x.hotel === r.hotel);
+    const names = its.slice(0, 4).map((x) => `${x.itemName || ''} ${x.qty || ''}`.trim()).join(' · ');
+    const body = its.length > 1 ? `${its.length} פריטים · ${names}${its.length > 4 ? ' …' : ''}` : `${r.itemName || ''} · ${r.qty || ''} ${r.unit || ''} · ${DEPT[r.dept] || ''}`;
+    return sendTo(to, { title: 'דרישת רכש חדשה', body, hash: '#stock?pr=' + snap.id, tag: 'pro-' + oid });
+  }
+  return sendTo(to, { title: 'דרישת רכש חדשה', body: `${r.itemName || ''} · ${r.qty || ''} ${r.unit || ''} · ${DEPT[r.dept] || ''}`, hash: '#stock?pr=' + snap.id, tag: 'pr-' + snap.id });
 });
 
 // ---------- new fault → maintenance + hotel managers ----------

@@ -637,6 +637,12 @@ service cloud.firestore {
     match /expcfg/{h} { allow read: if canExp(); allow write: if expIn(h) && (h != 'main' || expAll()); }
 
     // ---------- מלאי ודרישות רכש ----------
+    // purchase cart of one user in one hotel (synced between that user's devices)
+    match /stkCarts/{id} {
+      allow read, delete: if signedIn() && id.split('__')[0] == request.auth.uid;
+      allow create, update: if signedIn() && id.split('__')[0] == request.auth.uid && request.resource.data.uid == request.auth.uid
+        && request.resource.data.items is map && request.resource.data.items.size() <= 400;
+    }
     match /inventory/{id} {
       allow read, delete: if stockIn(resource.data.hotel, resource.data.dept);
       allow create: if stockIn(request.resource.data.hotel, request.resource.data.dept);

@@ -263,8 +263,10 @@ async function sendPush(uids, msg) {
 }
 const HASH = { staff: '#sched', tendays: '#front', tours: '#brief', spa: '#spa', maint: '#maint', hk: '#hk', groups: '#grp', events: '#brief', reports: '#gm', stock: '#stock', guests: '#cmp' };
 // one bundled push per person; an item key is sent to a person once a day; at most maxPushPerDay pushes per person per day; nothing at night
+// cfg.pushOnly (optional list: morning|checkin|watch|weekly|agents) limits which kinds of pushes go out while push is on
+function pushOn(cfg, k) { return !!cfg.push && (!Array.isArray(cfg.pushOnly) || cfg.pushOnly.includes(k)); }
 async function notify(hotel, items, P, duty, cfg, today, kind, force) {
-  if (!cfg.push || !items.length) return {};
+  if (!pushOn(cfg, kind) || !items.length) return {};
   const hr = ilHour(Date.now()); if (!force && (hr >= cfg.quietFrom || hr < cfg.quietTo)) return { quiet: true };
   const per = {};
   for (const it of items) for (const u of route(it.to, P, duty)) (per[u] = per[u] || []).push(it);
@@ -371,7 +373,7 @@ async function runMorning(cfg, today, only, force) {
   const w = await writeWithModel(cfg.model || cfg.smartModel, systemOps(kb, 'the whole chain (owner)', 'morning'), content, tools, fb);
   const problems = health.filter((x) => x.problem);
   await db.doc('opsReports/morning_chain_' + today).set({ kind: 'morning', hotel: '', hotelName: 'כל הרשת', date: today, ...w.rep, hotels: chain, agents: health, directions: given, at: Date.now(), model: w.U ? cfg.model || cfg.smartModel : '', by: 'ai' });
-  if (cfg.push && problems.length) { const own = await db.collection('pushTokens').where('owner', '==', true).get(); await sendPush(own.docs.map((d) => d.id), { title: 'אליאנה · בעיה בסוכן', body: clip(problems.map((p) => p.name + ': ' + p.problem).join('\n'), 400), hash: '#', tag: 'ops-agents-' + today }); }
+  if (pushOn(cfg, 'agents') && problems.length) { const own = await db.collection('pushTokens').where('owner', '==', true).get(); await sendPush(own.docs.map((d) => d.id), { title: 'אליאנה · בעיה בסוכן', body: clip(problems.map((p) => p.name + ': ' + p.problem).join('\n'), 400), hash: '#', tag: 'ops-agents-' + today }); }
   await log({ kind: 'morning', hotel: 'chain', directions: given.length, usage: w.U, stop: w.stop || '', error: w.error });
   return done;
 }
@@ -425,10 +427,10 @@ async function runWeekly(cfg, today, only) {
       const fb = { headline: missing.length === 7 ? 'אין מספרי 10days לשבוע הבא, ולכן אין טיוטה' : changes.length ? `${changes.length} שינויים מוצעים במשמרות של השבוע הבא` : 'המשמרות שנפתחו לשבוע הבא מתאימות למספרים', summary: '', priorities: [] };
       const w = missing.length === 7 ? { rep: fb } : await writeWithModel(cfg.model || cfg.smartModel, systemOps(kb, hotel.name, 'weekly'), `Staffing draft for the week starting ${nw}. It is a DRAFT: managers decide. Basis: the 10days numbers reception entered (no PMS yet).\n${JSON.stringify({ changes, missingTenDays: missing, ratiosSet: !!ratio, days })}`, [], fb);
       await db.doc('opsDrafts/' + h + '_' + nw).set({ ...draft, ...w.rep });
-      if (cfg.push && changes.length) {
+      if (pushOn(cfg, 'weekly') && changes.length) {
         const P = await people(h), depts = [...new Set(changes.map((c) => c.dept))];
         await sendPush(route(['gm', 'sched', ...depts.map((d) => 'dept:' + d)], P, []), { title: `${hotel.name} · טיוטת משמרות לשבוע הבא`, body: clip(depts.map((d) => `${DEPT[d]}: ${changes.filter((c) => c.dept === d).map((c) => `${DOW[dowOf(c.date)]} ${c.diff > 0 ? '+' : ''}${c.diff}`).join(', ')}`).join('\n') + '\nזו הצעה בלבד. ההחלטה שלכם.', 400), hash: '#shifts', tag: 'opsdraft-' + h + '-' + nw });
-      } else if (cfg.push && missing.length) await sendPush(route(['reception', 'gm'], await people(h), []), { title: `${hotel.name} · חסרים מספרי 10days לשבוע הבא`, body: `בלי צ׳ק אין, צ׳ק אאוט וארוחות ל-${missing.length} ימים אי אפשר לתכנן את המשמרות. לעדכן בעמוד הקבלה.`, hash: '#front', tag: 'opsdraft-miss-' + h + '-' + nw });
+      } else if (pushOn(cfg, 'weekly') && missing.length) await sendPush(route(['reception', 'gm'], await people(h), []), { title: `${hotel.name} · חסרים מספרי 10days לשבוע הבא`, body: `בלי צ׳ק אין, צ׳ק אאוט וארוחות ל-${missing.length} ימים אי אפשר לתכנן את המשמרות. לעדכן בעמוד הקבלה.`, hash: '#front', tag: 'opsdraft-miss-' + h + '-' + nw });
       await log({ kind: 'weekly', hotel: h, changes: changes.length, usage: w.U, stop: w.stop || '', error: w.error });
       done.push({ hotel: h, changes: changes.length, missing: missing.length });
     } catch (e) { console.error('ops weekly', hotel.id, e); await log({ kind: 'weekly', hotel: hotel.id, error: clip(e.message || e, 300) }); done.push({ hotel: hotel.id, error: true }); }
@@ -528,7 +530,7 @@ async function greqNag(cfg) {
 }
 async function runWatch(cfg) {
   try { await greqNag(cfg); } catch (e) { console.error('greqNag', e.message); }
-  const now = Date.now(), hr = ilHour(now); if (!cfg.push || cfg.watch === false || hr >= cfg.quietFrom || hr < cfg.quietTo) return { quiet: true };
+  const now = Date.now(), hr = ilHour(now); if (!pushOn(cfg, 'watch') || cfg.watch === false || hr >= cfg.quietFrom || hr < cfg.quietTo) return { quiet: true };
   const today = C.ilDate(new Date(now)), sref = db.doc('opsWatch/' + today), sent = new Set(((await sref.get()).data() || {}).keys || []), fresh = [];
   const H = {}, ctx = async (h) => { if (!H[h]) { const st = await staffing(h, [today]); H[h] = { P: await people(h), duty: [...new Set(st.filter((s) => s.dept === 'ops').flatMap((s) => s.who))], name: (((await docData('hotels/' + h)) || {}).name) || h, hk: null }; } return H[h]; };
   const hkOf = async (h) => { const c = await ctx(h); if (!c.hk) { const day = ((await docData('hkday/' + h)) || {}).date || today; c.hk = (await docData('hk/' + h + '__' + day)) || {}; } return c.hk; };

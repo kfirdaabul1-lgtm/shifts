@@ -116,6 +116,7 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
     // operations manager (Nov 13, owner's settings; reports only until push is turned on): create ONLY when missing
     const oc = db.doc('agentcfg/ops');
     if (!(await oc.get()).exists) { await oc.set({ enabled: true, push: false, hkTarget: 14, ratios: { default: { dining: { bf: 50, dn: 50 }, kitchen: { covers: 180 }, dishwash: { perMeal: 1 }, reception: { upTo: 40, low: 1, high: 2 } } }, createdAt: Date.now(), createdBy: 'setup' }); console.log('::notice title=Ops::agentcfg/ops created (on, push off)'); }
+    { const o = (await oc.get()).data() || {}; if (!o.morningPushNov30) { await oc.set({ push: true, pushOnly: ['morning'], morningPushNov30: Date.now() }, { merge: true }); console.log('::notice title=Ops::morning report pushes on'); } }
     const ok = db.doc('agentKB/ops');
     if (!(await ok.get()).exists) { const t = require('fs').readFileSync(require('path').join(__dirname, 'kb', 'ops.md'), 'utf8').trim(); await ok.set({ text: t, updatedAt: Date.now(), updatedBy: 'setup', updatedByName: 'תשובות הבעלים 12.11' }); console.log('::notice title=Ops::agentKB/ops created, ' + t.length + ' chars'); }
   } catch (e) { console.log('::warning title=Adam seed::' + String(e.message || e).slice(0, 200)); }

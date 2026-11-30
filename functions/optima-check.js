@@ -5,7 +5,7 @@ const db = admin.firestore();
 const note = (t, m) => console.log(`::notice title=${t}::${String(m).slice(0, 900)}`);
 (async () => {
   const st = (await db.doc('optimaState/hostel').get()).data() || {}, ag = (await db.doc('optimaState/agent').get()).data() || {};
-  note('State', JSON.stringify({ hotelId: st.hotelId, lastItems: st.lastItems, lastSaved: st.lastSaved, lastBad: st.lastBad, review: (st.review || []).length, agentAt: ag.at ? new Date(ag.at).toISOString() : '' }));
+  note('State', JSON.stringify({ hotelId: st.hotelId, lastItems: st.lastItems, lastSaved: st.lastSaved, lastBad: st.lastBad, review: (st.review || []).length, agentAt: ag.at ? new Date(ag.at).toISOString() : '', screen: ag.screen || '', screenAt: ag.screenAt ? new Date(ag.screenAt).toISOString() : '', exportOk: ag.exportOk ? new Date(ag.exportOk).toISOString() : '', watch: ((await db.doc('optimaState/watch').get()).data() || {}).kind || '' }));
   const q = await db.collection('bookings').where('hotel', '==', 'main').get();
   const c = { all: q.size, optima: 0, other: 0, stay: {}, status: {}, roomsWithNo: 0, lines: 0, lineNoRoom: 0, multi: 0, withGuest: 0, wrongHotelDocs: 0, ridLines: 0, posMatched: 0 };
   q.forEach((d) => { const b = d.data() || {}; if (b.src !== 'optima') { c.other++; return; } c.optima++;

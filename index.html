@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=cb98889caf"></script>
+<script src="lang.js?v=edff3295df"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5179,7 +5179,8 @@ function aiCardHTML(u,e){const a=e.ai||{},self=u===S.uid&&!S.isOwner;return `<di
   <label class="check"><input type="checkbox" data-empai="hila" data-u="${esc(u)}" ${self?'disabled':''} ${a.hila?'checked':''}> 💆 הילה · אימון סוכנת המכירות של הספא והתארגנות כלה (ללמד אותה ולבדוק מה הייתה עונה ללקוחות)</label>
   <label class="check"><input type="checkbox" data-empai="gili" data-u="${esc(u)}" ${self?'disabled':''} ${a.gili?'checked':''}> ✍️ גילי · סוכנת הבלוג וה-SEO (ללמד אותה עובדות על המלונות ולשאול על הטיוטות)</label>
   <label class="check"><input type="checkbox" data-empai="ariel" data-u="${esc(u)}" ${self?'disabled':''} ${a.ariel?'checked':''}> 🧑‍💼 אריאל · אימון סוכנת הגיוס (ללמד אותה על המשרות ולבדוק מה הייתה עונה למועמדים)</label>
-  <label class="check"><input type="checkbox" data-empai="guy" data-u="${esc(u)}" ${self?'disabled':''} ${a.guy?'checked':''}> 📈 גיא · סוכן תשואה (שאלות על המחירים והפריטי; צריך גם הרשאה לעמוד השוואת מחירים)</label>`}
+  <label class="check"><input type="checkbox" data-empai="guy" data-u="${esc(u)}" ${self?'disabled':''} ${a.guy?'checked':''}> 📈 גיא · סוכן תשואה (שאלות על המחירים והפריטי; צריך גם הרשאה לעמוד השוואת מחירים)</label>
+  <label class="check"><input type="checkbox" data-empai="gal" data-u="${esc(u)}" ${self?'disabled':''} ${a.gal?'checked':''}> 🎨 גל · מעצבת גרפית (לבקש עיצובים לפוסטים, סטוריז ומודעות ולהוריד אותם מהצ׳אט)</label>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-empai]'))return;if(!S.can.hr){toast('רק בעלי הרשאת עובדים');return}
   const u=t.dataset.u,k=t.dataset.empai,on=!!t.checked;fdb.doc('employees/'+u).update(new firebase.firestore.FieldPath('ai',k),on).then(()=>{const em=(S.emps||{})[u];if(em){em.ai=Object.assign({},em.ai,{[k]:on})}toast(on?'הגישה ניתנה':'הגישה הוסרה')},er=>{t.checked=!on;toast('לא נשמר: '+errMsg(mapErr(er)))})});
 function appLink(){return (CFG.appUrl||'').trim()||(location.origin+location.pathname)}
@@ -7242,6 +7243,6 @@ async function start(u){
   window.addEventListener('focus',()=>setTimeout(tick,300));
 })();
 </script>
-<script src="assistant-ui.js?v=24" defer></script>
+<script src="assistant-ui.js?v=25" defer></script>
 </body>
 </html>

@@ -198,9 +198,18 @@ exports.designPhotoTag = functions.region(REGION).runWith({ timeoutSeconds: 120,
 // ---------- who may use her: the owner and marketing (roles.apps.mkt, not reception desks); Sharon access is not needed ----------
 async function designOk(who) {
   if (!who || !who.uid) return false; if (who.owner) return true;
-  const r = await db.doc('roles/' + who.uid).get(); return !!(r.exists && (r.data().apps || {}).mkt && !r.data().station);
+  const r = await db.doc('roles/' + who.uid).get(); if (r.exists && r.data().station) return false;
+  if (r.exists && (r.data().apps || {}).mkt) return true;
+  // Nov 30 (owner): any employee given "🎨 גל" on the employee card (employees/{uid}.ai.gal) may talk with her
+  const e = await db.doc('employees/' + who.uid).get(); return !!(e.exists && (e.data().ai || {}).gal === true);
 }
-const NO = 'רק הבעלים ואנשי השיווק יכולים לבקש עיצובים.';
+const NO = 'אין לך גישה לגל. מנהל יכול לתת אותה בכרטיס העובד.';
+// the person's own designs for the app chat (download buttons); works also while she is off
+async function myJobsList(uid) {
+  const q = await db.collection('designJobs').where('by', '==', uid).get();
+  return q.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 12)
+    .map((j) => ({ id: j.id, kind: j.kind || '', hotel: j.hotelName || '', brief: clip(j.brief, 90), status: j.status || '', error: j.status === 'failed' ? 'לא הצלחתי להכין את העיצוב. בקשו ממני שוב.' : '', files: (j.files || []).filter((f) => /^https:\/\//.test(f.url || '')).map((f) => ({ label: f.label || f.size || '', url: f.url, preview: f.preview || f.url, type: f.type || '' })) }));
+}
 // ---------- one chat core for the app and WhatsApp ----------
 async function designCore(who, hist, extra) {
   const cfg = { ...DEFAULTS, ...(await C.cfg('design')) };
@@ -209,7 +218,7 @@ async function designCore(who, hist, extra) {
   const made = [];
   const tools = [
     { name: 'create_job', description: 'Start a design. Ask first what is missing (hotel, what it is for, the main text / offer, dates). Never invent an offer or a price.', input_schema: { type: 'object', properties: { kind: { type: 'string', enum: Object.keys(KIND_SIZES) }, hotel: { type: 'string', description: 'hotel id, or empty for the chain' }, brief: { type: 'string', description: 'everything the designer needs: purpose, audience, the exact text / offer the person gave, mood' }, sizes: { type: 'array', items: { type: 'string', enum: Object.keys(SIZES) } }, lang: { type: 'string', enum: ['he', 'en'] } }, required: ['kind', 'brief'] },
-      run: async (a) => { if (made.length >= 3) return { error: 'at most 3 designs per message' }; const h = hs.find((x) => x.id === a.hotel) || null; const ref = await db.collection('designJobs').add({ kind: KIND_SIZES[a.kind] ? a.kind : 'social', hotel: h ? h.id : '', hotelName: h ? h.name : 'Seven Collection', brief: clip(a.brief, 2000), sizes: (a.sizes || []).filter((s) => SIZES[s]), lang: a.lang === 'en' ? 'en' : 'he', by: who.uid, byName: who.name || '', ...(who.wa ? { wa: who.wa } : {}), status: 'queued', at: Date.now() }); made.push(ref.id); return { ok: true, id: ref.id, note: 'It takes 1-3 minutes; the draft comes back ' + (who.wa ? 'here in WhatsApp' : 'with a push') + '.' }; } },
+      run: async (a) => { if (made.length >= 3) return { error: 'at most 3 designs per message' }; const h = hs.find((x) => x.id === a.hotel) || null; const ref = await db.collection('designJobs').add({ kind: KIND_SIZES[a.kind] ? a.kind : 'social', hotel: h ? h.id : '', hotelName: h ? h.name : 'Seven Collection', brief: clip(a.brief, 2000), sizes: (a.sizes || []).filter((s) => SIZES[s]), lang: a.lang === 'en' ? 'en' : 'he', by: who.uid, byName: who.name || '', ...(who.wa ? { wa: who.wa } : {}), status: 'queued', at: Date.now() }); made.push(ref.id); return { ok: true, id: ref.id, note: 'It takes 1-3 minutes; the draft comes back ' + (who.wa ? 'here in WhatsApp' : 'with a push, and appears in this chat under "העיצובים שלי" with a download button') + '.' }; } },
     { name: 'my_jobs', description: 'The last designs this person asked for, with status and links.', input_schema: { type: 'object', properties: {} },
       run: async () => ({ jobs: (await mine()).slice(0, 10).map((j) => ({ id: j.id, kind: j.kind, hotel: j.hotelName, brief: clip(j.brief, 120), status: j.status, note: j.note || '', files: (j.files || []).map((f) => ({ size: f.label, url: f.url })) })) }) },
     { name: 'request_changes', description: 'The person wants changes to a draft: she redoes it with their note.', input_schema: { type: 'object', properties: { id: { type: 'string' }, note: { type: 'string', description: 'exactly what to change' } }, required: ['id', 'note'] },
@@ -218,7 +227,7 @@ async function designCore(who, hist, extra) {
       run: async (a) => { if (!who.owner) return { error: 'only the owner approves designs' }; const d = await db.doc('designJobs/' + a.id).get(); if (!d.exists || d.data().status !== 'draft') return { error: 'no draft with this id' }; await d.ref.set({ status: 'approved', approvedBy: who.uid, approvedAt: Date.now() }, { merge: true }); return { ok: true }; } },
   ];
   const last = (await mine())[0];
-  const out = await C.runLoop({ model: SMART, system: [{ type: 'text', text: `You are ${cfg.name}, the graphic designer of the Seven Collection hotels, chatting in Hebrew with ${who.name || 'a manager'}${who.owner ? ' (the owner)' : ' (marketing)'}. You are female: always speak about yourself in the feminine. Hotels: ${hs.map((h) => h.name + ' (' + h.id + ')').join(', ')}. Sizes you make: ${Object.entries(SIZES).map(([k, s]) => k + ' = ' + s.label).join('; ')}. Understand what they need, ask short questions only for what is missing, then create_job. Real places come only from the approved photo library; ${cfg.aiImages ? 'you may add AI-made ABSTRACT backgrounds (never rooms, views, food or people)' : 'no AI images'}; you never invent offers or prices. Every design is a draft until the owner approves it (approve tool, owner only); anyone may ask for changes (request_changes).${last ? ` Their latest design: ${JSON.stringify({ id: last.id, kind: last.kind, hotel: last.hotelName, brief: clip(last.brief, 150), status: last.status, rev: last.rev || 0 })} — "it" / "the design" usually means this one.` : ''}${extra ? '\n' + extra : ''}` }], tools, messages: hist, maxTurns: 6, maxTokens: 8000, mustAnswer: true });
+  const out = await C.runLoop({ model: SMART, system: [{ type: 'text', text: `You are ${cfg.name}, the graphic designer of the Seven Collection hotels, chatting in Hebrew with ${who.name || 'a manager'}${who.owner ? ' (the owner)' : ''}. You are female: always speak about yourself in the feminine. Hotels: ${hs.map((h) => h.name + ' (' + h.id + ')').join(', ')}. Sizes you make: ${Object.entries(SIZES).map(([k, s]) => k + ' = ' + s.label).join('; ')}. Understand what they need, ask short questions only for what is missing, then create_job. Real places come only from the approved photo library; ${cfg.aiImages ? 'you may add AI-made ABSTRACT backgrounds (never rooms, views, food or people)' : 'no AI images'}; you never invent offers or prices. Every design is a draft until the owner approves it (approve tool, owner only); anyone may ask for changes (request_changes).${last ? ` Their latest design: ${JSON.stringify({ id: last.id, kind: last.kind, hotel: last.hotelName, brief: clip(last.brief, 150), status: last.status, rev: last.rev || 0 })} — "it" / "the design" usually means this one.` : ''}${extra ? '\n' + extra : ''}` }], tools, messages: hist, maxTurns: 6, maxTokens: 8000, mustAnswer: true });
   await C.logRun('design', JSON.parse(JSON.stringify({ kind: 'chat', uid: who.uid, via: who.wa ? 'wa' : 'app', usage: out.U, jobs: made.length, stop: out.stop, textLen: (out.text || '').length })));
   return { text: out.text || 'קיבלתי.', jobs: made };
 }
@@ -229,7 +238,8 @@ exports.designChat = functions.region(REGION).runWith({ timeoutSeconds: 120, mem
   try {
     const c = await require('./assistant.js')._t.caller(req), cfg = { ...DEFAULTS, ...(await C.cfg('design')) };
     if (!(await designOk(c))) { res.status(403).json({ error: NO }); return; }
-    if (cfg.enabled !== true) { res.status(503).json({ error: 'סוכנת העיצוב כבויה.' }); return; }
+    if ((req.body || {}).op === 'jobs') { res.json({ jobs: await myJobsList(c.uid) }); return; }
+    if (cfg.enabled !== true) { res.status(503).json({ error: 'גל, סוכנת העיצוב, כבויה כרגע.' }); return; }
     const hist = (Array.isArray((req.body || {}).messages) ? req.body.messages : []).slice(-20).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.text.trim()).map((m) => ({ role: m.role, content: m.text.slice(0, 3000) }));
     while (hist.length && hist[0].role !== 'user') hist.shift();
     if (!hist.length || hist[hist.length - 1].role !== 'user') { res.status(400).json({ error: 'empty' }); return; }

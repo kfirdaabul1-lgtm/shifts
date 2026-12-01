@@ -3,7 +3,7 @@ const admin = require('firebase-admin'); admin.initializeApp({ projectId: 'hotel
 const note = (t, m) => console.log(`::notice title=${t}::${String(m).slice(0, 3000)}`);
 (async () => {
   const es = await db.collection('employees').get(); const hit = [];
-  es.forEach((d) => { const e = d.data() || {}; if (/מלוקו|maluk|maloko|maluco|maloco/i.test(e.name || '')) hit.push({ uid: d.id, name: e.name, hotel: e.hotel, depts: e.depts, active: e.active }); });
+  es.forEach((d) => { const e = d.data() || {}; if (/^מל|מלו|malu|malo|molu|moloko|mulu/i.test(String(e.name || '').trim())) hit.push({ uid: d.id, name: e.name, hotel: e.hotel, depts: e.depts, active: e.active }); });
   note('Workers', JSON.stringify(hit));
   for (const w of hit) { const dd = (await db.doc('hkday/' + w.hotel).get()).data() || {}; const day = dd.date;
     const D = (await db.doc('hk/' + w.hotel + '__' + day).get()).data() || {}; const rooms = Object.keys(D.asg || {}).filter((r) => D.asg[r] === w.uid);

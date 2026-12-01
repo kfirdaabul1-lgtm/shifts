@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=c29b819c37"></script>
+<script src="lang.js?v=640825a850"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1733,7 +1733,7 @@ function frontGrpHTML(h){const M=grpFrSub(h);if(!M)return '';const t=todayISO(),
 // group check-out from the reception page (owner, Nov 17): every room of the group that is OD/OC on today's housekeeping board → VD in one write,
 // then groups.coAt hides the group from "קבוצות במלון"
 // group check-in (owner, Nov 17): every group room on today's board → OD (occupied), RES removed; groups.ciAt/ciBy/ciByName
-function grpCiRooms(h,g){const D=hkSub(h,hkToday(h))||{},cl=D.clean||{},R=hkParse(g.guideRooms||''),go=R.filter(r=>cl[r]!=='ooo');return {R,go,notReady:go.filter(r=>!['vc','vi'].includes(cl[r]||'')),occ:D.occ||{}}}
+function grpCiRooms(h,g){const D=hkSub(h,hkToday(h))||{},cl=D.clean||{},R=hkParse(g.guideRooms||''),go=R.filter(r=>cl[r]!=='ooo'&&cl[r]!=='oos');return {R,go,notReady:go.filter(r=>!['vc','vi'].includes(cl[r]||'')),occ:D.occ||{}}}
 function grpCiHTML(id,g){const sg=grpSegOn(g,todayISO());if(!sg||(sg.co&&sg.co<=todayISO()))return '';const h=g.hotel||'',{R,go,notReady}=grpCiRooms(h,g),c=S.confirm==='grpci:'+id,tm=x=>new Date(x).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   if(grpSegCi(g,sg))return `<div class="muted" style="margin:6px 0;font-size:.85rem">✓ צ׳ק אין בוצע ב-${dm(new Date(g.ciAt).toISOString().slice(0,10))} ${tm(g.ciAt)}${g.ciByName?' · '+esc(g.ciByName):''}</div>`;
   return `<div class="actions" style="margin:6px 0;align-items:center"><button class="btn ${c?'danger':'pri'}" data-act="grp-ci" data-id="${esc(id)}">${c?`לחיצה נוספת · צ׳ק אין ל-${go.length} חדרים`:'🛎 צ׳ק אין לקבוצה'}</button><span class="muted" style="font-size:.85rem">${R.length?`${go.length} חדרים יעברו ל-OD (תפוס) במשק`+(notReady.length?` · <span class="bad-t">${notReady.length} עוד לא מוכנים: ${notReady.slice(0,12).map(esc).join(', ')}</span>`:''):'לקבוצה עוד אין חדרים'}</span></div>`}
@@ -1753,7 +1753,7 @@ function grpCoHTML(id,g){const h=g.hotel||'',{R,go}=grpCoRooms(h,g),c=S.confirm=
 async function grpCo(id){const g=gdDoc(id);if(!g)return;const h=g.hotel||'';if(hkPlanBlock(h))return;
   if(S.confirm!=='grpco:'+id){S.confirm='grpco:'+id;render();setTimeout(()=>{if(S.confirm==='grpco:'+id){S.confirm=null;render()}},5000);return}S.confirm=null;
   const {go}=grpCoRooms(h,g),d=hkToday(h),now=Date.now(),who=S.meName||S.email||'';
-  try{if(go.length){const o={hotel:h,date:d,updatedAt:now,lastBy:S.uid,clean:{},cleanBy:{},cleanAt:{}};go.forEach(r=>{o.clean[r]='vd';o.cleanBy[r]=who;o.cleanAt[r]=now});
+  try{if(go.length){const o={hotel:h,date:d,updatedAt:now,lastBy:S.uid,clean:{},cleanBy:{},cleanAt:{}};const D=(S.hkDays||{})[h+'|'+d]||{};go.forEach(r=>{const w=hkWipeO(D,r,'co');for(const k in w)o[k]={...(o[k]||{}),...w[k]};o.clean[r]='vd';o.cleanBy[r]=who;o.cleanAt[r]=now});
       await fdb.doc('hk/'+hkDocId(h,d)).set(o,{merge:true})}
     await fdb.doc('groups/'+id).update({coAt:now,coBy:S.uid,coByName:who});
     g.coAt=now;toast(`צ׳ק אאוט לקבוצה ${g.name||''}: ${go.length} חדרים עברו ל-VD`);render()}
@@ -3715,7 +3715,7 @@ function vGm(){const hs=modHs('gm',scopeHs());if(!hs.length)return wrap(emptyBox
   const X=briefHk(h,today),crewNow=bcCrew(h,'now'),me=S.emps&&S.emps[S.uid]&&(S.emps[S.uid].hotel||'main')===h&&crewOf(h,today,DEPTS.map(d=>d.k)).on.some(c=>c.u===S.uid);
   const byDept={};for(const c of crewNow){const d=((S.emps[c.u]||{}).depts||[])[0]||'';byDept[d]=(byDept[d]||0)+1}
   const evT=(G.quotes||[]).filter(q=>q.status!=='declined'&&q.event&&q.event.date&&q.event.date<=today&&evEndD(q.event)>=today&&evForHotel(q,h)).sort((a,b)=>String(a.event.start||'').localeCompare(String(b.event.start||'')));
-  const RC={vc:'#A3E635',vi:'#FACC15',vd:'#EF4444',od:'#F97316',oc:'#6EE7A0',ooo:'#94A3B8'};
+  const RC={vc:'#A3E635',vi:'#FACC15',vd:'#EF4444',od:'#F97316',oc:'#6EE7A0',ooo:'#94A3B8',oos:'#7C3AED'};
   const rooms=X&&!X.wait&&!X.err?`<div class="nx-rooms">${HK_CLEAN.map(([k,c,n])=>`<div class="nx-rm" style="border-color:${RC[k]};color:${RC[k]};background:${RC[k]}14" title="${esc(n)}"><b>${X.cc(k)}</b><span>${c}</span></div>`).join('')}${X.oos?`<div class="nx-rm" style="border-color:#A78BFA;color:#A78BFA;background:#A78BFA14"><b>${X.oos}</b><span>OOS</span></div>`:''}</div>
     <div class="nx-sub"><div class="nx-k"><b>${X.ready.length}/${X.res.length}</b><span>צ׳ק אין היום · מוכנים</span></div><div class="nx-k"><b>${X.co('co')}</b><span>צ׳ק אאוט היום</span></div><div class="nx-k"><b>${X.co('free')}</b><span>חדרים פנויים</span></div></div>`
     :X&&X.wait?'<p class="nx-note">טוען את לוח המשק…</p>':X&&X.err?'<p class="nx-note">אין גישה ללוח המשק</p>':'';
@@ -4101,7 +4101,7 @@ function briefHkHTML(h,d){const X=briefHk(h,d);if(!X)return '';
   return `<div class="card"><h3>משק · צ׳ק אין היום</h3>${X.day!==d?`<p class="muted" style="font-size:.8rem">לפי לוח המשק של <span>${dm(X.day)}</span></p>`:''}
   <div class="hk-ks">${box('צ׳ק אין היום (RES)',X.res.length)}${box('מוכנים (VC/VI)',X.ready.length,'hk-vc')}${box('מחכים ומלוכלכים',X.dirty.length,X.dirty.length?'hk-vd':'')}</div>
   ${X.dirty.length?`<p style="margin:8px 0 0;font-size:.85rem"><b>עדיין לא מוכנים:</b> ${X.dirty.map(r=>`${esc(r)} <span class="muted">(${why(r)})</span>`).join(' · ')}</p>`:X.res.length?'<p class="muted" style="margin:8px 0 0;font-size:.85rem">כל חדרי הצ׳ק אין מוכנים ✓</p>':'<p class="muted" style="margin:8px 0 0;font-size:.85rem">אין חדרים שסומנו RES בלוח המשק.</p>'}
-  <h3 style="margin-top:12px">מצב ניקיון ותחזוקה</h3><div class="hk-ks">${HK_CLEAN.map(([v,c,n])=>box(`${c} · ${n}`,X.cc(v),'hk-'+v)).join('')}${box('ללא סטטוס',X.cc('none'),'hk-none')}${box('🔒 OOS · חסום',X.oos,'hk-oos')}</div>
+  <h3 style="margin-top:12px">מצב ניקיון ותחזוקה</h3><div class="hk-ks">${HK_CLEAN.map(([v,c,n])=>box(`${c} · ${n}`,X.cc(v),'hk-'+v)).join('')}${box('ללא סטטוס',X.cc('none'),'hk-none')}</div>
   <h3 style="margin-top:12px">מצב איוש</h3><div class="hk-ks">${HK_OCC.filter(([v])=>v!=='empty').map(([v,c,n])=>box(`${c} · ${n}`,X.co(v))).join('')}${box('פנויים',X.co('free'))}</div></div>`}
 function briefHkText(h,d){const X=briefHk(h,d);if(!X||X.wait||X.err)return '';
   return `\n\nמשק: צ׳ק אין היום ${X.res.length} · מוכנים ${X.ready.length} · מחכים ומלוכלכים ${X.dirty.length}${X.dirty.length?' ('+X.dirty.join(', ')+')':''}\n`+HK_CLEAN.map(([v,c])=>`${c} ${X.cc(v)}`).join(' · ')+` · OOS ${X.oos}`}
@@ -4441,6 +4441,7 @@ function vPub(){const hs=modHs('pub',hkFullHs());
 function frontFaultsHTML(h){faultsSub(h);const g=(k,d)=>dv('flt',k,d),open=faultsOf(h).filter(([,f])=>f.status!=='done').sort(([,a],[,b])=>(b.openedAt||0)-(a.openedAt||0));
   return `<div class="card"><h3>פתיחת תקלת אחזקה</h3><div class="row"><label class="f" style="max-width:140px">חדר / מקום<input type="text" id="ffl_room" data-f="flt.room" value="${esc(g('room',''))}" placeholder="למשל 204, לובי"></label>
     <label class="f" style="flex:3">מה התקלה<input type="text" id="ffl_desc" data-f="flt.desc" value="${esc(g('desc',''))}" placeholder="למשל מזגן לא מקרר"></label></div>
+    ${hkFull(h)?`<label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-weight:600"><input type="checkbox" data-f="flt.ooo" ${g('ooo',false)?'checked':''}> התקלה מוציאה את החדר משימוש (OOO) · החדר יעבור ל-OOO בלוח המשק</label>`:''}
     <div><button class="btn pri" data-act="fault-add" data-h="${h}">פתיחת תקלה</button></div>${fltDupHTML(h)}
     ${open.length?`<details style="margin-top:10px"><summary>תקלות פתוחות במלון · ${open.length}</summary><div class="plist" style="margin-top:8px">${open.slice(0,30).map(([id,f])=>faultRowHTML(id,f,h,false)).join('')}</div></details>`:''}</div>`}
 /* ---------- reception shift report: shiftReports/{id} {hotel, month, date, shift, name, float, cash, credit, unusual, details, by, createdAt} ---------- */
@@ -4598,7 +4599,7 @@ const finPendingN=h=>Object.values((S.alertFin||{})[h]||{}).filter(r=>r.finStatu
    Housekeeping staff change only the cleaning status; the housekeeping department manager also assigns rooms; reception, hotel managers and shift managers change everything.
    An assigned worker gets a push (functions onHkAssign). */
 // OD (occupied) is a clean / maintenance status again (owner's wish, Oct 21, latest); old occupancy 'oc' marks are ignored
-const HK_CLEAN=[['vc','VC','חדר נקי'],['vi','VI','נקי מאתמול'],['vd','VD','חדר מלוכלך'],['od','OD','תפוס'],['oc','OC','תפוס נקי'],['ooo','OOO','תקלה תחזוקתית']];
+const HK_CLEAN=[['vc','VC','חדר נקי'],['vi','VI','נקי מאתמול'],['vd','VD','חדר מלוכלך'],['od','OD','תפוס'],['oc','OC','תפוס נקי'],['ooo','OOO','תקלה תחזוקתית'],['oos','OOS','מחוץ לשירות']];
 const HK_OCC=[['co','C/O','צ׳ק אאוט'],['res','RES','הזמנה'],['empty','ריק','ריק']];
 /* room blocked without a fault (OOS, owner Nov 4): hkBlocks/{hotel}__{room} {hotel, room, reason, reasonTxt, note, from, until ('' = until released), by, byName, at}.
    Survives day changes; released by hand (room → VD) or automatically at 05:00 after `until` (function hkNightly). */
@@ -4610,7 +4611,7 @@ const hkOosWhy=b=>b?(b.reason==='other'?(b.reasonTxt||'אחר'):(HK_OOS_N[b.reas
 function hkOosList(h,d){const B=hkBlocksSub(h);return Object.values(B).filter(b=>hkOosOn(b,d||hkToday(h))).sort((a,b)=>String(a.room).localeCompare(String(b.room),undefined,{numeric:true}))}
 async function hkBlock(h,r,o){const now=Date.now(),doc={hotel:h,room:String(r),reason:o.reason||'other',reasonTxt:o.reasonTxt||'',note:o.note||'',from:o.from||hkToday(h),until:o.until||'',by:S.uid,byName:S.meName||S.email||'',at:now};
   S.hkBlk=S.hkBlk||{};S.hkBlk[h]={...(S.hkBlk[h]||{}),[String(r)]:doc};render();
-  try{await fdb.doc('hkBlocks/'+h+'__'+String(r)).set(doc);return true}catch(e){toast('החסימה נכשלה: '+errMsg(mapErr(e)));return false}}
+  try{await fdb.doc('hkBlocks/'+h+'__'+String(r)).set(doc);if(doc.from<=hkToday(h)&&!hkPlanOn(h))hkSet(h,r,'clean','oos');return true}catch(e){toast('החסימה נכשלה: '+errMsg(mapErr(e)));return false}}
 async function hkUnblock(h,r,quiet){const m={...((S.hkBlk||{})[h]||{})};delete m[String(r)];S.hkBlk[h]=m;render();
   try{await fdb.doc('hkBlocks/'+h+'__'+String(r)).delete();if(!hkPlanOn(h))hkSet(h,r,'clean','vd');if(!quiet)toast(`חדר ${r} שוחרר וחזר למכירה · עבר ל-VD לניקוי`)}catch(e){toast('השחרור נכשל: '+errMsg(mapErr(e)))}}
 function hkBlocksCardHTML(h,d){const L=hkOosList(h,d);if(!L.length)return '';
@@ -4678,7 +4679,8 @@ function hkCarryClient(h,d,from){
   return fdb.doc('hk/'+hkDocId(h,from||addDays(d,-1))).get().then(ys=>{if(!ys.exists)return;const y=ys.data()||{},yc=y.clean||{},yo=y.occ||{},T=(S.hkDays||{})[h+'|'+d]||{},cur=T.clean||{},now=Date.now();
     if(T.carried)return;const o={hotel:h,date:d,carried:true,updatedAt:now,lastBy:S.uid,clean:{},cleanBy:{},cleanAt:{}};
     for(const [r,c] of Object.entries(yc))if(c&&!cur[r]){o.clean[r]=c==='vc'?'vi':c==='oc'?'od':c;o.cleanBy[r]='אוטומטי';o.cleanAt[r]=now}
-    // OD (occupied) also carries over to the new day (owner's wish); only full roles may write occupancy, the server does it for everyone
+    // day change (owner, Dec 1): only the clean status carries; every mark, note and occupancy mark on the new day drops
+    {const FV=firebase.firestore.FieldValue;for(const k of [...HK_WIPE,'occ','occBy','occAt'])o[k]=FV.delete()}
     return fdb.doc('hk/'+hkDocId(h,d)).set(o,{merge:true})})}
 // housekeeping staff on shift today (schedule + approved changes, like the daily brief), then the rest of the hotel's housekeeping staff
 function hkCrew(h,d){return crewOf(h,d,['housekeeping'])}
@@ -4728,7 +4730,24 @@ function hkDnd(h,r,on){if(hkPlanBlock(h))return;const d=hkToday(h),D=(S.hkDays||
   fdb.doc('hk/'+hkDocId(h,d)).set({hotel:h,date:d,updatedAt:now,lastBy:S.uid,dnd:{[r]:on?now:FV.delete()},dndBy:{[r]:on?who:FV.delete()}},{merge:true})
     .then(()=>toast(on?`חדר ${r}: סומן DND · הקבלה מקבלת עדכון`:`חדר ${r}: שלט ה-DND הוסר`),e=>{toast('השמירה נכשלה: '+errMsg(mapErr(e)));S.hkDays[h+'|'+d]=D;render()})}
 const hkTm=x=>x?new Date(x).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'';
-function hkCheckout(h,r){if(hkPlanBlock(h))return;const D=(S.hkDays||{})[h+'|'+hkToday(h)]||{};if(!['od','oc'].includes((D.clean||{})[r])){toast(`חדר ${r} לא מסומן OD/OC`);return}hkSet(h,r,'clean','vd');toast(`צ׳ק אאוט: חדר ${r} עבר ל-VD`)}
+// room marks that drop on check-out / with the room's "clear marks" button / at the day change (owner, Dec 1): everything except the clean status and the cleaner's assignment
+const HK_WIPE=['pri','vip','bal','wine','cot','twin','trt','trtDone','trtBy','trtByName','bk','grp','pax','note','noteBy','noteAt','aliPri','bkSrc','dnd','dndBy'];
+const hkUnitOf=(h,room)=>{const k=fltRoomKey(room);if(!k)return '';const U=hkRooms(h).units||[];return U.find(u=>String(u).toLowerCase()===k)||''};
+// fields that delete every mark of one room; occ: 'all' = all occupancy marks, 'co' = only C/O (RES of the next guest stays)
+function hkWipeO(D,r,occ){const FV=firebase.firestore.FieldValue,o={};for(const k of HK_WIPE)if(D[k]&&r in D[k])o[k]={[r]:FV.delete()};
+  if(occ==='all'){if((D.occ||{})[r]){o.occ={[r]:FV.delete()};o.occBy={[r]:FV.delete()};o.occAt={[r]:FV.delete()}}}
+  else if(occ==='co'){const cur=occL((D.occ||{})[r]),nx=cur.filter(x=>x!=='co'&&x!=='oc');if(nx.length!==cur.length)o.occ={[r]:nx.length?nx.join(','):FV.delete()}}
+  return o}
+function hkWipeLoc(D,r,o){const L={...D};for(const k of Object.keys(o)){if(!o[k]||typeof o[k]!=='object'||!(r in o[k]))continue;L[k]={...(D[k]||{})};const v=o[k][r];if(typeof v==='string')L[k][r]=v;else delete L[k][r]}return L}
+// check-out (owner, Dec 1): the room becomes VD and every other mark drops (split bed, guests, VIP, notes…), the room is free for the next booking
+function hkCheckout(h,r){if(hkPlanBlock(h))return;const d=hkToday(h),D=(S.hkDays||{})[h+'|'+d]||{};if(!['od','oc'].includes((D.clean||{})[r])){toast(`חדר ${r} לא מסומן OD/OC`);return}
+  const now=Date.now(),who=S.meName||S.email||'',o={hotel:h,date:d,updatedAt:now,lastBy:S.uid,...hkWipeO(D,r,'co'),clean:{[r]:'vd'},cleanBy:{[r]:who},cleanAt:{[r]:now}};
+  S.hkDays[h+'|'+d]={...hkWipeLoc(D,r,o),clean:{...(D.clean||{}),[r]:'vd'}};render();
+  fdb.doc('hk/'+hkDocId(h,d)).set(o,{merge:true}).then(()=>toast(`צ׳ק אאוט: חדר ${r} עבר ל-VD וכל הסימונים ירדו`),e=>{toast('השמירה נכשלה: '+errMsg(mapErr(e)));S.hkDays[h+'|'+d]=D;render()})}
+// room sheet "clear all marks" (owner, Dec 1): everything except the clean status (and the cleaner's assignment)
+function hkWipeRoom(h,r){const d=hkBD(h),D=(S.hkDays||{})[h+'|'+d]||{},o=hkWipeO(D,r,'all');if(!Object.keys(o).length){toast(`אין סימונים בחדר ${r}`);return}
+  Object.assign(o,{hotel:h,date:d,updatedAt:Date.now(),lastBy:S.uid});S.hkDays[h+'|'+d]=hkWipeLoc(D,r,o);render();
+  fdb.doc('hk/'+hkDocId(h,d)).set(o,{merge:true}).then(()=>toast(`חדר ${r}: כל הסימונים וההערות נמחקו · מצב הניקיון נשאר`),e=>{toast('השמירה נכשלה: '+errMsg(mapErr(e)));S.hkDays[h+'|'+d]=D;render()})}
 function vHk(){const hs=modHs('hk',hkHotels());if(!hs.length)return wrap(emptyBox('אין מלונות בהרשאה',''));
   if(!hs.includes(S.hkH))S.hkH=hs.includes(S.hotel)?S.hotel:hs[0];const h=S.hkH,dl=hkDayD(h),plan=hkPlanOn(h),d=hkBD(h),D=dl?(hkSub(h,d),plan&&hkSub(h,hkToday(h)),hkView(h)||null):null,full=hkFull(h),lead=hkLead(h);
   const chips=hs.length>1?`<div class="chips" style="gap:6px">${hs.map(x=>`<button class="dchip ${x===h?'':'off'}" style="--h:var(--brass)" data-act="hk-hotel" data-h="${x}">${esc(hotelName(x))}</button>`).join('')}</div>`:'';
@@ -4801,6 +4820,7 @@ function sheetHk(){const {h,r}=S.sheet,plan=hkPlanOn(h),D=hkView(h)||{},c=(D.cle
     <div class="actions" style="align-items:center"><button class="btn sm" data-act="hk-note" data-h="${h}" data-r="${esc(r)}">שמירת הערה</button>${(D.note||{})[r]?`<button class="btn sm ghost" data-act="hk-note" data-h="${h}" data-r="${esc(r)}" data-clear="1">מחיקת ההערה</button><small class="muted">${esc((D.noteBy||{})[r]||'')}${(D.noteAt||{})[r]?' · '+t(D.noteAt[r]):''}</small>`:''}</div></div>
   ${asgHTML}
   ${c==='ooo'?'<p class="muted" style="font-size:.85rem;margin:0">החדר מסומן OOO, ונפתחה עליו תקלה בעמוד האחזקה.</p>':''}
+  ${full?`<div class="sep"></div><div class="actions" style="align-items:center"><button class="btn" data-act="hk-wipe" data-h="${h}" data-r="${esc(r)}">${S.confirm==='hkw:'+r?'לחצו שוב לאישור · מחיקת כל הסימונים':'🧹 ניקוי כל הסימונים וההערות בחדר'}</button><small class="muted">הכול חוץ ממצב הניקיון (והעובד המשובץ)</small></div>`:''}
   ${full&&!plan?`<div class="sep"></div><h3>העברת חדר</h3>${S.sheet.mv?`<p class="muted" style="font-size:.85rem;margin:0">כל מה שהוגדר כאן (מצב הזמנה, VIP, Booking, כמות אורחים, Split bed, Baby cot ושיבוץ העובד) עובר ליעד. מצב הניקיון של היעד לא משתנה, והחדר הנוכחי עובר ל-VI (אלא אם הוא VD או OOO).</p>
     <div class="actions" style="align-items:flex-end"><label class="f" style="flex:1 1 160px">לאיזה חדר מעבירים<select data-f="hkmv.to"><option value="">בוחרים חדר…</option>${R.units.filter(x=>x!==r).map(x=>`<option value="${esc(x)}" ${dv('hkmv','to','')===x?'selected':''}>${R.bedOf[x]?'מיטה':'חדר'} ${esc(x)}</option>`).join('')}</select></label><button class="btn pri" data-act="hk-move-do">העברה</button><button class="btn ghost" data-act="hk-move" data-v="0">ביטול</button></div>`:`<button class="btn" data-act="hk-move" data-v="1">⇄ העברת ${dorm?'מיטה':'חדר'}</button>`}`:''}
   <div class="actions"><button class="btn pri" data-act="close">סגירה</button></div>`}
@@ -4975,6 +4995,7 @@ function vMaint(){const hs=modHs('maint',scopeHs());if(!hs.length)return wrap(em
   const g=(k,d)=>dv('flt',k,d);
   const form=`<div class="card"><h3>תקלה חדשה</h3><div class="row"><label class="f" style="max-width:140px">חדר / מקום<input type="text" id="fl_room" data-f="flt.room" value="${esc(g('room',''))}" placeholder="למשל 204, לובי"></label>
     <label class="f" style="flex:3">מה התקלה<input type="text" id="fl_desc" data-f="flt.desc" value="${esc(g('desc',''))}" placeholder="למשל מזגן לא מקרר"></label></div>
+    ${hkFull(h)?`<label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-weight:600"><input type="checkbox" data-f="flt.ooo" ${g('ooo',false)?'checked':''}> התקלה מוציאה את החדר משימוש (OOO) · החדר יעבור ל-OOO בלוח המשק</label>`:''}
     <div><button class="btn pri" data-act="fault-add" data-h="${h}">פתיחת תקלה</button></div>${fltDupHTML(h)}</div>`;
   const list=`<div class="card"><h3>תקלות פתוחות · ${open.length}</h3>${!F?'<p class="muted">טוען…</p>':open.length?`<div class="plist">${open.map(([id,f])=>faultRowHTML(id,f,h,true)).join('')}</div>`:'<p class="muted">אין תקלות פתוחות 🎉</p>'}</div>`;
   const closed=done.length?`<div class="card"><h3>תוקנו לאחרונה</h3><div class="plist">${done.slice(0,20).map(([,f])=>`<div class="prow"><span class="who"><b>${f.room?`חדר ${esc(f.room)} · `:''}${esc(f.desc||'')}</b><small>תוקנה ${new Date(f.doneAt||0).toLocaleDateString('he-IL')} · אחרי ${ageText(Date.now()-((f.doneAt||0)-(f.openedAt||0)))}${f.fixNote?' · '+esc(f.fixNote):''}</small></span><span class="pill ok">תוקנה</span></div>`).join('')}</div></div>`:'';
@@ -6530,6 +6551,7 @@ const ACT={
   'hk-room':D=>{const p=S.hkPaint;if(p==='oos:1'){if(!hkFull(D.h))return;if(hkOos(D.h,D.r)){hkUnblock(D.h,D.r)}else hkBlock(D.h,D.r,{reason:S.hkOosR||'owner',until:S.hkOosU||''}).then(ok=>ok&&toast(`חדר ${D.r} נחסם (OOS)`));return}
     if(p&&hkOos(D.h,D.r)){toast(`חדר ${D.r} חסום (OOS). כדי לעדכן אותו קודם משחררים אותו.`);return}
     if(p){const [k,v]=p.split(':');if((k==='co'||k==='clean')&&hkPlanBlock(D.h))return;if(k==='co'){hkCheckout(D.h,D.r);return}if(k==='clean'&&v==='ooo'){hkOoo(D.h,D.r,'');return}hkSet(D.h,D.r,k,v);return}S.sheet={type:'hk',h:D.h,r:D.r};render()},
+  'hk-wipe':D=>{if(!hkFull(D.h))return;if(S.confirm!=='hkw:'+D.r){S.confirm='hkw:'+D.r;render();return}S.confirm=null;hkWipeRoom(D.h,D.r)},
   'hk-set':D=>{if(D.k==='clean'&&D.v==='ooo'){S.sheet={type:'hkooo',h:S.sheet.h,r:S.sheet.r};render();return}hkSet(S.sheet.h,S.sheet.r,D.k,D.v)},
   'hk-cfg-save':D=>{const h=D.h,v=k=>{const el=document.querySelector(`[data-hkc="${h}|${k}"]`);return el?el.value:''};const o={hotel:h,rooms:v('rooms').trim(),dorms:v('dorms').trim(),beds:Math.max(0,+v('beds')||0),areas:v('areas').split('\n').map(x=>x.trim()).filter(Boolean).join('\n'),updatedAt:Date.now()};
     S.hkCfg=S.hkCfg||{};S.hkCfg[h]=o;fdb.doc('hkcfg/'+h).set(o).then(()=>toast(`נשמר: ${hkParse(o.rooms).length+hkParse(o.dorms).length} חדרים`),e=>toast('השמירה נכשלה: '+errMsg(mapErr(e))));render()},
@@ -6725,7 +6747,10 @@ const ACT={
     if(rk&&faultsOf(h).some(([,y])=>y.status!=='done'&&fltRoomKey(y.room)===rk&&fltSame(y.desc,desc))){S.fltDup={h,rk};render();toast('התקלה הזו כבר פתוחה בחדר · אפשר להוסיף עדכון');return}
     if(rk&&!D.force&&faultsOf(h).some(([,y])=>y.status!=='done'&&fltRoomKey(y.room)===rk)){S.fltDup={h,rk};render();toast('בחדר הזה כבר יש תקלה פתוחה · אפשר להוסיף עדכון');return}
     S.fltDup=null;const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={hotel:h,room,desc,status:'open',openedAt:Date.now(),openedBy:S.uid,openedByName:S.meName||empName(S.uid)||'',source:'manual'};
-    S.faults[h]={...(S.faults[h]||{}),[id]:doc};save('faults/'+id,doc);S.drafts.flt=null;render();toast('התקלה נפתחה')},
+    const oo=!!g('ooo',false)&&hkFull(h),ur=oo?hkUnitOf(h,room):'';if(oo&&!ur){toast('כדי לסמן OOO צריך לכתוב מספר חדר שקיים בלוח המשק');return}if(ur)doc.ooo=true;
+    S.faults[h]={...(S.faults[h]||{}),[id]:doc};save('faults/'+id,doc);S.drafts.flt=null;
+    if(ur){const d=hkToday(h),now=Date.now(),who=S.meName||S.email||'';fdb.doc('hk/'+hkDocId(h,d)).set({hotel:h,date:d,updatedAt:now,lastBy:S.uid,clean:{[ur]:'ooo'},cleanBy:{[ur]:who},cleanAt:{[ur]:now}},{merge:true}).then(()=>toast(`התקלה נפתחה · חדר ${ur} עבר ל-OOO`),e=>toast('התקלה נפתחה, אבל סימון ה-OOO נכשל: '+errMsg(mapErr(e))))}
+    render();if(!ur)toast('התקלה נפתחה')},
   'fault-upd-open':D=>{S.fltUpd=D.id||null;S.drafts.fupd=null;render();if(D.id)setTimeout(()=>{const i=document.querySelector('[data-f="fupd.text"]');if(i)i.focus()},50)},
   'fault-upd':D=>faultUpd(D.h,D.id,String(dv('fupd','text','')).trim(),()=>{S.fltUpd=null;S.drafts.fupd=null}),
   'fault-upd-form':D=>faultUpd(D.h,D.id,String(dv('flt','desc','')).trim(),()=>{S.fltDup=null;S.drafts.flt=null}),

@@ -37,7 +37,7 @@ async function kindNames() {
     Object.assign(o, k.names || {}); (k.custom || []).forEach((c) => { if (c && c.k) o[c.k] = c.n || c.k; }); } catch (e) { }
   return o;
 }
-const HK = { vc: 'VC נקי', vi: 'VI נקי מאתמול', vd: 'VD מלוכלך', od: 'OD תפוס', oc: 'OC תפוס נקי', ooo: 'OOO תקלה' };
+const HK = { vc: 'VC נקי', vi: 'VI נקי מאתמול', vd: 'VD מלוכלך', od: 'OD תפוס', oc: 'OC תפוס נקי', ooo: 'OOO תקלה', oos: 'OOS מחוץ לשירות' };
 
 function roomsParse(spec) {
   const add = [], del = new Set();

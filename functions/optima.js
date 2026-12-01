@@ -62,14 +62,25 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
     return { up, same, gone, out, firstTime };
   }
 
+  const HK_WIPE = ['pri', 'vip', 'bal', 'wine', 'cot', 'twin', 'trt', 'trtDone', 'trtBy', 'trtByName', 'bk', 'grp', 'pax', 'note', 'noteBy', 'noteAt', 'aliPri', 'bkSrc', 'dnd', 'dndBy'];
   // Optima checkout → the app's housekeeping day (owner, Nov 28): same as the "ביצוע צ׳ק אאוט" button: an OD/OC room becomes VD.
   async function checkoutPush(h, rooms) {
     if (!rooms.length) return;
     const dd = await db.doc('hkday/' + h).get(), day = (dd.exists && dd.data().date) || ilDate(new Date());
     const ref = db.doc('hk/' + h + '__' + day), D = (await ref.get()).data() || {}, cl = D.clean || {}, asg = D.asg || {}, now = Date.now();
     const set = rooms.filter((r) => cl[r] === 'od' || cl[r] === 'oc');          // only rooms the app has as occupied
-    if (set.length) await ref.set({ hotel: h, date: day, updatedAt: now, lastBy: 'optima',
-      clean: Object.fromEntries(set.map((r) => [r, 'vd'])), cleanBy: Object.fromEntries(set.map((r) => [r, 'Optima'])), cleanAt: Object.fromEntries(set.map((r) => [r, now])) }, { merge: true });
+    if (set.length) {
+      const o = { hotel: h, date: day, updatedAt: now, lastBy: 'optima',
+        clean: Object.fromEntries(set.map((r) => [r, 'vd'])), cleanBy: Object.fromEntries(set.map((r) => [r, 'Optima'])), cleanAt: Object.fromEntries(set.map((r) => [r, now])) };
+      // check-out = the room is free for the next booking (owner, Dec 1): every mark/note drops, occupancy keeps only RES
+      const FV = admin.firestore.FieldValue;
+      for (const r of set) {
+        for (const k of HK_WIPE) if (D[k] && r in D[k]) (o[k] = o[k] || {})[r] = FV.delete();
+        const cur = String((D.occ || {})[r] || '').split(',').filter(Boolean), nx = cur.filter((x) => x !== 'co' && x !== 'oc');
+        if (nx.length !== cur.length) (o.occ = o.occ || {})[r] = nx.length ? nx.join(',') : FV.delete();
+      }
+      await ref.set(o, { merge: true });
+    }
     // the worker of a room that was OD/OC gets the push from onHkVacant (OD/OC → VD); the others (the app did not have it as occupied) get it here
     const per = {};
     rooms.filter((r) => !set.includes(r)).forEach((r) => { if (asg[r]) (per[asg[r]] = per[asg[r]] || []).push(r); });

@@ -11,6 +11,9 @@ async function hkCarry(h, today, yday) {
   const o = { hotel: h, date: today, carried: true, updatedAt: now, clean: {}, cleanBy: {}, cleanAt: {} };
   let n = 0;
   for (const [r, c] of Object.entries(yc)) if (c && !cur[r]) { o.clean[r] = c === 'vc' ? 'vi' : c === 'oc' ? 'od' : c; o.cleanBy[r] = 'אוטומטי'; o.cleanAt[r] = now; n++; }
+  // day change (owner, Dec 1): every room starts the new day with only its clean status (VC→VI, OC→OD); all marks, notes and occupancy
+  // left on today's doc drop (booking/group marks are applied again right after from the bookings: bkHkAll/grpHkAll)
+  for (const k of ['pri','vip','bal','wine','cot','twin','trt','trtDone','trtBy','trtByName','bk','grp','pax','note','noteBy','noteAt','aliPri','bkSrc','dnd','dndBy','occ','occBy','occAt']) o[k] = admin.firestore.FieldValue.delete();
   await ref.set(o, { merge: true });
   return n;
 }

@@ -654,7 +654,7 @@ async function hkPlanBuild(h, day, opt = {}) {
   // what is NOT work: OOO / OOS rooms, arrivals already clean, rooms already started / done today, stayovers already serviced (OC)
   for (const r of Object.keys(R)) {
     const c = clean[r] || '', k = R[r].k;
-    if (c === 'ooo' || blocks.has(r) || (D.done || {})[r] || (D.start || {})[r] || (k === 'arr' && ['vc', 'vi'].includes(c)) || (k === 'so' && ['oc', 'vc'].includes(c))) delete R[r];
+    if (c === 'ooo' || c === 'oos' || blocks.has(r) || (D.done || {})[r] || (D.start || {})[r] || (k === 'arr' && ['vc', 'vi'].includes(c)) || (k === 'so' && ['oc', 'vc'].includes(c))) delete R[r];
   }
   for (const r of [...pri]) if (!R[r]) pri.delete(r);
   // crew = housekeeping people on shift that day (+ names)

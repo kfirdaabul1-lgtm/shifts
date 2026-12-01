@@ -257,6 +257,9 @@ async function hkCarry(h, today, yday) {
     // every room keeps yesterday's status; only VC (clean) becomes VI (clean since yesterday)
     if (c && !cur[r]) { o.clean[r] = c === 'vc' ? 'vi' : c === 'oc' ? 'od' : c; o.cleanBy[r] = 'אוטומטי'; o.cleanAt[r] = now; n++; }
   }
+  // day change (owner, Dec 1): every room starts the new day with only its clean status (VC→VI, OC→OD); all marks, notes and occupancy
+  // left on today's doc drop (booking/group marks are applied again right after from the bookings: bkHkAll/grpHkAll)
+  for (const k of ['pri','vip','bal','wine','cot','twin','trt','trtDone','trtBy','trtByName','bk','grp','pax','note','noteBy','noteAt','aliPri','bkSrc','dnd','dndBy','occ','occBy','occAt']) o[k] = admin.firestore.FieldValue.delete();
   // OD is a clean status now, so it is carried above with the others; occupancy marks reset
   await ref.set(o, { merge: true });
   return n;
@@ -314,7 +317,7 @@ exports.onFaultDone = trig('faults/{id}').onUpdate(async (ch) => {
 });
 
 // housekeeping: every cleaning update (status or "started cleaning") → the hotel's reception desk, except its own changes
-const HK_TXT = { vc: 'VC · חדר נקי', vi: 'VI · נקי מאתמול', vd: 'VD · חדר מלוכלך', od: 'OD · תפוס מלוכלך', oc: 'OC · תפוס נקי', ooo: 'OOO · תקלה תחזוקתית' };
+const HK_TXT = { vc: 'VC · חדר נקי', vi: 'VI · נקי מאתמול', vd: 'VD · חדר מלוכלך', od: 'OD · תפוס מלוכלך', oc: 'OC · תפוס נקי', ooo: 'OOO · תקלה תחזוקתית', oos: 'OOS · מחוץ לשירות' };
 exports.onHkUpdate = trig('hk/{id}').onWrite(async (ch) => {
   if (!ch.after.exists || hkFuture(ch.after.data())) return;
   const b = ch.before.exists ? ch.before.data() : {}, a = ch.after.data() || {};
@@ -1993,7 +1996,7 @@ exports.grpGuide = functions.region(REGION).https.onRequest(async (req, res) => 
     const rooms = roomsParse(g.guideRooms).map((r) => {
       const c = m('clean', r) || '';
       let st = 'wait';
-      if (blk[r]) st = 'oos';
+      if (blk[r] || c === 'oos') st = 'oos';
       else if (m('dnd', r)) st = 'dnd';
       else if (c === 'ooo') st = 'fault';
       else if (m('done', r) || m('chk', r) || m('trtDone', r) || c === 'oc' || c === 'vc') st = 'clean';
@@ -2230,6 +2233,16 @@ exports.onBookingHk = trig('bookings/{id}').onWrite(async (ch, ctx) => {
   let day = ilDate(new Date()); try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}
   await bkHkMark(h, day, ctx.params.id, a, b);
   await bkHkMark(h, addDaysIso(day, 1), ctx.params.id, a, b);
+});
+// check-out wipes every mark of the room (owner, Dec 1: the room is free for the next booking). When a room leaves OD/OC for VD on the
+// board's current day, the marks of a booking ARRIVING today in that room are applied again (guests, Split bed, VIP…), nothing else.
+exports.onHkCoMarks = trig('hk/{id}').onWrite(async (ch) => {
+  if (!ch.after.exists || !ch.before.exists) return;
+  const a = ch.after.data() || {}, bc = ch.before.data().clean || {}, ac = a.clean || {}; if (!a.hotel || !a.date || a.lastBy === 'bk') return;
+  const rooms = Object.keys(ac).filter((r) => ac[r] === 'vd' && (bc[r] === 'od' || bc[r] === 'oc')); if (!rooms.length) return;
+  const hd = await db.doc('hkday/' + a.hotel).get(); if (!hd.exists || hd.data().date !== a.date) return;
+  const q = await db.collection('bookings').where('hotel', '==', a.hotel).where('ci', '==', a.date).get();
+  for (const d of q.docs) { const b = d.data() || {}; if (b.status !== 'cancelled' && bkRoomsOf(b).some((r) => rooms.includes(r))) await bkHkMark(a.hotel, a.date, d.id, b, null); }
 });
 // 10days numbers filled automatically (owner, Nov 17: "it should produce the numbers by itself from the bookings and the groups"; the
 // reception page no longer has the 10days table). For every hotel, today .. today+13: ci = rooms arriving (hostel: ci = private rooms,

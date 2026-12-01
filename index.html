@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=640825a850"></script>
+<script src="lang.js?v=ef2c68a5a7"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3880,7 +3880,7 @@ const cartSupOpts=h=>Object.entries(S.sups||{}).filter(([sid,v])=>v.active!==fal
 function cartSentHTML(h){const items=(S.stockAll||{})[h]||{},rs=Object.entries((S.preqAll||{})[h]||{}).filter(([,r])=>r.status==='approved'||r.status==='ordered');if(!rs.length)return '';
   const bySup={};rs.forEach(x=>{const sid=x[1].supplier||items[x[1].itemId]?.supplier||'';(bySup[sid]=bySup[sid]||[]).push(x)});
   return `<details class="card" style="margin:10px 0;padding:10px"><summary><b>📦 כבר נשלחו לספקים · ממתינים לקבלה (${rs.length})</b></summary>${Object.entries(bySup).map(([sid,l])=>{const nm=sid?((S.sups||{})[sid]?.name||l[0][1].supplierName||'ספק'):'בלי ספק';
-    return `<div style="margin-top:8px"><b>${esc(nm)}</b><ul class="ordlist">${l.map(([,r])=>`<li>${+r.qty} ${esc(r.unit||'')} ${esc(r.itemName||'')} <span class="muted">· ${r.status==='ordered'?'הוזמן':'מאושר, עוד לא נשלח'}</span></li>`).join('')}</ul></div>`}).join('')}</details>`}
+    return `<div style="margin-top:8px"><b>${esc(nm)}</b>${ordGroups(l).map(o=>`<ul class="ordlist">${o.rows.map(([,r])=>`<li>${+r.qty} ${esc(r.unit||'')} ${esc(r.itemName||'')} <span class="muted">· ${r.status==='ordered'?'הוזמן':'מאושר, עוד לא נשלח'}</span></li>`).join('')}</ul><div class="actions" style="margin:2px 0 6px"><button class="btn sm" data-act="ord-pdf" data-src="ord" data-h="${h}" data-s="${esc(sid)}" data-o="${esc(o.key)}">📄 PDF של ההזמנה${o.at?' · '+fmtDM(locISO(o.at)):''}</button></div>`).join('')}</div>`}).join('')}</details>`}
 function sheetCart(){const h=S.hotel,L=cartLines(h),grp=cartGroups(h),boss=stockBoss(h);
   const tot=L.reduce((a,[id,x,q])=>a+cartPrice(h,id,x)*q,0);
   if(!L.length)return sheetHead('העגלה',esc(hotelName(h)))+'<p class="muted">העגלה ריקה.</p>'+cartSentHTML(h);
@@ -3936,7 +3936,7 @@ function vStock(){const hs=modHs('stock',scopeHs());if(!hs.length)return wrap(em
       ${!sid?'<p class="muted" style="font-size:.82rem">לפריטים האלה עוד לא שויך ספק. משייכים ספק בעריכת הפריט.</p>':''}
       ${ordGroups(g.approved.concat(g.ordered)).map(o=>`<div class="ordbox"><div class="actions" style="justify-content:space-between;align-items:center"><span><b>${o.ordered?'הזמנה':'להזמין'}${o.at?' · '+fmtDM(locISO(o.at)):''}</b> <span class="muted">· ${o.rows.length} פריטים</span></span><span class="pill ${o.ordered?'ok':'warn'}">${o.ordered?'הוזמן, ממתין לקבלה':'עוד לא הוזמן'}</span></div>
         <ul class="ordlist">${o.rows.map(([,r])=>`<li><b>${+r.qty} ${esc(r.unit||'')}</b> ${esc(r.itemName)}${r.note?` <span class="muted">· ${esc(r.note)}</span>`:''}</li>`).join('')}</ul>
-        <div class="actions"><button class="btn sm pri" data-act="recv-open" data-h="${h}" data-s="${esc(sid)}" data-o="${esc(o.key)}">✍️ קבלת כל ההזמנה וחתימה (${o.rows.length} פריטים)</button></div></div>`).join('')}`}).join('')
+        <div class="actions"><button class="btn sm pri" data-act="recv-open" data-h="${h}" data-s="${esc(sid)}" data-o="${esc(o.key)}">✍️ קבלת כל ההזמנה וחתימה (${o.rows.length} פריטים)</button><button class="btn sm" data-act="ord-pdf" data-src="ord" data-h="${h}" data-s="${esc(sid)}" data-o="${esc(o.key)}">📄 PDF של ההזמנה</button></div></div>`).join('')}`}).join('')
     :'<p class="muted">אין הזמנות פתוחות. דרישת רכש שתאושר תופיע כאן.</p>'}</div>`}
   if(view==='shop')return wrap(head+stkShopHTML(h,rows,pend));
   return wrap(head+orders+table+reqs);
@@ -6658,7 +6658,7 @@ const ACT={
   'ord-pdfx':()=>{S.ordPdf=null;render();if(S.sheet)renderSheet()},
   'ord-pdf':D=>{let h,sp=D.s&&D.s!=='__none'?(S.sups||{})[D.s]:null,items,note='',name;
     if(D.src==='cart'){h=S.hotel;const rs=cartGroups(h)[D.s]||[];if(!rs.length)return;items=rs.map(([id,x,q])=>[x.name,q,pkLbl(cartPk(h,id))]);note=String(dv('cart','note','')).trim();name=sp?.name||rs[0][1].supplierName||''}
-    else{h=D.h;const its=(S.stockAll||{})[h]||{},all=Object.entries((S.preqAll||{})[h]||{}).filter(([,r])=>(r.supplier||its[r.itemId]?.supplier||'')===D.s),ap=all.filter(([,r])=>r.status==='approved'),ls=ap.length?ap:all.filter(([,r])=>r.status==='ordered');if(!ls.length)return;items=ls.map(([,r])=>[r.itemName,+r.qty,r.unit]);name=sp?.name||ls[0][1].supplierName||''}
+    else{h=D.h;const its=(S.stockAll||{})[h]||{},all=Object.entries((S.preqAll||{})[h]||{}).filter(([,r])=>(r.supplier||its[r.itemId]?.supplier||'')===D.s),ap=all.filter(([,r])=>r.status==='approved'),ls=D.o?all.filter(([,r])=>(r.status==='approved'||r.status==='ordered'||r.status==='received')&&ordKey(r)===D.o):ap.length?ap:all.filter(([,r])=>r.status==='ordered');if(!ls.length)return;items=ls.map(([,r])=>[r.itemName,+r.qty,r.unit]);name=sp?.name||ls[0][1].supplierName||''}
     ordPdf(h,sp,name,items,note)},
   'order-done':D=>{const h=D.h,items=(S.stockAll||{})[h]||{},lines=Object.entries((S.preqAll||{})[h]||{}).filter(([,r])=>r.status==='approved'&&(r.supplier||items[r.itemId]?.supplier||'')===D.s);
     for(const [rid,r] of lines){const doc={...r,status:'ordered',orderedAt:Date.now(),handledBy:S.uid};S.preqAll[h]={...S.preqAll[h],[rid]:doc};save('purchaseReqs/'+rid,doc)}render();toast(`סומן שהוזמן · ${lines.length} פריטים`)},

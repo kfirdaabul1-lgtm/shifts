@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=5f2835415a"></script>
+<script src="lang.js?v=76c2c269c4"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -935,13 +935,37 @@ function printSheetEl(){const w=S.week,dates=weekDates(w),sh=weekShifts();
     <h1>סידור עבודה · ${esc(hotelName(S.hotel))}</h1><div class="ps">שבוע ${weekLabel(w)} · הודפס ${new Date().toLocaleDateString('he-IL')}</div>
     <table><thead>${head}</thead><tbody>${body}</tbody></table>`;
   return el}
-async function printSchedule(kind){toast(kind==='pdf'?'מכין PDF…':'מכין תמונה…');
+/* schedule by employee (owner, Dec 2): rows = assigned employees, columns = days, cells = that person's shift hours (department name only when they work in more than one) */
+function printEmpEl(){const w=S.week,dates=weekDates(w),deps=new Set(myDEPTS().map(d=>d.k)),M={};
+  weekShifts().forEach(([id,s])=>{if(!deps.has(s.dept)||!(+s.need))return;asg(id).forEach(u=>{(M[u]=M[u]||[]).push({d:s.date,dept:s.dept,s:s.start,e:endFor(id,u)||s.end})})});
+  const us=Object.keys(M).sort((a,b)=>empName(a).localeCompare(empName(b),'he'));
+  const tone=t=>{const h=+String(t).slice(0,2)||0;return h>=5&&h<12?'pm':h>=12&&h<19?'pe':'pn'};
+  const head=`<tr><th class="pk">עובד</th>${dates.map(d=>`<th>${DAYS[dow(d)]}<br><span>${dm(d)}</span></th>`).join('')}<th class="pc">משמרות</th></tr>`;
+  const body=us.map(u=>{const L=M[u],multi=new Set(L.map(x=>x.dept)).size>1;
+    return `<tr><th class="pk">${esc(empName(u))}</th>${dates.map(d=>{const xs=L.filter(x=>x.d===d).sort((a,b)=>a.s.localeCompare(b.s));
+      return xs.length?`<td>${xs.map(x=>`<span class="pt ${tone(x.s)}"><b>${x.s}–${x.e}</b>${multi?`<i>${esc(DMAP[x.dept]?.n||'')}</i>`:''}</span>`).join('')}</td>`:'<td class="px">—</td>'}).join('')}<td class="pc">${L.length}</td></tr>`}).join('')
+    ||`<tr><td colspan="9" class="px">אין עובדים משובצים בשבוע הזה</td></tr>`;
+  const el=document.createElement('div');el.className='printsheet';el.setAttribute('dir','rtl');
+  el.innerHTML=`<style>.printsheet{position:fixed;left:-20000px;top:0;width:1500px;background:#fff;color:#111;font-family:'IBM Plex Sans Hebrew',Arial,sans-serif;padding:24px;direction:rtl}
+    .printsheet h1{font-size:26px;margin:0 0 4px}.printsheet .ps{color:#555;font-size:14px;margin-bottom:14px}
+    .printsheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}
+    .printsheet th,.printsheet td{border:1px solid #bbb;padding:6px;vertical-align:middle;text-align:center;line-height:1.35}
+    .printsheet thead th{background:#132033;color:#fff;font-size:15px}.printsheet thead th span{font-weight:400;font-size:12px;opacity:.85}
+    .printsheet th.pk{width:170px;background:#f1f3f6;text-align:right;font-size:15px}.printsheet thead th.pk{background:#132033;color:#fff}
+    .printsheet .pc{width:80px;font-weight:700;background:#f7f8fa}.printsheet thead th.pc{background:#132033}
+    .printsheet td.px{color:#bbb}.printsheet .pt{display:block;border-radius:5px;padding:5px 2px;margin:2px 0}
+    .printsheet .pt b{display:block;direction:ltr;unicode-bidi:isolate}.printsheet .pt i{display:block;font-style:normal;font-size:12px}
+    .printsheet .pm{background:#dbeafd;color:#0c3d78}.printsheet .pe{background:#fde9c8;color:#6a3a05}.printsheet .pn{background:#e5e2fb;color:#33297d}</style>
+    <h1>סידור עבודה לפי עובד · ${esc(hotelName(S.hotel))}</h1><div class="ps">שבוע ${weekLabel(w)} · הודפס ${new Date().toLocaleDateString('he-IL')}</div>
+    <table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  return el}
+async function printSchedule(kind,emp){toast(kind==='pdf'?'מכין PDF…':'מכין תמונה…');
   try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(kind==='pdf')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
   catch(_){toast('לא הצלחתי לטעון את רכיב ההדפסה. בדקו חיבור לאינטרנט ונסו שוב.');return}
-  const el=printSheetEl();document.body.appendChild(el);
+  const el=emp?printEmpEl():printSheetEl();document.body.appendChild(el);
   try{await (document.fonts?document.fonts.ready:Promise.resolve());
     const canvas=await window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
-    const name=`סידור עבודה ${hotelName(S.hotel)} ${weekLabel(S.week)}`.replace(/[\\/:*?"<>|]/g,'-');
+    const name=`סידור עבודה ${emp?'לפי עובד ':''}${hotelName(S.hotel)} ${weekLabel(S.week)}`.replace(/[\\/:*?"<>|]/g,'-');
     if(kind==='share'){const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const file=new File([blob],name+'.png',{type:'image/png'});
       const text=`הסידור של ${hotelName(S.hotel)} לשבוע ${weekLabel(S.week)} פורסם. לפרטים: ${appLink()}`;
       if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text})}catch(_){ }return}
@@ -986,7 +1010,7 @@ function vSched(){
     <div class="actions">
       <button class="btn pri" data-act="auto" ${S.sched.published?'disabled':''}>שיבוץ אוטומטי</button>
       ${S.deptOnly?(S.sched.published?'':'<span class="muted" style="align-self:center">מנהל המלון מפרסם את הסידור</span>'):`<button class="btn" data-act="publish">${S.sched.published?'ביטול פרסום':'פרסום לעובדים'}</button>`}
-      ${S.sched.published&&sh.length?'<button class="btn" data-act="print">PDF להדפסה</button><button class="btn ghost" data-act="print-png">תמונה</button><button class="btn brass" data-act="print-share">שליחת הסידור בוואטסאפ</button>':''}
+      ${S.sched.published&&sh.length?'<button class="btn" data-act="print">PDF להדפסה</button><button class="btn ghost" data-act="print-png">תמונה</button><button class="btn brass" data-act="print-share">שליחת הסידור בוואטסאפ</button><span class="muted" style="font-size:13px;align-self:center">לפי עובד:</span><button class="btn" data-act="print-emp">PDF לפי עובד</button><button class="btn ghost" data-act="print-emp-png">תמונה לפי עובד</button><button class="btn brass" data-act="print-emp-share">וואטסאפ לפי עובד</button>':''}
       ${isOpen&&!S.sched.published&&act.length>submitted?`<button class="btn" data-act="remind-open">תזכורת למי שלא הגיש (${act.length-submitted})</button>`:''}
       <button class="btn" data-act="subs-open">מה העובדים הגישו (${submitted})</button>
       <button class="btn brass" data-act="send">שליחה לעובדים</button>
@@ -5816,6 +5840,9 @@ const ACT={
   print:()=>printSchedule('pdf'),
   'print-png':()=>printSchedule('png'),
   'print-share':()=>printSchedule('share'),
+  'print-emp':()=>printSchedule('pdf',1),
+  'print-emp-png':()=>printSchedule('png',1),
+  'print-emp-share':()=>printSchedule('share',1),
   'remind-open':()=>{S.sheet={type:'remind',i:0};render()},
   'remind-next':D=>{if(S.sheet&&S.sheet.type==='remind'){S.sheet.i=(+D.i||0)+1;setTimeout(render,300)}},
   'remind-copy':()=>{const t=remindGroupMsg();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('ההודעה הועתקה. הדביקו אותה בקבוצת הוואטסאפ'),()=>toast('ההעתקה לא הצליחה'))},

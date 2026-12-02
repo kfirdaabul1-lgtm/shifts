@@ -80,6 +80,10 @@ button:disabled{opacity:.6}
 .doc hr.khr{border:0;border-top:1px solid var(--paper-line);margin:16px 0}
 .doc .ktitle{text-align:center;font-family:var(--f-display);font-size:26px;font-weight:700;padding-top:6px}
 .doc .ksub{text-align:center;color:var(--paper-muted);font-size:13px;margin-bottom:10px}
+/* English quotes (Dec 2) — same as events.html */
+.doc .ph{text-align:right}.doc.en{direction:ltr}.doc.en .ttl{text-align:right}.doc.en th{text-align:left}.doc.en .n{text-align:right}.doc.en .tot{margin-right:0;margin-left:auto}.doc.en .vband{border-right:0;border-left:6px solid var(--vt)}.doc.en .ph{text-align:left}.doc.en .blogo{object-position:left}
+@media (max-width:560px){.doc.en .ttl{text-align:left}}.doc.pdf.en .ttl{text-align:right!important}
+html[dir=ltr] .chk{text-align:left}
 </style>
 </head>
 <body>
@@ -107,17 +111,19 @@ button:disabled{opacity:.6}
   var ref=db.doc('signs/'+id);
   ref.get().then(function(sn){
     if(!sn.exists)return fail('ההצעה לא נמצאה. בקשו מהעסק קישור חדש.');
-    var s=sn.data();document.title='אישור הצעה '+(s.num||'');
-    var paper='<div class="paper"><div class="doc" style="--vt:'+esc(s.vt||'#1f5f6b')+';--vtSoft:'+esc(s.vts||'#e2eef0')+'">'+clean(s.html)+'</div></div>';
-    if(s.status==='signed'){app.innerHTML='<div class="msg ok">ההצעה אושרה ונחתמה על ידי '+esc(s.signName)+' ב-'+esc(s.signedAtTxt||new Date(s.signedAt).toLocaleString('he-IL'))+'. תודה!</div>'+paper+(s.sig&&/^data:image\/png;base64,/.test(s.sig)?'<div class="box sigshow"><b>חתימה</b><img src="'+s.sig+'" alt="חתימה"></div>':'');return}
-    if(s.status!=='pending')return fail('הקישור כבר לא פעיל. בקשו מהעסק קישור חדש.');
-    if(s.expMs&&Date.now()>s.expMs){app.innerHTML='<div class="msg err">תוקף ההצעה פג. צרו קשר עם העסק כדי לקבל הצעה מעודכנת'+(s.bizPhone?': '+esc(s.bizPhone):'')+'.</div>'+paper;return}
-    app.innerHTML=paper+'<div class="box"><h2>אישור וחתימה</h2>'+
-      '<label class="f">שם מלא של החותם<input type="text" id="nm" autocomplete="name" value="'+esc(s.clientName||'')+'"></label>'+
-      '<label class="chk"><input type="checkbox" id="ag"><span>קראתי את ההצעה ואת התנאים ואני מאשר/ת אותה'+(s.total?' בסכום של '+ils(s.total)+' כולל מע״מ':'')+'</span></label>'+
-      '<div><div style="font-size:14px;margin-bottom:4px">חתימה</div><div class="pad"><canvas id="cv"></canvas><div class="hint" id="hint">חותמים כאן עם האצבע</div></div></div>'+
+    var s=sn.data(),E=s.lang==='en',L=function(he,en){return E?en:he};
+    if(E){document.documentElement.dir='ltr';document.documentElement.lang='en'}
+    document.title=L('אישור הצעה ','Quote approval ')+(s.num||'');
+    var paper='<div class="paper"><div class="doc'+(E?' en':'')+'" style="--vt:'+esc(s.vt||'#1f5f6b')+';--vtSoft:'+esc(s.vts||'#e2eef0')+'">'+clean(s.html)+'</div></div>';
+    if(s.status==='signed'){app.innerHTML='<div class="msg ok">'+L('ההצעה אושרה ונחתמה על ידי ','The quote was approved and signed by ')+esc(s.signName)+L(' ב-',' on ')+esc(E?new Date(s.signedAt).toLocaleString('en-GB'):(s.signedAtTxt||new Date(s.signedAt).toLocaleString('he-IL')))+L('. תודה!','. Thank you!')+'</div>'+paper+(s.sig&&/^data:image\/png;base64,/.test(s.sig)?'<div class="box sigshow"><b>'+L('חתימה','Signature')+'</b><img src="'+s.sig+'" alt=""></div>':'');return}
+    if(s.status!=='pending')return fail(L('הקישור כבר לא פעיל. בקשו מהעסק קישור חדש.','This link is no longer active. Please ask us for a new link.'));
+    if(s.expMs&&Date.now()>s.expMs){app.innerHTML='<div class="msg err">'+L('תוקף ההצעה פג. צרו קשר עם העסק כדי לקבל הצעה מעודכנת','This quote has expired. Please contact us for an updated quote')+(s.bizPhone?': '+esc(s.bizPhone):'')+'.</div>'+paper;return}
+    app.innerHTML=paper+'<div class="box"><h2>'+L('אישור וחתימה','Approve and sign')+'</h2>'+
+      '<label class="f">'+L('שם מלא של החותם','Full name of the signer')+'<input type="text" id="nm" autocomplete="name" value="'+esc(s.clientName||'')+'"></label>'+
+      '<label class="chk"><input type="checkbox" id="ag"><span>'+L('קראתי את ההצעה ואת התנאים ואני מאשר/ת אותה','I have read the quote and the terms and I approve it')+(s.total?L(' בסכום של ',' for the amount of ')+ils(s.total)+L(' כולל מע״מ',' incl. VAT'):'')+'</span></label>'+
+      '<div><div style="font-size:14px;margin-bottom:4px">'+L('חתימה','Signature')+'</div><div class="pad"><canvas id="cv"></canvas><div class="hint" id="hint">'+L('חותמים כאן עם האצבע','Sign here with your finger')+'</div></div></div>'+
       '<div class="err msg" id="er" hidden></div>'+
-      '<div class="row"><button type="button" id="clr">ניקוי חתימה</button><button type="button" class="pri" id="go">אישור וחתימה</button></div></div>';
+      '<div class="row"><button type="button" id="clr">'+L('ניקוי חתימה','Clear')+'</button><button type="button" class="pri" id="go">'+L('אישור וחתימה','Approve and sign')+'</button></div></div>';
     var cv=document.getElementById('cv'),cx=cv.getContext('2d'),dirty=false,draw=false,last=null;
     function size(){var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);cx.setTransform(dpr,0,0,dpr,0,0);cx.lineWidth=2.4;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1d2230';dirty=false;document.getElementById('hint').hidden=false}
     size();var pt=function(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -127,12 +133,12 @@ button:disabled{opacity:.6}
     document.getElementById('clr').onclick=size;
     document.getElementById('go').onclick=function(){var er=document.getElementById('er'),btn=this,name=document.getElementById('nm').value.trim();er.hidden=true;
       var bad=function(t){er.textContent=t;er.hidden=false};
-      if(name.length<2)return bad('נא למלא שם מלא.');if(!document.getElementById('ag').checked)return bad('נא לסמן שקראת ואישרת את ההצעה.');if(!dirty)return bad('נא לחתום במסגרת.');
+      if(name.length<2)return bad(L('נא למלא שם מלא.','Please enter your full name.'));if(!document.getElementById('ag').checked)return bad(L('נא לסמן שקראת ואישרת את ההצעה.','Please confirm that you read and approve the quote.'));if(!dirty)return bad(L('נא לחתום במסגרת.','Please sign in the box.'));
       var w=Math.min(600,cv.width),h=Math.round(cv.height*w/cv.width),o=document.createElement('canvas');o.width=w;o.height=h;var oc=o.getContext('2d');oc.fillStyle='#fff';oc.fillRect(0,0,w,h);oc.drawImage(cv,0,0,w,h);
-      btn.disabled=true;btn.textContent='שולח…';
+      btn.disabled=true;btn.textContent=L('שולח…','Sending…');
       ref.update({status:'signed',signName:name.slice(0,90),sig:o.toDataURL('image/png'),signedAt:Date.now(),agree:true,ua:String(navigator.userAgent||'').slice(0,200)}).then(function(){
-        app.innerHTML='<div class="msg ok">תודה '+esc(name)+'! ההצעה אושרה ונחתמה. העתק נשמר אצל העסק, ונחזור אליכם בהקדם.</div>'+paper;window.scrollTo(0,0)
-      },function(e){btn.disabled=false;btn.textContent='אישור וחתימה';bad('השליחה נכשלה. ייתכן שהקישור כבר נחתם או פג תוקפו. נסו לרענן את הדף.')})};
+        app.innerHTML='<div class="msg ok">'+L('תודה ','Thank you ')+esc(name)+L('! ההצעה אושרה ונחתמה. העתק נשמר אצל העסק, ונחזור אליכם בהקדם.','! The quote is approved and signed. A copy was saved with us and we will be in touch soon.')+'</div>'+paper;window.scrollTo(0,0)
+      },function(e){btn.disabled=false;btn.textContent=L('אישור וחתימה','Approve and sign');bad(L('השליחה נכשלה. ייתכן שהקישור כבר נחתם או פג תוקפו. נסו לרענן את הדף.','Sending failed. The link may already be signed or expired. Please refresh the page.'))})};
   },function(){fail('לא הצלחתי לטעון את ההצעה. בדקו את החיבור לאינטרנט ונסו שוב.')});
 })();
 </script>

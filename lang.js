@@ -15,14 +15,14 @@
   window.setAppLang=function(l){try{localStorage.setItem(KEY,l)}catch(_){}location.reload()};
   var css='.lang-toggle{-webkit-appearance:none;appearance:none;width:auto !important;max-width:140px;position:fixed;z-index:300;bottom:calc(12px + env(safe-area-inset-bottom,0px));inset-inline-start:max(12px,env(safe-area-inset-left,0px));font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;padding:7px 12px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:rgba(255,255,255,.92);color:#132033;box-shadow:0 2px 10px rgba(0,0,0,.12);cursor:pointer}'+
     '@media (prefers-color-scheme:dark){.lang-toggle{background:rgba(23,32,43,.92);color:#e4eaf2}}';
-  if(!RTL[lang])css+='html[data-lang="en"] body,html[data-lang="en"] [dir="rtl"]{direction:ltr!important}html[data-lang="en"] .doc,html[data-lang="en"] .doc *{direction:rtl}html[data-lang="en"] .venue,html[data-lang="en"] .ev,html[data-lang="en"] .q,html[data-lang="en"] .board th{text-align:left}';
+  if(!RTL[lang])css+='html[data-lang="en"] body,html[data-lang="en"] [dir="rtl"]{direction:ltr!important}html[data-lang="en"] .doc:not(.en),html[data-lang="en"] .doc:not(.en) *{direction:rtl}html[data-lang="en"] .venue,html[data-lang="en"] .ev,html[data-lang="en"] .q,html[data-lang="en"] .board th{text-align:left}';
   var st=document.createElement('style');st.textContent=css;(document.head||document.documentElement).appendChild(st);
   function onReady(f){if(document.readyState!=='loading')f();else document.addEventListener('DOMContentLoaded',f)}
   onReady(function(){var b=document.createElement('select');b.className='lang-toggle';b.setAttribute('data-i18n-skip','');b.setAttribute('aria-label','Language / שפה / Язык / اللغة');
     var g=null;for(var k in LANGS){var o=document.createElement('option');o.value=k;o.textContent=LANGS[k]+(BASE[k]?'':' ⬇');if(k===lang)o.selected=true;if(BASE[k])b.appendChild(o);else{if(!g){g=document.createElement('optgroup');g.label='⬇ More languages · שפות נוספות';b.appendChild(g)}g.appendChild(o)}}
     b.addEventListener('change',function(){window.setAppLang(b.value)});document.body.appendChild(b)});
   if(lang==='he')return;
-  var LV={"en":"f264d70dac","ru":"bdd58aaee8","si":"c44f7f206c","hi":"2811fe1ddc","ar":"374910ec9c","fr":"b36bb5bb30","es":"290daa3533"};
+  var LV={"en":"5ef76eedfb","ru":"1ba3baf78b","si":"68ac89569a","hi":"624fcb5e15","ar":"23bede8012","fr":"4610c4781d","es":"09b1163207"};
   window.__i18nGo=function(){if(window.__i18nDone||!window.__I18N||!window.__I18N[lang])return;window.__i18nDone=1;go()};
   if(!LV[lang])return;
   var LSRC=(function(){var s=document.currentScript&&document.currentScript.src||"";return s.replace(/lang\.js(\?.*)?$/,"")})()+"lang/"+lang+".js?v="+LV[lang];

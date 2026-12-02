@@ -7,7 +7,7 @@
 .pfold>summary::after{content:' ▾';color:var(--muted)}
 .pfold[open]>summary::after{content:' ▴'}
 .pfold[open]{padding-bottom:12px}
-</style><script src="lang.js?v=ef2c68a5a7"></script></head><body>
+</style><script src="lang.js?v=5f2835415a"></script></head><body>
 <style>
 .evtop{background:var(--surface);border-bottom:1px solid var(--line)}
 .evtop-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -147,6 +147,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 /* PDF export: always the A4 desktop layout, whatever the screen */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .doc.pdf{-webkit-text-size-adjust:100%;padding:40px 44px!important}.doc.pdf .two{grid-template-columns:1fr 1fr!important}.doc.pdf .ttl{text-align:left!important}
+/* English quotes (Dec 2) */
+.doc .ph{text-align:right}.doc.en{direction:ltr}.doc.en .ttl{text-align:right}.doc.en th{text-align:left}.doc.en .n{text-align:right}.doc.en .tot{margin-right:0;margin-left:auto}.doc.en .vband{border-right:0;border-left:6px solid var(--vt)}.doc.en .ph{text-align:left}.doc.en .blogo{object-position:left}
+@media (max-width:560px){.doc.en .ttl{text-align:left}}.doc.pdf.en .ttl{text-align:right!important}
 /* history */
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 .filters select,.filters input{width:auto;flex:1 1 150px}
@@ -349,6 +352,15 @@ table.ctable{border-collapse:collapse;width:100%;min-width:620px;font-size:14px;
         <div class="venues" id="venues"></div>
         <div class="bizline" id="bizLine"></div>
         <div class="f" id="areaWrap" hidden><span>חללים באירוע <span style="font-weight:400">(אפשר לבחור כמה)</span></span><div class="achips" id="areaChips" role="group" aria-label="חללים באירוע"></div></div>
+      </div>
+
+      <div class="sec"><div class="sec-t">שפת ההצעה ללקוח</div>
+        <div class="venues" id="langSeg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" class="venue" data-ql="he" aria-pressed="true"><b>עברית</b><span>ההצעה בעברית</span></button><button type="button" class="venue" data-ql="en" aria-pressed="false"><b>English</b><span>ההצעה, ההודעות והחתימה באנגלית</span></button></div>
+        <div id="enBox" hidden>
+          <div class="bizline" id="enStat"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="enRun" type="button">🌐 תרגום מחדש של הכל</button></div>
+          <details class="pfold" id="enEdit"><summary>✎ עריכת התרגום לאנגלית</summary><div id="enList" style="padding-bottom:10px"></div></details>
+        </div>
       </div>
 
       <div class="sec"><div class="sec-t">פרטי הלקוח</div>
@@ -1121,7 +1133,7 @@ const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${dd}/${m}
 // multi-day events: event.endDate (optional, after event.date)
 const evEnd=e=>(e&&e.endDate&&e.date&&e.endDate>e.date)?e.endDate:((e&&e.date)||'');
 const evDays=e=>{if(!e||!e.date)return 1;const a=Date.parse(e.date+'T00:00:00Z'),b=Date.parse(evEnd(e)+'T00:00:00Z');return isNaN(a)||isNaN(b)?1:Math.round((b-a)/864e5)+1};
-const evDateTxt=(e,none)=>!e||!e.date?(none||''):(evDays(e)>1?`${fmtDate(e.date)} – ${fmtDate(evEnd(e))} (${evDays(e)} ימים)`:fmtDate(e.date));
+const evDateTxt=(e,none)=>!e||!e.date?(none||''):(evDays(e)>1?`${fmtDate(e.date)} – ${fmtDate(evEnd(e))} (${evDays(e)} ${W('ימים','days')})`:fmtDate(e.date));
 const onDay=(q,iso)=>!!(q&&q.event&&q.event.date)&&iso>=q.event.date&&iso<=evEnd(q.event);
 const UNIT_L={guest:'לאורח',gday:'לאורח ליום',day:'ליום',fixed:'קבוע'};
 const today=()=>{const d=new Date();return d.toISOString().slice(0,10)};
@@ -1197,7 +1209,7 @@ function fillForm(){
 }
 // minimum commitments (all optional): cur.mins {bar, tickets, revenue}
 const MINS=[['minBar','bar'],['minTickets','tickets'],['minRev','revenue']];
-const minsHTML=q=>{const m=q.mins||{},p=[];if(m.bar!==''&&m.bar!=null&&+m.bar>0)p.push('מינימום בר: '+money(+m.bar));if(+m.tickets>0)p.push('מינימום כרטיסים: '+(+m.tickets));if(+m.revenue>0)p.push('מינימום הכנסות: '+money(+m.revenue));return p.length?`<div class="notes"><div class="lbl">התחייבויות מינימום</div>${p.join(' · ')}</div>`:''};
+const minsHTML=q=>{const m=q.mins||{},p=[];if(m.bar!==''&&m.bar!=null&&+m.bar>0)p.push(W('מינימום בר: ','Bar minimum: ')+money(+m.bar));if(+m.tickets>0)p.push(W('מינימום כרטיסים: ','Ticket minimum: ')+(+m.tickets));if(+m.revenue>0)p.push(W('מינימום הכנסות: ','Revenue minimum: ')+money(+m.revenue));return p.length?`<div class="notes"><div class="lbl">${W('התחייבויות מינימום','Minimum commitments')}</div>${p.join(' · ')}</div>`:''};
 for(const [id,k] of MINS)$('#'+id).addEventListener('input',e=>{const v=e.target.value;const m={...(cur.mins||{})};if(v===''||!(+v>0))delete m[k];else m[k]=Number(v);cur.mins=m;refresh()});
 for(const [id,[a,b]] of Object.entries(F)){
   $('#'+id).addEventListener('input',e=>{cur[a][b]=id==='eGuests'?Number(e.target.value):e.target.value;if(id==='eDate')$('#eEndDate').min=e.target.value||'';if(id==='eGuests'||id==='eDate'||id==='eEndDate')renderItems();refresh()});
@@ -1282,68 +1294,83 @@ function renderTotals(){
 }
 
 const isOrder=q=>q&&q.status==='approved';
-const docType=q=>isOrder(q)?'הזמנת אירוע':'הצעת מחיר';
-function renderDoc(){
+/* ---------- English quotes (owner, Dec 2): cur.lang 'en' + cur.en.tr [{h,e}] = translated pairs of the quote's own Hebrew texts ---------- */
+const qEN=q=>!!q&&q.lang==='en';
+let DL=false; // true only while an English paper/message is being built
+const W=(he,en)=>DL?en:he;
+let trSrc=null,trM=new Map();
+function trMap(){const a=(cur&&cur.en&&Array.isArray(cur.en.tr))?cur.en.tr:[];if(a!==trSrc){trSrc=a;trM=new Map(a.map(x=>[x.h,x.e]))}return trM}
+const heTxt=s=>/[֐-׿]/.test(String(s||''));
+const TR=s=>{if(!DL||s==null)return s;const k=String(s).trim();if(!k||!heTxt(k))return s;const e=trMap().get(k);return e==null||e===''?s:e};
+const unitL=u=>DL?({guest:'per guest',gday:'per guest per day',day:'per day',fixed:'fixed'}[u]||'fixed'):(UNIT_L[u]||'קבוע');
+const payK=k=>DL?(k==='deposit'?'Deposit':'Payment'):(PAY_KIND[k]||'תשלום');
+const pgL=(a,b)=>qEN(cur)?`Page ${a} of ${b}`:`עמוד ${a} מתוך ${b}`;
+const enWrap=fn=>(...a)=>{const o=DL;DL=qEN(cur);try{return fn(...a)}finally{DL=o}};
+const docType=q=>isOrder(q)?W('הזמנת אירוע','Event Booking'):W('הצעת מחיר','Price Quote');
+function renderDoc(){$('#doc').classList.toggle('en',qEN(cur));enWrap(renderDoc_)()}
+function renderDoc_(){
   const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue);
   const created=q.createdAt||today();
-  const contact=[b.contact,b.phone,b.email,b.tax?('ח.פ '+b.tax):''].filter(Boolean).map(esc).join(' · ');
+  const contact=[TR(b.contact),b.phone,b.email,b.tax?(W('ח.פ ','Company ID ')+b.tax):''].filter(Boolean).map(esc).join(' · ');
   const hours=q.event.start||q.event.end?`${q.event.start||''}–${q.event.end||''}`:'';
   $('#doc').style.setProperty('--vt',v.hex);$('#doc').style.setProperty('--vtSoft',soft(v.hex));
-  $('#doc').innerHTML=`<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(v.name)}</div>`}<div class="dtype${isOrder(q)?' order':''}">${docType(q)}</div></div>
+  $('#doc').innerHTML=`<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(TR(v.name))}</div>`}<div class="dtype${isOrder(q)?' order':''}">${docType(q)}</div></div>
   <div class="top">
-    <div><div class="biz sm">${esc(b.name)||'שם העסק'}</div><div class="bizc">${contact||'פרטי קשר יופיעו כאן (הגדרות)'}</div></div>
-    <div class="ttl"><div>מס' ${q.num||'—'}</div><div>תאריך: ${fmtDate(created)}</div>${isOrder(q)?(q.signature?`<div>נחתמה: ${esc(q.signature.at)}</div>`:''):`<div>בתוקף עד: ${fmtDate(addDays(created,q.validDays))}</div>`}</div>
+    <div><div class="biz sm">${esc(TR(b.name))||W('שם העסק','Business name')}</div><div class="bizc">${contact||W('פרטי קשר יופיעו כאן (הגדרות)','Contact details (settings)')}</div></div>
+    <div class="ttl"><div>${W("מס'",'No.')} ${q.num||'—'}</div><div>${W('תאריך:','Date:')} ${fmtDate(created)}</div>${isOrder(q)?(q.signature?`<div>${W('נחתמה:','Signed:')} ${esc(q.signature.at)}</div>`:''):`<div>${W('בתוקף עד:','Valid until:')} ${fmtDate(addDays(created,q.validDays))}</div>`}</div>
   </div>
-  <div class="vband"><b>${v.name}</b>${[v.place,esc(q.event.area||'')].filter(Boolean).join(' · ')}</div>
+  <div class="vband"><b>${esc(TR(v.name))}</b>${[esc(TR(v.place||'')),esc(TR(q.event.area||''))].filter(Boolean).join(' · ')}</div>
   <div class="two">
-    <div><div class="lbl">לכבוד</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" style="text-align:right">${esc(q.client.phone)}</div><div dir="ltr" style="text-align:right">${esc(q.client.email)}</div></div>
-    <div><div class="lbl">פרטי האירוע</div><div>${esc(q.event.type)}</div><div>${evDateTxt(q.event,'תאריך יתואם')}${hours?' · '+hours+(evDays(q.event)>1?' בכל יום':''):''}</div><div>${q.event.guests||0} אורחים</div></div>
+    <div><div class="lbl">${W('לכבוד','To')}</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" class="ph">${esc(q.client.phone)}</div><div dir="ltr" class="ph">${esc(q.client.email)}</div></div>
+    <div><div class="lbl">${W('פרטי האירוע','Event details')}</div><div>${esc(TR(q.event.type))}</div><div>${evDateTxt(q.event,W('תאריך יתואם','Date to be set'))}${hours?' · '+hours+(evDays(q.event)>1?W(' בכל יום',' daily'):''):''}</div><div>${q.event.guests||0} ${W('אורחים','guests')}</div></div>
   </div>
-  ${(()=>{const hd=c.lines.some(l=>l.disc);return `<table><thead><tr><th>פריט</th><th>יחידה</th><th class="n">כמות</th><th class="n">מחיר</th>${hd?'<th class="n">הנחה</th>':''}<th class="n">סה״כ</th></tr></thead><tbody>
-  ${c.lines.length?c.lines.map(l=>`<tr><td>${esc(l.name)||'—'}</td><td>${UNIT_L[l.unit]||'קבוע'}${(l.unit==='gday'||l.unit==='day')&&evDays(q.event)>1?' × '+evDays(q.event):''}</td><td class="n">${l.qty}</td><td class="n">${money(l.price)}</td>${hd?`<td class="n">${l.disc?l.disc+'%':'—'}</td>`:''}<td class="n">${money(l.total)}</td></tr>`).join(''):`<tr><td colspan="${hd?6:5}" class="empty">הפריטים יופיעו כאן</td></tr>`}`})()}
+  ${(()=>{const hd=c.lines.some(l=>l.disc);return `<table><thead><tr><th>${W('פריט','Item')}</th><th>${W('יחידה','Unit')}</th><th class="n">${W('כמות','Qty')}</th><th class="n">${W('מחיר','Price')}</th>${hd?`<th class="n">${W('הנחה','Discount')}</th>`:''}<th class="n">${W('סה״כ','Total')}</th></tr></thead><tbody>
+  ${c.lines.length?c.lines.map(l=>`<tr><td>${esc(TR(l.name))||'—'}</td><td>${unitL(l.unit)}${(l.unit==='gday'||l.unit==='day')&&evDays(q.event)>1?' × '+evDays(q.event):''}</td><td class="n">${l.qty}</td><td class="n">${money(l.price)}</td>${hd?`<td class="n">${l.disc?l.disc+'%':'—'}</td>`:''}<td class="n">${money(l.total)}</td></tr>`).join(''):`<tr><td colspan="${hd?6:5}" class="empty">${W('הפריטים יופיעו כאן','Items will appear here')}</td></tr>`}`})()}
   </tbody></table>
   <div class="tot">
-    <div><span>סכום ביניים</span><span>${money(c.sub)}</span></div>
-    ${c.disc?`<div><span>הנחה ${q.discount}%</span><span>-${money(c.disc)}</span></div>`:''}
-    <div><span>סה״כ לפני מע״מ</span><span>${money(c.net)}</span></div>
-    <div><span>מע״מ ${settings.vatRate}%</span><span>${money(c.vat)}</span></div>
-    ${c.tip?`<div><span>סה״כ לפני טיפ</span><span>${money(c.preTip)}</span></div><div><span>טיפ ${c.tipPct}%</span><span>${money(c.tip)}</span></div>`:''}
-    <div class="g"><span>סה״כ לתשלום</span><span>${money(c.total)}</span></div>
-    ${(q.payments||[]).length?(q.payments.map(p=>`<div><span>שולם: ${PAY_KIND[p.kind]||'תשלום'}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')+`<div class="g"><span>יתרה לתשלום</span><span>${money(Math.max(0,balance(q)))}</span></div>`):''}
+    <div><span>${W('סכום ביניים','Subtotal')}</span><span>${money(c.sub)}</span></div>
+    ${c.disc?`<div><span>${W('הנחה','Discount')} ${q.discount}%</span><span>-${money(c.disc)}</span></div>`:''}
+    <div><span>${W('סה״כ לפני מע״מ','Total before VAT')}</span><span>${money(c.net)}</span></div>
+    <div><span>${W('מע״מ','VAT')} ${settings.vatRate}%</span><span>${money(c.vat)}</span></div>
+    ${c.tip?`<div><span>${W('סה״כ לפני טיפ','Total before tip')}</span><span>${money(c.preTip)}</span></div><div><span>${W('טיפ','Tip')} ${c.tipPct}%</span><span>${money(c.tip)}</span></div>`:''}
+    <div class="g"><span>${W('סה״כ לתשלום','Total to pay')}</span><span>${money(c.total)}</span></div>
+    ${(q.payments||[]).length?(q.payments.map(p=>`<div><span>${W('שולם: ','Paid: ')}${payK(p.kind)}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')+`<div class="g"><span>${W('יתרה לתשלום','Balance due')}</span><span>${money(Math.max(0,balance(q)))}</span></div>`):''}
   </div>
   ${minsHTML(q)}
-  ${q.notes?`<div class="notes"><div class="lbl">הערות</div>${esc(q.notes)}</div>`:''}
-  ${b.terms?`<div class="notes"><div class="lbl">תנאים</div>${esc(b.terms)}</div>`:''}
-  ${q.signature?`<div class="sign"><div><img class="sigimg" src="${imgSrc(q.signature.img)}" alt="חתימה"><span>חתימת הלקוח: <b class="signed">${esc(q.signature.name)}</b></span></div><div><div style="height:66px"></div><span>נחתם ב-${esc(q.signature.at)}</span></div></div>`
-  :`<div class="sign"><div><span>חתימת הלקוח</span></div><div><span>תאריך</span></div></div>`}`;
+  ${q.notes?`<div class="notes"><div class="lbl">${W('הערות','Notes')}</div>${esc(TR(q.notes))}</div>`:''}
+  ${b.terms?`<div class="notes"><div class="lbl">${W('תנאים','Terms')}</div>${esc(TR(b.terms))}</div>`:''}
+  ${q.signature?`<div class="sign"><div><img class="sigimg" src="${imgSrc(q.signature.img)}" alt=""><span>${W('חתימת הלקוח:','Client signature:')} <b class="signed">${esc(q.signature.name)}</b></span></div><div><div style="height:66px"></div><span>${W('נחתם ב-','Signed on ')}${esc(q.signature.at)}</span></div></div>`
+  :`<div class="sign"><div><span>${W('חתימת הלקוח','Client signature')}</span></div><div><span>${W('תאריך','Date')}</span></div></div>`}`;
 }
 
 /* ---------- payment demand (דרישת תשלום): whole balance or a partial amount ---------- */
 const prAmount=()=>{const bal=Math.max(0,balance(cur));return $('#prMode').value==='part'?Math.max(0,Number($('#prAmt').value)||0):Math.round(bal*100)/100};
 const prNum=()=>`${cur.num||'—'}-${(cur.payReqs||[]).length+1}`;
-function payDocHTML(){
+const payDocHTML=enWrap(payDocHTML_);
+function payDocHTML_(){
   const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue),amt=prAmount(),bal=Math.max(0,balance(q)),due=$('#prDue').value,note=$('#prNote').value.trim();
-  const contact=[b.contact,b.phone,b.email,b.tax?('ח.פ '+b.tax):''].filter(Boolean).map(esc).join(' · ');
+  const contact=[TR(b.contact),b.phone,b.email,b.tax?(W('ח.פ ','Company ID ')+b.tax):''].filter(Boolean).map(esc).join(' · ');
   const hours=q.event.start||q.event.end?`${q.event.start||''}–${q.event.end||''}`:'';
-  return `<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(v.name)}</div>`}<div class="dtype">דרישת תשלום</div></div>
-  <div class="top"><div><div class="biz sm">${esc(b.name)||esc(v.name)}</div><div class="bizc">${contact}</div></div>
-    <div class="ttl"><div>מס' ${esc(prNum())}</div><div>תאריך: ${fmtDate(today())}</div>${due?`<div>לתשלום עד: ${fmtDate(due)}</div>`:''}</div></div>
-  <div class="vband"><b>${v.name}</b>${[v.place,esc(q.event.area||'')].filter(Boolean).join(' · ')}</div>
+  return `<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(TR(v.name))}</div>`}<div class="dtype">${W('דרישת תשלום','Payment Request')}</div></div>
+  <div class="top"><div><div class="biz sm">${esc(TR(b.name))||esc(TR(v.name))}</div><div class="bizc">${contact}</div></div>
+    <div class="ttl"><div>${W("מס'",'No.')} ${esc(prNum())}</div><div>${W('תאריך:','Date:')} ${fmtDate(today())}</div>${due?`<div>${W('לתשלום עד:','Due by:')} ${fmtDate(due)}</div>`:''}</div></div>
+  <div class="vband"><b>${esc(TR(v.name))}</b>${[esc(TR(v.place||'')),esc(TR(q.event.area||''))].filter(Boolean).join(' · ')}</div>
   <div class="two">
-    <div><div class="lbl">לכבוד</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" style="text-align:right">${esc(q.client.phone)}</div></div>
-    <div><div class="lbl">עבור</div><div>${esc(q.event.type)} · ${docType(q)} מס' ${q.num||'—'}</div><div>${evDateTxt(q.event,'תאריך יתואם')}${hours?' · '+hours:''}</div><div>${q.event.guests||0} אורחים</div></div>
+    <div><div class="lbl">${W('לכבוד','To')}</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" class="ph">${esc(q.client.phone)}</div></div>
+    <div><div class="lbl">${W('עבור','For')}</div><div>${esc(TR(q.event.type))} · ${docType(q)} ${W("מס'",'No.')} ${q.num||'—'}</div><div>${evDateTxt(q.event,W('תאריך יתואם','Date to be set'))}${hours?' · '+hours:''}</div><div>${q.event.guests||0} ${W('אורחים','guests')}</div></div>
   </div>
   <div class="tot">
-    <div><span>סה״כ ${docType(q)} (כולל מע״מ)</span><span>${money(c.total)}</span></div>
-    ${(q.payments||[]).map(p=>`<div><span>שולם: ${PAY_KIND[p.kind]||'תשלום'}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')}
-    <div><span>יתרה לתשלום</span><span>${money(bal)}</span></div>
-    <div class="g"><span>לתשלום כעת</span><span>${money(amt)}</span></div>
-    ${amt<bal-0.5?`<div><span>יתרה אחרי תשלום זה</span><span>${money(bal-amt)}</span></div>`:''}
+    <div><span>${W('סה״כ '+docType(q)+' (כולל מע״מ)','Total '+docType(q)+' (incl. VAT)')}</span><span>${money(c.total)}</span></div>
+    ${(q.payments||[]).map(p=>`<div><span>${W('שולם: ','Paid: ')}${payK(p.kind)}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')}
+    <div><span>${W('יתרה לתשלום','Balance due')}</span><span>${money(bal)}</span></div>
+    <div class="g"><span>${W('לתשלום כעת','Amount due now')}</span><span>${money(amt)}</span></div>
+    ${amt<bal-0.5?`<div><span>${W('יתרה אחרי תשלום זה','Balance after this payment')}</span><span>${money(bal-amt)}</span></div>`:''}
   </div>
-  ${note?`<div class="notes"><div class="lbl">הערה</div>${esc(note)}</div>`:''}
-  ${b.pay?`<div class="notes"><div class="lbl">פרטי תשלום</div>${esc(b.pay)}</div>`:''}`;
+  ${note?`<div class="notes"><div class="lbl">${W('הערה','Note')}</div>${esc(TR(note))}</div>`:''}
+  ${b.pay?`<div class="notes"><div class="lbl">${W('פרטי תשלום','Payment details')}</div>${esc(TR(b.pay))}</div>`:''}`;
 }
 function prText(){
+  if(qEN(cur))return enWrap(prTextEn)();
   const q=cur,v=venueOf(q.event.venue),b=bizOf(q.event.venue),amt=prAmount(),bal=Math.max(0,balance(q)),due=$('#prDue').value,note=$('#prNote').value.trim();
   const where=v.name+(q.event.area?` (${q.event.area})`:'');
   return `שלום ${q.client.name||''},\n\nמצורפת דרישת תשלום מס' ${prNum()} עבור ${q.event.type} ב${where}${q.event.date?`, ${evDateTxt(q.event)}`:''} (${docType(q)} מס' ${q.num||''}).\n\nלתשלום כעת: ${money(amt)}${due?` עד ${fmtDate(due)}`:''}\n${amt<bal-0.5?`יתרה כוללת להזמנה: ${money(bal)}\n`:''}${note?`\n${note}\n`:''}${b.pay?`\nפרטי תשלום:\n${b.pay}\n`:''}\nתודה,\n${b.contact||b.name||''}${b.phone?'\n'+b.phone:''}`.trim();
@@ -1353,12 +1380,12 @@ function renderPayReq(){
   $('#prAmtL').hidden=$('#prMode').value!=='part';
   const amt=prAmount(),bal=Math.max(0,balance(cur));
   $('#prSum').textContent=bal>0.5?`יתרה פתוחה: ${money(bal)} · הדרישה: ${money(amt)}`:'אין יתרה פתוחה בהצעה הזו.';
-  {const su=`דרישת תשלום ${prNum()} – ${venueOf(cur.event.venue).name}`,t=prText();$('#prOl').href=olLink(cur.client.email,su,t);$('#prGm').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cur.client.email||'')}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(t)}`}
+  {const su=qEN(cur)?`Payment request ${prNum()} – ${enWrap(()=>TR(venueOf(cur.event.venue).name))()}`:`דרישת תשלום ${prNum()} – ${venueOf(cur.event.venue).name}`,t=prText();$('#prOl').href=olLink(cur.client.email,su,t);$('#prGm').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cur.client.email||'')}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(t)}`}
   $('#prWa').href=`https://wa.me/${waPhone(cur.client.phone)}?text=${encodeURIComponent(prText())}`;
   const rs=cur.payReqs||[];
   $('#prList').innerHTML=rs.length?`<div class="totals" style="margin-top:10px">${rs.slice().reverse().map(r=>`<div><span>דרישה ${esc(r.num||'')} · ${fmtDate(String(r.at||'').slice(0,10))}${r.due?' · עד '+fmtDate(r.due):''}${r.note?' · '+esc(r.note):''}</span><span>${money(r.amount)}</span></div>`).join('')}</div>`:'';
   const vh=venueOf(cur.event.venue).hex;$('#payDoc').style.setProperty('--vt',vh);$('#payDoc').style.setProperty('--vtSoft',soft(vh));
-  $('#payDoc').innerHTML=payDocHTML();
+  $('#payDoc').classList.toggle('en',qEN(cur));$('#payDoc').innerHTML=payDocHTML();
 }
 function prCheck(){
   if(viewingVer){toast('אתה צופה בגרסה ישנה');return false}
@@ -1393,7 +1420,7 @@ $('#prPdf').addEventListener('click',async e=>{
     try{await document.fonts.ready}catch(_){}
     renderPayReq();const d=measureDoc($('#payDoc'));
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'p',compress:true});
-    for(let i=0;i<d.segs.length;i++){const [y0,y1]=d.segs[i];const jpg=await renderPage(d.node,y0,y1,i===0,d.segs.length>1?`עמוד ${i+1} מתוך ${d.segs.length}`:'');if(i)pdf.addPage();pdf.addImage(jpg,'JPEG',0,0,210,297,undefined,'FAST');pngs.push(jpg)}
+    for(let i=0;i<d.segs.length;i++){const [y0,y1]=d.segs[i];const jpg=await renderPage(d.node,y0,y1,i===0,d.segs.length>1?pgL(i+1,d.segs.length):'');if(i)pdf.addPage();pdf.addImage(jpg,'JPEG',0,0,210,297,undefined,'FAST');pngs.push(jpg)}
     blob=pdf.output('blob');
   }catch(err){console.error(err);toast('יצירת ה-PDF נכשלה: '+(err?.message||err));btn.disabled=false;btn.textContent=old;return}
   await prRecord();
@@ -1403,37 +1430,39 @@ $('#prPdf').addEventListener('click',async e=>{
 });
 
 /* ---------- final account (גמר חשבון, owner Nov 29): the quote's first page (items + totals) + payments received + balance ---------- */
-const finNum=()=>`${cur.num||'—'}-ג${(cur.finals||[]).length+1}`;
-function finDocHTML(){
+const finNum=()=>`${cur.num||'—'}-${qEN(cur)?'F':'ג'}${(cur.finals||[]).length+1}`;
+const finDocHTML=enWrap(finDocHTML_);
+function finDocHTML_(){
   const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue),bal=Math.max(0,balance(q)),due=$('#finDue').value,note=$('#finNote').value.trim();
-  const contact=[b.contact,b.phone,b.email,b.tax?('ח.פ '+b.tax):''].filter(Boolean).map(esc).join(' · ');
+  const contact=[TR(b.contact),b.phone,b.email,b.tax?(W('ח.פ ','Company ID ')+b.tax):''].filter(Boolean).map(esc).join(' · ');
   const hours=q.event.start||q.event.end?`${q.event.start||''}–${q.event.end||''}`:'',hd=c.lines.some(l=>l.disc),paid=(q.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0);
-  return `<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(v.name)}</div>`}<div class="dtype">גמר חשבון</div></div>
-  <div class="top"><div><div class="biz sm">${esc(b.name)||esc(v.name)}</div><div class="bizc">${contact}</div></div>
-    <div class="ttl"><div>מס' ${esc(finNum())}</div><div>תאריך: ${fmtDate(today())}</div><div>${docType(q)} מס' ${q.num||'—'}</div>${due?`<div>לתשלום עד: ${fmtDate(due)}</div>`:''}</div></div>
-  <div class="vband"><b>${v.name}</b>${[v.place,esc(q.event.area||'')].filter(Boolean).join(' · ')}</div>
+  return `<div class="dhead">${v.logo?`<img class="hlogo" src="${imgSrc(v.logo)}" alt="${esc(v.name)}" style="height:${v.logoH}px">`:`<div class="hname">${esc(TR(v.name))}</div>`}<div class="dtype">${W('גמר חשבון','Final Account')}</div></div>
+  <div class="top"><div><div class="biz sm">${esc(TR(b.name))||esc(TR(v.name))}</div><div class="bizc">${contact}</div></div>
+    <div class="ttl"><div>${W("מס'",'No.')} ${esc(finNum())}</div><div>${W('תאריך:','Date:')} ${fmtDate(today())}</div><div>${docType(q)} ${W("מס'",'No.')} ${q.num||'—'}</div>${due?`<div>${W('לתשלום עד:','Due by:')} ${fmtDate(due)}</div>`:''}</div></div>
+  <div class="vband"><b>${esc(TR(v.name))}</b>${[esc(TR(v.place||'')),esc(TR(q.event.area||''))].filter(Boolean).join(' · ')}</div>
   <div class="two">
-    <div><div class="lbl">לכבוד</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" style="text-align:right">${esc(q.client.phone)}</div><div dir="ltr" style="text-align:right">${esc(q.client.email)}</div></div>
-    <div><div class="lbl">פרטי האירוע</div><div>${esc(q.event.type)}</div><div>${evDateTxt(q.event,'תאריך יתואם')}${hours?' · '+hours+(evDays(q.event)>1?' בכל יום':''):''}</div><div>${q.event.guests||0} אורחים</div></div>
+    <div><div class="lbl">${W('לכבוד','To')}</div><div><b>${esc(q.client.name)||'—'}</b></div>${q.client.company?`<div>${esc(q.client.company)}</div>`:''}<div dir="ltr" class="ph">${esc(q.client.phone)}</div><div dir="ltr" class="ph">${esc(q.client.email)}</div></div>
+    <div><div class="lbl">${W('פרטי האירוע','Event details')}</div><div>${esc(TR(q.event.type))}</div><div>${evDateTxt(q.event,W('תאריך יתואם','Date to be set'))}${hours?' · '+hours+(evDays(q.event)>1?W(' בכל יום',' daily'):''):''}</div><div>${q.event.guests||0} ${W('אורחים','guests')}</div></div>
   </div>
-  <table><thead><tr><th>פריט</th><th>יחידה</th><th class="n">כמות</th><th class="n">מחיר</th>${hd?'<th class="n">הנחה</th>':''}<th class="n">סה״כ</th></tr></thead><tbody>
-  ${c.lines.map(l=>`<tr><td>${esc(l.name)||'—'}</td><td>${UNIT_L[l.unit]||'קבוע'}${(l.unit==='gday'||l.unit==='day')&&evDays(q.event)>1?' × '+evDays(q.event):''}</td><td class="n">${l.qty}</td><td class="n">${money(l.price)}</td>${hd?`<td class="n">${l.disc?l.disc+'%':'—'}</td>`:''}<td class="n">${money(l.total)}</td></tr>`).join('')}
+  <table><thead><tr><th>${W('פריט','Item')}</th><th>${W('יחידה','Unit')}</th><th class="n">${W('כמות','Qty')}</th><th class="n">${W('מחיר','Price')}</th>${hd?`<th class="n">${W('הנחה','Discount')}</th>`:''}<th class="n">${W('סה״כ','Total')}</th></tr></thead><tbody>
+  ${c.lines.map(l=>`<tr><td>${esc(TR(l.name))||'—'}</td><td>${unitL(l.unit)}${(l.unit==='gday'||l.unit==='day')&&evDays(q.event)>1?' × '+evDays(q.event):''}</td><td class="n">${l.qty}</td><td class="n">${money(l.price)}</td>${hd?`<td class="n">${l.disc?l.disc+'%':'—'}</td>`:''}<td class="n">${money(l.total)}</td></tr>`).join('')}
   </tbody></table>
   <div class="tot">
-    <div><span>סכום ביניים</span><span>${money(c.sub)}</span></div>
-    ${c.disc?`<div><span>הנחה ${q.discount}%</span><span>-${money(c.disc)}</span></div>`:''}
-    <div><span>סה״כ לפני מע״מ</span><span>${money(c.net)}</span></div>
-    <div><span>מע״מ ${settings.vatRate}%</span><span>${money(c.vat)}</span></div>
-    ${c.tip?`<div><span>סה״כ לפני טיפ</span><span>${money(c.preTip)}</span></div><div><span>טיפ ${c.tipPct}%</span><span>${money(c.tip)}</span></div>`:''}
-    <div class="g"><span>סה״כ</span><span>${money(c.total)}</span></div>
-    ${(q.payments||[]).map(p=>`<div><span>שולם: ${PAY_KIND[p.kind]||'תשלום'}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')}
-    ${paid?`<div><span>סה״כ שולם</span><span>-${money(paid)}</span></div>`:''}
-    <div class="g"><span>יתרה לתשלום</span><span>${money(bal)}</span></div>
+    <div><span>${W('סכום ביניים','Subtotal')}</span><span>${money(c.sub)}</span></div>
+    ${c.disc?`<div><span>${W('הנחה','Discount')} ${q.discount}%</span><span>-${money(c.disc)}</span></div>`:''}
+    <div><span>${W('סה״כ לפני מע״מ','Total before VAT')}</span><span>${money(c.net)}</span></div>
+    <div><span>${W('מע״מ','VAT')} ${settings.vatRate}%</span><span>${money(c.vat)}</span></div>
+    ${c.tip?`<div><span>${W('סה״כ לפני טיפ','Total before tip')}</span><span>${money(c.preTip)}</span></div><div><span>${W('טיפ','Tip')} ${c.tipPct}%</span><span>${money(c.tip)}</span></div>`:''}
+    <div class="g"><span>${W('סה״כ','Total')}</span><span>${money(c.total)}</span></div>
+    ${(q.payments||[]).map(p=>`<div><span>${W('שולם: ','Paid: ')}${payK(p.kind)}${p.date?' · '+fmtDate(p.date):''}</span><span>-${money(p.amount)}</span></div>`).join('')}
+    ${paid?`<div><span>${W('סה״כ שולם','Total paid')}</span><span>-${money(paid)}</span></div>`:''}
+    <div class="g"><span>${W('יתרה לתשלום','Balance due')}</span><span>${money(bal)}</span></div>
   </div>
-  ${note?`<div class="notes"><div class="lbl">הערה</div>${esc(note)}</div>`:''}
-  ${bal>0.5&&b.pay?`<div class="notes"><div class="lbl">פרטי תשלום</div>${esc(b.pay)}</div>`:''}`;
+  ${note?`<div class="notes"><div class="lbl">${W('הערה','Note')}</div>${esc(TR(note))}</div>`:''}
+  ${bal>0.5&&b.pay?`<div class="notes"><div class="lbl">${W('פרטי תשלום','Payment details')}</div>${esc(TR(b.pay))}</div>`:''}`;
 }
 function finText(){
+  if(qEN(cur))return enWrap(finTextEn)();
   const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue),bal=Math.max(0,balance(q)),due=$('#finDue').value,note=$('#finNote').value.trim();
   const paid=(q.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0),where=v.name+(q.event.area?` (${q.event.area})`:'');
   return `שלום ${q.client.name||''},\n\nמצורף גמר חשבון מס' ${finNum()} עבור ${q.event.type} ב${where}${q.event.date?`, ${evDateTxt(q.event)}`:''} (${docType(q)} מס' ${q.num||''}).\n\nסה״כ: ${money(c.total)} כולל מע״מ\n${paid?`שולם: ${money(paid)}\n`:''}${bal>0.5?`יתרה לתשלום: ${money(bal)}${due?` עד ${fmtDate(due)}`:''}`:'החשבון סגור, תודה!'}\n${note?`\n${note}\n`:''}${bal>0.5&&b.pay?`\nפרטי תשלום:\n${b.pay}\n`:''}\nתודה,\n${b.contact||b.name||''}${b.phone?'\n'+b.phone:''}`.trim();
@@ -1442,14 +1471,14 @@ function renderFinal(){
   if(!$('#finDue'))return;
   const c=calc(cur),bal=Math.max(0,balance(cur));
   $('#finSum').textContent=`סה״כ ${money(c.total)} · יתרה לתשלום ${money(bal)}`;
-  const su=`גמר חשבון ${finNum()} – ${venueOf(cur.event.venue).name}`,t=finText();
+  const su=qEN(cur)?`Final account ${finNum()} – ${enWrap(()=>TR(venueOf(cur.event.venue).name))()}`:`גמר חשבון ${finNum()} – ${venueOf(cur.event.venue).name}`,t=finText();
   $('#finOl').href=olLink(cur.client.email,su,t);$('#finGm').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cur.client.email||'')}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(t)}`;
   $('#finWa').href=`https://wa.me/${waPhone(cur.client.phone)}?text=${encodeURIComponent(t)}`;
   if($('#prWaSys'))$('#finWaSys').hidden=$('#prWaSys').hidden;
   const rs=cur.finals||[];
   $('#finList').innerHTML=rs.length?`<div class="totals" style="margin-top:10px">${rs.slice().reverse().map(r=>`<div><span>גמר חשבון ${esc(r.num||'')} · ${fmtDate(String(r.at||'').slice(0,10))}</span><span>יתרה ${money(r.balance)}</span></div>`).join('')}</div>`:'';
   const vh=venueOf(cur.event.venue).hex;$('#finDoc').style.setProperty('--vt',vh);$('#finDoc').style.setProperty('--vtSoft',soft(vh));
-  $('#finDoc').innerHTML=finDocHTML();
+  $('#finDoc').classList.toggle('en',qEN(cur));$('#finDoc').innerHTML=finDocHTML();
 }
 function finCheck(){
   if(viewingVer){toast('אתה צופה בגרסה ישנה');return false}
@@ -1483,7 +1512,7 @@ $('#finPdf').addEventListener('click',async e=>{
     try{await document.fonts.ready}catch(_){}
     renderFinal();const d=measureDoc($('#finDoc'));
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'p',compress:true});
-    for(let i=0;i<d.segs.length;i++){const [y0,y1]=d.segs[i];const jpg=await renderPage(d.node,y0,y1,i===0,d.segs.length>1?`עמוד ${i+1} מתוך ${d.segs.length}`:'');if(i)pdf.addPage();pdf.addImage(jpg,'JPEG',0,0,210,297,undefined,'FAST');pngs.push(jpg)}
+    for(let i=0;i<d.segs.length;i++){const [y0,y1]=d.segs[i];const jpg=await renderPage(d.node,y0,y1,i===0,d.segs.length>1?pgL(i+1,d.segs.length):'');if(i)pdf.addPage();pdf.addImage(jpg,'JPEG',0,0,210,297,undefined,'FAST');pngs.push(jpg)}
     blob=pdf.output('blob');
   }catch(err){console.error(err);toast('יצירת ה-PDF נכשלה: '+(err?.message||err));btn.disabled=false;btn.textContent=old;return}
   await finRecord();
@@ -1493,9 +1522,27 @@ $('#finPdf').addEventListener('click',async e=>{
 });
 
 function msgText(){
+  if(qEN(cur))return enWrap(msgTextEn)();
   const q=cur,c=calc(q),v=venueOf(q.event.venue),b=bizOf(q.event.venue);
   const where=v.name+(q.event.area?` (${q.event.area})`:'');
   return `שלום ${q.client.name||''},\n\n${isOrder(q)?'מצורפת הזמנת האירוע':'תודה על הפנייה! מצורפת הצעת מחיר'}${q.num?` מס' ${q.num}`:''} ל${q.event.type} ב${where}${q.event.date?(evDays(q.event)>1?`, בתאריכים ${evDateTxt(q.event)}`:`, בתאריך ${fmtDate(q.event.date)}`):''}.\n\nמספר אורחים: ${q.event.guests||0}\nסה״כ: ${money(c.total)} כולל מע״מ\n${isOrder(q)?'האירוע אושר ושוריין, תודה!':`ההצעה בתוקף עד ${fmtDate(addDays(q.createdAt||today(),q.validDays))}.`}${(()=>{const ms=quoteMenus(q);const ex=ms.map(m=>m.subtitle||m.title);if(q.contract&&q.contract.text)ex.push('החוזה');return ex.length?`\nמצורפים גם: ${ex.join(', ')}.`:''})()}${signLink?`\n\nלצפייה בהצעה ולאישור בחתימה דיגיטלית:\n${signLink}`:''}\n\nנשמח לענות על כל שאלה,\n${b.contact||b.name||''}${b.phone?'\n'+b.phone:''}`.trim();
+}
+/* English message texts (Dec 2) — built only while DL is on, so TR() gives the translated venue/type/notes */
+const enFirst=n=>String(n||'').trim().split(/\s+/)[0]||'';
+function enWhere(q){const v=venueOf(q.event.venue);return TR(v.name)+(q.event.area?` (${TR(q.event.area)})`:'')}
+function enSignoff(b){return `Kind regards,\n${TR(b.contact)||TR(b.name)||''}${b.phone?'\n'+b.phone:''}`}
+function msgTextEn(){
+  const q=cur,c=calc(q),b=bizOf(q.event.venue),ms=quoteMenus(q).map(m=>TR(m.subtitle||m.title));if(q.contract&&q.contract.text)ms.push('the contract');
+  return `Dear ${enFirst(q.client.name)||'Sir/Madam'},\n\n${isOrder(q)?'Please find attached your event booking':'Thank you for your inquiry! Please find attached our price quote'}${q.num?` No. ${q.num}`:''} for ${TR(q.event.type)} at ${enWhere(q)}${q.event.date?`, on ${evDateTxt(q.event)}`:''}.\n\nNumber of guests: ${q.event.guests||0}\nTotal: ${money(c.total)} incl. VAT\n${isOrder(q)?'Your event is confirmed and reserved. Thank you!':`This quote is valid until ${fmtDate(addDays(q.createdAt||today(),q.validDays))}.`}${ms.length?`\nAlso attached: ${ms.join(', ')}.`:''}${signLink?`\n\nTo view the quote and approve it with a digital signature:\n${signLink}`:''}\n\nWe will be happy to answer any question.\n${enSignoff(b)}`.trim();
+}
+function prTextEn(){
+  const q=cur,b=bizOf(q.event.venue),amt=prAmount(),bal=Math.max(0,balance(q)),due=$('#prDue').value,note=$('#prNote').value.trim();
+  return `Dear ${enFirst(q.client.name)||'Sir/Madam'},\n\nPlease find attached payment request No. ${prNum()} for ${TR(q.event.type)} at ${enWhere(q)}${q.event.date?`, ${evDateTxt(q.event)}`:''} (${docType(q)} No. ${q.num||''}).\n\nAmount due now: ${money(amt)}${due?` by ${fmtDate(due)}`:''}\n${amt<bal-0.5?`Total balance of the booking: ${money(bal)}\n`:''}${note?`\n${TR(note)}\n`:''}${b.pay?`\nPayment details:\n${TR(b.pay)}\n`:''}\nThank you,\n${TR(b.contact)||TR(b.name)||''}${b.phone?'\n'+b.phone:''}`.trim();
+}
+function finTextEn(){
+  const q=cur,c=calc(q),b=bizOf(q.event.venue),bal=Math.max(0,balance(q)),due=$('#finDue').value,note=$('#finNote').value.trim();
+  const paid=(q.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0);
+  return `Dear ${enFirst(q.client.name)||'Sir/Madam'},\n\nPlease find attached final account No. ${finNum()} for ${TR(q.event.type)} at ${enWhere(q)}${q.event.date?`, ${evDateTxt(q.event)}`:''} (${docType(q)} No. ${q.num||''}).\n\nTotal: ${money(c.total)} incl. VAT\n${paid?`Paid: ${money(paid)}\n`:''}${bal>0.5?`Balance due: ${money(bal)}${due?` by ${fmtDate(due)}`:''}`:'The account is settled. Thank you!'}\n${note?`\n${TR(note)}\n`:''}${bal>0.5&&b.pay?`\nPayment details:\n${TR(b.pay)}\n`:''}\nThank you,\n${TR(b.contact)||TR(b.name)||''}${b.phone?'\n'+b.phone:''}`.trim();
 }
 // Outlook on the web compose window (work/school accounts; personal accounts are redirected by Microsoft)
 const olLink=(to,su,body)=>`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to||'')}&subject=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
@@ -1503,14 +1550,60 @@ function waPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d
 function updateLinks(){
   const t=msgText();const ph=waPhone(cur.client.phone);
   $('#btnWa').href=`https://wa.me/${ph}?text=${encodeURIComponent(t)}`;
-  const su=`הצעת מחיר${cur.num?' '+cur.num:''} – ${venueOf(cur.event.venue).name}`;
+  const su=qEN(cur)?`${isOrder(cur)?'Event booking':'Price quote'}${cur.num?' '+cur.num:''} – ${enWrap(()=>TR(venueOf(cur.event.venue).name))()}`:`הצעת מחיר${cur.num?' '+cur.num:''} – ${venueOf(cur.event.venue).name}`;
   $('#btnGmail').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cur.client.email||'')}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(t)}`;
   $('#btnOutlook').href=olLink(cur.client.email,su,t);
 }
+/* ---------- English quotes: language switch + automatic translation (owner, Dec 2) ---------- */
+function enSources(q){const v=venueOf(q.event.venue),b=bizOf(q.event.venue),S=new Set();const add=x=>{const t=String(x==null?'':x).trim();if(t&&heTxt(t))S.add(t)};
+  [q.event.type,q.event.area,q.notes,v.name,v.place,b.name,b.contact,b.terms,b.pay].forEach(add);
+  (q.items||[]).forEach(it=>add(it.name));
+  quoteMenus(q).forEach(m=>{add(m.title);add(m.subtitle);(m.sections||[]).forEach(x=>{add(x.title);add(x.note);(x.items||[]).forEach(i=>{add(i.n);add(i.d)})})});
+  if(q.contract&&q.contract.text){add(q.contract.title);parseContract(q.contract.text).forEach(x=>add(x.s))}
+  ['#prNote','#finNote'].forEach(id=>{const e=$(id);if(e)add(e.value)});
+  return [...S]}
+const enMissing=q=>{const m=trMap();return enSources(q).filter(x=>!m.has(x)||!m.get(x))};
+let enBusy=false,enErr='',enT=null;
+async function enRun(all){
+  if(!qEN(cur)||enBusy)return;
+  const src=enSources(cur),todo=all?src:enMissing(cur);if(!todo.length){renderEnBox();return}
+  const u=window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth().currentUser;
+  if(!u){enErr='צריך להיות מחובר כדי לתרגם';renderEnBox();return}
+  enBusy=true;enErr='';renderEnBox();
+  try{
+    const pid=((window.APP_CONFIG||{}).firebase||{}).projectId||'';
+    const r=await fetch('https://europe-west1-'+pid+'.cloudfunctions.net/quoteTranslate',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(await u.getIdToken())},body:JSON.stringify({texts:todo})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!Array.isArray(j.tr))throw new Error(j.error||('HTTP '+r.status));
+    const keep=new Set(src),old=((cur.en&&cur.en.tr)||[]).filter(x=>keep.has(x.h)&&!todo.includes(x.h));
+    todo.forEach((h,i)=>{const e=String(j.tr[i]||'').trim();if(e)old.push({h,e})});
+    cur.en={tr:old,at:Date.now(),by:myId||null};
+  }catch(e){enErr='התרגום לא הצליח: '+(e&&e.message||e)}
+  finally{enBusy=false;refresh()}
+}
+function enSchedule(){clearTimeout(enT);if(!qEN(cur)||viewingVer)return;if(enMissing(cur).length)enT=setTimeout(()=>enRun(false),1800)}
+function renderEnBox(){
+  const en=qEN(cur);document.querySelectorAll('#langSeg [data-ql]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.ql==='en')===en)));
+  $('#enBox').hidden=!en;if(!en)return;
+  const miss=enMissing(cur).length,all=enSources(cur).length;
+  $('#enStat').textContent=enBusy?'⏳ מתרגם לאנגלית…':enErr?('⚠️ '+enErr):miss?`${miss} טקסטים עוד לא תורגמו · התרגום יתחיל בעוד רגע`:`✓ כל ${all} הטקסטים תורגמו. אפשר לבדוק ולתקן ב"עריכת התרגום"`;
+  $('#enRun').disabled=enBusy;
+  if($('#enEdit').open&&!$('#enList').contains(document.activeElement))renderEnList();
+}
+function renderEnList(){const m=trMap();
+  $('#enList').innerHTML=enSources(cur).map((h,i)=>`<label class="f" style="margin-top:8px"><span style="font-weight:400;white-space:pre-wrap">${esc(h.length>220?h.slice(0,220)+'…':h)}</span>${h.length>60?`<textarea dir="ltr" rows="${Math.min(8,Math.ceil(h.length/70))}" data-enk="${i}">${esc(m.get(h)||'')}</textarea>`:`<input dir="ltr" data-enk="${i}" value="${esc(m.get(h)||'')}">`}</label>`).join('')||'<p class="meta">אין טקסטים לתרגום.</p>'}
+$('#langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-ql]');if(!b||viewingVer)return;cur.lang=b.dataset.ql==='en'?'en':'he';if(cur.lang==='en'&&!cur.en)cur.en={tr:[]};refresh();if(cur.lang==='en')enRun(false)});
+$('#enRun').addEventListener('click',()=>enRun(true));
+$('#enEdit').addEventListener('toggle',()=>{if($('#enEdit').open)renderEnList()});
+$('#enList').addEventListener('input',e=>{const el=e.target.closest('[data-enk]');if(!el)return;const h=enSources(cur)[+el.dataset.enk];if(!h)return;
+  const tr=((cur.en&&cur.en.tr)||[]).filter(x=>x.h!==h);const v=el.value.trim();if(v)tr.push({h,e:v});cur.en={...(cur.en||{}),tr};refresh()});
+// nothing goes out in English while texts are still untranslated
+document.addEventListener('click',e=>{const b=e.target.closest('#btnPdf,#btnWa,#btnWaSys,#btnGmail,#btnOutlook,#btnSignLink,#btnSignHere,#prPdf,#prWa,#prWaSys,#prOl,#prGm,#prCopy,#finPdf,#finWa,#finWaSys,#finOl,#finGm,#finCopy');
+  if(!b||!cur||!qEN(cur))return;if(enBusy||enMissing(cur).length){e.preventDefault();e.stopImmediatePropagation();toast(enBusy?'רגע, התרגום לאנגלית עוד רץ':'יש טקסטים שעוד לא תורגמו לאנגלית. מתרגם עכשיו, נסו שוב בעוד רגע');enRun(false)}},true);
 let draftT;
 // the unsaved quote in this browser is kept per signed-in user (owner, Oct 26: two users on one computer overwrote each other's work)
 const draftKey=()=>myId?'quoteDraft:'+myId:'quoteDraft';
-function refresh(skipItems){renderBizLine();renderClash();renderContractDoc();renderContractPick();renderAuthor();watchHistory();renderTotals();renderPayments();renderPayReq();renderFinal();renderDoc();renderMenuDoc();renderMenuPick();updateLinks();scheduleSignLink();renderSignUI();clearTimeout(draftT);draftT=setTimeout(()=>lsSet(draftKey(),cur),400)}
+function refresh(skipItems){renderEnBox();enSchedule();renderBizLine();renderClash();renderContractDoc();renderContractPick();renderAuthor();watchHistory();renderTotals();renderPayments();renderPayReq();renderFinal();renderDoc();renderMenuDoc();renderMenuPick();updateLinks();scheduleSignLink();renderSignUI();clearTimeout(draftT);draftT=setTimeout(()=>lsSet(draftKey(),cur),400)}
 
 /* ---------- toast ---------- */
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
@@ -1658,7 +1751,7 @@ async function makePdfBlob(onProgress){
   for(const d of docs){
     for(let i=0;i<d.segs.length;i++){
       const [y0,y1]=d.segs[i];n++;onProgress&&onProgress(n,total);
-      const jpg=await renderPage(d.node,y0,y1,i===0,total>1?`עמוד ${n} מתוך ${total}`:'');
+      const jpg=await renderPage(d.node,y0,y1,i===0,total>1?pgL(n,total):'');
       if(n>1)pdf.addPage();pdf.addImage(jpg,'JPEG',0,0,210,297,undefined,'FAST');pngs.push(jpg);
     }
   }
@@ -1799,7 +1892,7 @@ function signPaperHTML(){const d=document.createElement('div');d.innerHTML=$('#d
   document.querySelectorAll('#menuPages .doc, #contractPages .doc').forEach(m=>d.insertAdjacentHTML('beforeend','<div style="margin-top:28px;border-top:1px dashed var(--paper-line)">'+m.innerHTML+'</div>'));return d.innerHTML}
 async function signUpsert(q){const v=venueOf(q.event.venue),b=bizOf(q.event.venue),ref=db.collection('signs').doc(q.signKey);
   const exp=isOrder(q)?'':addDays(typeof q.createdAt==='number'?new Date(q.createdAt).toISOString().slice(0,10):String(q.createdAt||today()).slice(0,10),q.validDays),html=signPaperHTML();if(html.length>900000)throw new Error('paper too large');
-  await ref.set({status:'pending',quoteId:q.id,venue:q.event.venue||'',num:q.num||'',html,vt:v.hex,vts:soft(v.hex),total:Math.round(calc(q).total*100)/100,clientName:q.client.name||'',venueName:v.name||'',bizPhone:b.phone||'',expires:exp,expMs:exp?Date.parse(exp+'T23:59:59+03:00'):0,updatedAt:Date.now(),updatedBy:myId||''})}
+  await ref.set({status:'pending',quoteId:q.id,venue:q.event.venue||'',num:q.num||'',html,lang:qEN(q)?'en':'he',vt:v.hex,vts:soft(v.hex),total:Math.round(calc(q).total*100)/100,clientName:q.client.name||'',venueName:v.name||'',bizPhone:b.phone||'',expires:exp,expMs:exp?Date.parse(exp+'T23:59:59+03:00'):0,updatedAt:Date.now(),updatedBy:myId||''})}
 function buildSignLink(q){return q&&q.signKey&&q.num&&!q.signature&&db?signUrl(q.signKey):''}
 function scheduleSignLink(){
   clearTimeout(signT);const my=++signSeq;
@@ -1863,7 +1956,7 @@ function padSize(){const cv=pad.cv,r=cv.getBoundingClientRect(),dpr=window.devic
 })();
 $('#btnSignHere').addEventListener('click',()=>{
   if(!cur.items.length){toast('הוסף פריטים להצעה לפני החתימה');return}
-  const d=$('#signDoc');d.innerHTML=$('#doc').innerHTML;d.style.setProperty('--vt',venueOf(cur.event.venue).hex);d.style.setProperty('--vtSoft',soft(venueOf(cur.event.venue).hex));
+  const d=$('#signDoc');d.innerHTML=$('#doc').innerHTML;d.classList.toggle('en',qEN(cur));d.style.setProperty('--vt',venueOf(cur.event.venue).hex);d.style.setProperty('--vtSoft',soft(venueOf(cur.event.venue).hex));
   const last=d.querySelector('.sign');if(last)last.remove();
   document.querySelectorAll('#menuPages .doc, #contractPages .doc').forEach(m=>d.insertAdjacentHTML('beforeend','<div style="margin-top:28px;border-top:1px dashed var(--paper-line)">'+m.innerHTML+'</div>'));
   $('#sgName').value=cur.client.name||'';$('#sgAgree').checked=false;$('#sgErr').textContent='';
@@ -1918,8 +2011,8 @@ function parseMenu(text){
 }
 function menuToText(m){return (m.sections||[]).map(x=>[x.title?'# '+x.title:'',x.note?'> '+x.note:'',...x.items.map(i=>i.n?`${i.n}: ${i.d}`:i.d)].filter(Boolean).join('\n')).join('\n\n')}
 function menuHTML(m,logo,lh){
-  return `<div class="mhead">${logo?`<img class="klogo" src="${imgSrc(logo)}" alt="" style="height:${Math.round((lh||40)*0.8)}px">`:''}<div class="mt">${esc(m.title)||'כותרת התפריט'}</div>${m.subtitle?`<div class="ms">${esc(m.subtitle)}</div>`:''}</div><hr class="mrule">`+
-    (m.sections||[]).map(x=>`<div class="msec">${x.title?`<div class="msh">• ${esc(x.title)} •</div>`:''}${x.note?`<div class="mnote">${esc(x.note)}</div>`:''}${x.items.map(i=>`<div class="mi">${i.n?`<b>${esc(i.n)}</b>${i.d?': ':''}`:''}${esc(i.d)}</div>`).join('')}</div>`).join('');
+  return `<div class="mhead">${logo?`<img class="klogo" src="${imgSrc(logo)}" alt="" style="height:${Math.round((lh||40)*0.8)}px">`:''}<div class="mt">${esc(TR(m.title))||W('כותרת התפריט','Menu title')}</div>${m.subtitle?`<div class="ms">${esc(TR(m.subtitle))}</div>`:''}</div><hr class="mrule">`+
+    (m.sections||[]).map(x=>`<div class="msec">${x.title?`<div class="msh">• ${esc(TR(x.title))} •</div>`:''}${x.note?`<div class="mnote">${esc(TR(x.note))}</div>`:''}${x.items.map(i=>`<div class="mi">${i.n?`<b>${esc(TR(i.n))}</b>${i.d?': ':''}`:''}${esc(TR(i.d))}</div>`).join('')}</div>`).join('');
 }
 const QM={food:{key:'foodMenu',sel:'#tplFood',body:'#qmFood',t:'#qmFoodT',s:'#qmFoodS',p:'#qmFoodP',list:'#qmFoodList',cnt:'#qmFoodC',del:'#qmFoodDel',label:'תפריט אוכל'},
   drinks:{key:'drinkMenu',sel:'#tplDrink',body:'#qmDrink',t:'#qmDrinkT',s:'#qmDrinkS',p:'#qmDrinkP',list:'#qmDrinkList',cnt:'#qmDrinkC',del:'#qmDrinkDel',label:'תפריט שתייה'}};
@@ -1948,7 +2041,8 @@ function quoteMenus(q){
 }
 function renderMenuDoc(){
   const v=venueOf(cur.event.venue);
-  $('#menuPages').innerHTML=quoteMenus(cur).map(m=>`<div class="paperwrap menudoc"><div class="doc" style="--vt:${v.hex}">${menuHTML(m,v.logo,v.logoH)}</div></div>`).join('');
+  const en=qEN(cur)?' en':'';
+  $('#menuPages').innerHTML=enWrap(()=>quoteMenus(cur).map(m=>`<div class="paperwrap menudoc"><div class="doc${en}" style="--vt:${v.hex}">${menuHTML(m,v.logo,v.logoH)}</div></div>`).join(''))();
 }
 function fillQuoteMenus(){
   $('#qmDesc').checked=!!cur.menuDesc;
@@ -2298,8 +2392,8 @@ const contractOf=id=>id?contracts.find(k=>k.id===id)||null:null;
 const PH=['שם העסק','ח.פ העסק','לוקיישן','שם הלקוח','חברת הלקוח','סוג האירוע','תאריך האירוע','שעות האירוע','מספר אורחים','סכום כולל','מספר הצעה','תוקף'];
 function phValues(q){
   const b=bizOf(q.event.venue),v=venueOf(q.event.venue),c=calc(q);
-  return {'שם העסק':b.name||v.name,'ח.פ העסק':b.tax||'','לוקיישן':v.name+(q.event.area?' – '+q.event.area:''),'שם הלקוח':q.client.name||'','חברת הלקוח':q.client.company||'',
-    'סוג האירוע':q.event.type||'','תאריך האירוע':q.event.date?evDateTxt(q.event):'________','שעות האירוע':(q.event.start||q.event.end)?`${q.event.start||''}–${q.event.end||''}`:'________',
+  return {'שם העסק':TR(b.name)||TR(v.name),'ח.פ העסק':b.tax||'','לוקיישן':TR(v.name)+(q.event.area?' – '+TR(q.event.area):''),'שם הלקוח':q.client.name||'','חברת הלקוח':q.client.company||'',
+    'סוג האירוע':TR(q.event.type||''),'תאריך האירוע':q.event.date?evDateTxt(q.event):'________','שעות האירוע':(q.event.start||q.event.end)?`${q.event.start||''}–${q.event.end||''}`:'________',
     'מספר אורחים':String(q.event.guests||0),'סכום כולל':money(c.total),'מספר הצעה':String(q.num||'—'),'תוקף':String(q.validDays||'')};
 }
 function fillPh(text,q){const vals=phValues(q);return String(text).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,k)=>k in vals?vals[k]:m)}
@@ -2331,7 +2425,7 @@ function contractHTML(blocks){
 function contractPage(title,text,q){
   const b=bizOf(q.event.venue);
   const lv=venueOf(q.event.venue),lg=lv.logo;
-  return `${lg?`<img class="klogo" src="${imgSrc(lg)}" alt="" style="height:${Math.round(lv.logoH*0.8)}px">`:''}<div class="ktitle">${esc(title||'חוזה')}</div><div class="ksub">${esc(b.name||venueOf(q.event.venue).name)}${q.num?` · נספח ל${docType(q)} מס' ${q.num}`:''}</div><hr class="mrule">`+contractHTML(parseContract(fillPh(text,q)));
+  return `${lg?`<img class="klogo" src="${imgSrc(lg)}" alt="" style="height:${Math.round(lv.logoH*0.8)}px">`:''}<div class="ktitle">${esc(TR(title)||W('חוזה','Contract'))}</div><div class="ksub">${esc(TR(b.name)||TR(venueOf(q.event.venue).name))}${q.num?W(` · נספח ל${docType(q)} מס' ${q.num}`,` · Appendix to ${docType(q)} No. ${q.num}`):''}</div><hr class="mrule">`+contractHTML(DL?parseContract(text).map(x=>({...x,s:fillPh(TR(x.s),q)})):parseContract(fillPh(text,q)));
 }
 function copyContract(k){return {title:k.title||'',text:k.text||'',src:k.id}}
 function autoContract(){
@@ -2350,7 +2444,7 @@ function fillContract(){
 $('#qkEditT').addEventListener('click',()=>{qkOpen=!qkOpen;fillContract();if(qkOpen)$('#qkText').focus()});
 function renderContractDoc(){
   const k=cur.contract,v=venueOf(cur.event.venue);
-  $('#contractPages').innerHTML=k&&k.text?`<div class="paperwrap menudoc"><div class="doc" style="--vt:${v.hex}">${contractPage(k.title,k.text,cur)}</div></div>`:'';
+  $('#contractPages').innerHTML=k&&k.text?`<div class="paperwrap menudoc"><div class="doc${qEN(cur)?' en':''}" style="--vt:${v.hex}">${enWrap(contractPage)(k.title,k.text,cur)}</div></div>`:'';
 }
 function renderContractPick(){
   const list=contracts.filter(k=>!k.venue||k.venue==='all'||k.venue===cur.event.venue);

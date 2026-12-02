@@ -2456,6 +2456,7 @@ exports.agentRecruit = rec.agentRecruit;
 exports.recruitSweep = rec.recruitSweep;
 exports.recruitCatchup = rec.recruitCatchup; // answers candidates' messages that were left without a reply (Nov 22)
 exports.arielChat = require('./agent-ariel.js').arielChat;
+exports.quoteTranslate = require('./qtranslate.js').quoteTranslate; // English event quotes (Dec 2)
 exports.recruitIvMorning = require('./agent-ariel.js').recruitIvMorning; // 07:30 job interviews of the day (Nov 19) // trainer chat with Ariel, the recruiting agent (Nov 19)
 exports.hilaChat = require('./agent-hila.js').hilaChat; // Hila, spa + bride sales agent (training only for now, Nov 17)
 // Meta campaign structure for the ads agent (Nov 7, owner): read-only, once a day → metaStruct/{campaignId}

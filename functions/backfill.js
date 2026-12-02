@@ -243,14 +243,15 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
   // Optima housekeeping sync for the other 3 hotels (Nov 28, owner): sola, boheme, sevenseas switched on ONCE (marker hkSyncAllNov28).
   { const ref = db.doc('optimacfg/main'), d = (await ref.get()).data() || {};
     if (!d.hkSyncAllNov28) { await ref.set({ hkSync: { sola: true, boheme: true, sevenseas: true }, hkSyncAllNov28: Date.now() }, { merge: true }); console.log('::notice title=Optima::hkSync sola/boheme/sevenseas on'); } }
-  // RES left on rooms already checked in at Optima (Dec 2, owner: 429). Runs every deploy, cheap: today's board of each hotel.
+  // RES left on rooms already checked in at Optima, or on a room the booking left (Dec 2, owner: 429). Today's board of each hotel.
   { let n = 0; const occDel = (v, k) => String(v || '').split(',').filter((x) => x && x !== k).join(',');
     for (const hd of (await db.collection('hkday').get()).docs) { const h = hd.id, day = (hd.data() || {}).date; if (!day) continue;
-      const ref = db.doc('hk/' + h + '__' + day), c = (await ref.get()).data() || {}, occ = c.occ || {}, src = c.bkSrc || {}, up = {};
-      for (const r of Object.keys(occ)) { if (!String(occ[r]).split(',').includes('res') || !src[r]) continue;
-        const b = (await db.doc('bookings/' + src[r]).get()).data(); if (!b) continue;
-        const l = (b.rooms || []).find((x) => String(x.room || '') === r) || {}, st = l.stay || b.stay;
-        if (st === 'in' || st === 'out') { const v = occDel(occ[r], 'res'); up['occ.' + r] = v || admin.firestore.FieldValue.delete(); n++; } }
+      const ref = db.doc('hk/' + h + '__' + day), c = (await ref.get()).data() || {}, occ = c.occ || {}, by = c.occBy || {}, up = {};
+      for (const r of Object.keys(occ)) { if (!String(occ[r]).split(',').includes('res')) continue;
+        const m = /^הזמנה (.+)$/.exec(String(by[r] || '')); if (!m) continue;
+        const bd = await db.doc('bookings/' + h + '__' + m[1]).get(), b = bd.exists ? bd.data() : null;
+        const l = b && (b.rooms || []).find((x) => String(x.room || '') === r), st = l ? (l.stay || b.stay) : '';
+        if (!b || b.status === 'cancelled' || !l || st === 'in' || st === 'out') { const v = occDel(occ[r], 'res'); up['occ.' + r] = v || admin.firestore.FieldValue.delete(); n++; } }
       if (Object.keys(up).length) await ref.update({ ...up, updatedAt: Date.now(), lastBy: 'bk' }); }
     console.log('::notice title=RES cleanup::' + n + ' rooms'); }
 })().catch((e) => { console.error(e); console.log('::error title=Backfill failed::' + String(e && e.message || e).slice(0, 300)); process.exit(1); });

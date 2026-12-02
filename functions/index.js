@@ -2191,10 +2191,13 @@ function bkMarks(b, day) {
 }
 const BK_NOTE_BY = 'הזמנה (מערכת ההזמנות)';
 async function bkHkMark(h, day, id, nb, ob) {
-  const nm = bkMarks(nb, day), om = bkMarks(ob, day), rooms = [...new Set([...Object.keys(nm), ...Object.keys(om)])];
-  if (!rooms.length) return 0;
+  const nm = bkMarks(nb, day), om = bkMarks(ob, day);
   const ref = db.doc('hk/' + h + '__' + day), cur = (await ref.get()).data() || {}, src = cur.bkSrc || {}, occ = cur.occ || {};
   const del = admin.firestore.FieldValue.delete(), now = Date.now(), who = 'הזמנה ' + String((nb || ob || {}).conf || '').slice(0, 30);
+  // rooms this booking marked earlier (occBy = its number) but no longer holds — room moved at Optima (owner, Dec 2: 429 kept RES)
+  const stale = Object.keys(cur.occBy || {}).filter((r) => cur.occBy[r] === who && !nm[r]);
+  const rooms = [...new Set([...Object.keys(nm), ...Object.keys(om), ...stale])];
+  if (!rooms.length) return 0;
   const o = { hotel: h, date: day, updatedAt: now, lastBy: 'bk', bkSrc: {}, pax: {}, note: {}, noteBy: {}, noteAt: {}, occ: {}, occBy: {}, occAt: {} };
   BK_FL.forEach((f) => { o[f] = {}; });
   let n = 0;
@@ -2213,6 +2216,7 @@ async function bkHkMark(h, day, id, nb, ob) {
     }
     let v = occ[r] || ''; const was = v;
     ((P && P.occ) || []).forEach((k) => { if (!(N && N.occ.includes(k))) v = occDel(v, k); });
+    if (!N && stale.includes(r)) { v = occDel(occDel(v, 'res'), 'co'); if (src[r] === id) o.bkSrc[r] = del; }
     ((N && N.occ) || []).forEach((k) => { v = occAdd(v, k); });
     if (v !== was) { o.occ[r] = v || del; if (v) { o.occBy[r] = who; o.occAt[r] = now; } }
     n++;

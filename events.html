@@ -2515,9 +2515,9 @@ function fmtStamp(iso){if(!iso)return '';const d=new Date(iso);return `${String(
 let fuInit=false,meOwner=false;
 function renderUserFilter(all){
   const ids=[...new Set(all.map(q=>q.createdBy).filter(Boolean))].filter(id=>id!==myId);const el=$('#fUser');el.hidden=!myId&&!ids.length;
-  const h=(myId?`<option value="__me">📄 ההצעות שלי</option>`:'')+`<option value="">כל ההצעות</option>`+ids.map(id=>`<option value="${esc(id)}">${esc(who(id))}</option>`).join('');
+  const h=`<option value="">כל ההצעות</option>`+(myId?`<option value="__me">📄 ההצעות שלי</option>`:'')+ids.map(id=>`<option value="${esc(id)}">${esc(who(id))}</option>`).join('');
   if(el.dataset.h!==h){const v=el.value;el.innerHTML=h;el.dataset.h=h;el.value=v}
-  if(!fuInit&&myId){fuInit=true;el.value=meOwner?'':'__me'}
+  if(!fuInit&&myId){fuInit=true;el.value=''}
 }
 function renderAuthor(){
   const el=$('#authorLine');

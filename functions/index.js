@@ -2179,7 +2179,8 @@ function bkMarks(b, day) {
   rs.forEach((l) => {
     const r = String(l.room || '').trim(); if (!/^[\w-]{1,10}$/.test(r)) return;
     const m = { occ: [], stay };
-    if (day === b.ci) m.occ.push('res'); if (b.co && day === b.co && b.co !== b.ci) m.occ.push('co');
+    const inH = ['in', 'out'].includes(l.stay) || (!l.stay && ['in', 'out'].includes(b.stay)); // checked in at Optima → no RES (owner, Dec 2)
+    if (day === (l.ci || b.ci) && !inH) m.occ.push('res'); if (b.co && day === b.co && b.co !== b.ci) m.occ.push('co');
     if (stay) {
       if (bkIsCom(b)) m.bk = true; if (grp) m.grp = true; if (BK_TWIN.test(cm)) m.twin = true; if (BK_COT.test(cm)) m.cot = true; if (BK_VIP.test(cm) || l.vip) m.vip = true;
       const p = +l.people || 0; if (p > 0 && p < 30) m.pax = p;
@@ -2227,7 +2228,7 @@ async function bkHkAll(h, day) {
 }
 exports.onBookingHk = trig('bookings/{id}').onWrite(async (ch, ctx) => {
   const a = ch.after.exists ? ch.after.data() : null, b = ch.before.exists ? ch.before.data() : null;
-  const sig = (x) => x ? JSON.stringify([x.status, x.ci, x.co, x.channel, x.comment || '', x.guest || '', x.group || '', (x.rooms || []).map((r) => [r.room || '', +r.people || 0, !!r.vip])]) : '';
+  const sig = (x) => x ? JSON.stringify([x.status, x.ci, x.co, x.channel, x.comment || '', x.guest || '', x.group || '', x.stay || '', (x.rooms || []).map((r) => [r.room || '', +r.people || 0, !!r.vip, r.stay || '', r.ci || ''])]) : '';
   if (sig(a) === sig(b)) return;
   const h = (a && a.hotel) || (b && b.hotel); if (!h) return;
   let day = ilDate(new Date()); try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}

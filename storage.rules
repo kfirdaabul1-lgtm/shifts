@@ -23,6 +23,8 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
       allow delete: if owner() || mkt();
     }
+    // customer files from the system WhatsApp (Dec 2): server only; the app opens them through the waDoc function
+    match /waIn/{all=**} { allow read, write: if false; }
     match /{all=**} { allow read, write: if false; }
   }
 }

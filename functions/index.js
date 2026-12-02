@@ -2568,6 +2568,50 @@ const gads = require('./gads.js');
 exports.gadsPoll = gads.gadsPoll;
 exports.onGadsCfg = gads.onGadsCfg;
 
+// ---------- keep every customer file (owner, Dec 2) ----------
+// Meta deletes incoming media long before its "30 days" (Shany Noy's CV: Graph answered 100/33 "object does not exist" after 9 days),
+// so every image / document / voice / video a customer sends is copied at once to Firebase Storage waIn/{chat}/{msgId} (≤ 15MB).
+// The Storage rules close waIn/** to clients; the files are served only through waDoc (same permission checks as before).
+const WA_KEEP = ['image', 'document', 'audio', 'video'], WA_KEEP_MAX = 15e6;
+function waMetaWhy(e) {
+  const c = e && e.code, sub = e && e.sub;
+  if (c === 100 && sub === 33) return 'וואטסאפ כבר מחקו את הקובץ אצלם';
+  if (c === 190) return 'החיבור לוואטסאפ פג (צריך לחדש את המפתח)';
+  if (c === 10 || c === 200) return 'אין הרשאה לקובץ אצל וואטסאפ';
+  return String((e && e.message) || 'שגיאה לא ידועה').slice(0, 160);
+}
+async function waMediaGet(w, mediaId) { // → {buf, mime} or throws {code, sub, message}
+  if (w.provider === '360dialog') { const x = new Error('360dialog'); x.code = 'p'; throw x; }
+  if (!w.token) { const x = new Error('הוואטסאפ לא מחובר'); x.code = 't'; throw x; }
+  if (!/^\d{5,30}$/.test(String(mediaId))) { const x = new Error('מזהה קובץ לא תקין'); x.code = 'id'; throw x; }
+  const r = await fetch(WA_GRAPH + mediaId, { headers: { Authorization: 'Bearer ' + w.token } }), j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) { const e = j.error || {}, x = new Error(e.message || ('HTTP ' + r.status)); x.code = e.code; x.sub = e.error_subcode; throw x; }
+  if (+j.file_size > WA_KEEP_MAX) { const x = new Error('הקובץ גדול מ-15MB'); x.code = 'big'; throw x; }
+  if (!/^https:\/\/[a-z0-9.-]+\.(fbsbx|facebook|fbcdn|whatsapp)\.(com|net)\//i.test(j.url)) { const x = new Error('כתובת קובץ לא צפויה'); x.code = 'url'; throw x; }
+  const d = await fetch(j.url, { headers: { Authorization: 'Bearer ' + w.token } });
+  if (!d.ok) { const x = new Error('ההורדה נכשלה (HTTP ' + d.status + ')'); x.code = 'dl'; throw x; }
+  const buf = Buffer.from(await d.arrayBuffer());
+  if (!buf.length || buf.length > WA_KEEP_MAX) { const x = new Error('הקובץ ריק או גדול מ-15MB'); x.code = 'big'; throw x; }
+  return { buf, mime: String(j.mime_type || '').slice(0, 100) };
+}
+async function waKeep(chat, msgId, buf, mime, src) { // Storage waIn/{chat}/{msgId} + stored{} on the msg
+  const path = 'waIn/' + chat + '/' + msgId;
+  await admin.storage().bucket().file(path).save(buf, { contentType: mime || 'application/octet-stream', resumable: false });
+  const stored = { path, size: buf.length, mime: mime || '', at: Date.now(), src: src || 'in' };
+  await db.doc('waChats/' + chat + '/msgs/' + msgId).set({ stored, storeErr: admin.firestore.FieldValue.delete() }, { merge: true });
+  return stored;
+}
+async function waKeepMsg(chat, msgId, m, w) {
+  if (!m || m.dir !== 'in' || !m.media || !WA_KEEP.includes(m.type) || m.stored) return 'skip';
+  try { const g = await waMediaGet(w || (await waCfg()), m.media); await waKeep(chat, msgId, g.buf, g.mime || m.mime, 'in'); return 'ok'; }
+  catch (e) { await db.doc('waChats/' + chat + '/msgs/' + msgId).set({ storeErr: { at: Date.now(), code: String(e.code || ''), sub: String(e.sub || ''), why: waMetaWhy(e) } }, { merge: true }).catch(() => { }); return 'err:' + (e.code || '') + '/' + (e.sub || ''); }
+}
+exports.onWaInMedia = functions.region(REGION).runWith({ timeoutSeconds: 120, memory: '512MB' }).firestore.document('waChats/{chat}/msgs/{msg}').onCreate(async (snap, ctx) => {
+  const m = snap.data() || {}; if (m.dir !== 'in' || !m.media || !WA_KEEP.includes(m.type)) return null;
+  const r = await waKeepMsg(ctx.params.chat, ctx.params.msg, m); if (r !== 'ok') console.warn('waKeep', r);
+  return null;
+});
+
 // ---------- open a PDF a customer sent on the system WhatsApp (owner, Nov 18) ----------
 // The client never gets a Meta link or token. It asks with its ID token for {chat, msg}; the server checks the same
 // read permission as firestore.rules for that chat (events app, the chat's venue within the person's hotels, chat agent
@@ -2604,16 +2648,26 @@ exports.waDoc = functions.region(REGION).runWith({ timeoutSeconds: 60, memory: '
     const ref = db.doc('authRate/wadoc_' + tok.uid + '_' + new Date().toISOString().slice(0, 13));
     const n = await db.runTransaction(async (tx) => { const s = await tx.get(ref); const k = ((s.exists && s.data().n) || 0) + 1; tx.set(ref, { n: k, at: Date.now() }); return k; });
     if (n > 60) { res.status(429).json({ error: 'יותר מדי פתיחות בשעה האחרונה. נסו שוב מאוחר יותר.' }); return; }
-    const w = await waCfg(); if (w.provider === '360dialog') { res.status(501).json({ error: 'פתיחת קבצים עובדת רק בחיבור ישיר ל-Meta' }); return; }
-    if (!w.token) { res.status(503).json({ error: 'הוואטסאפ לא מחובר' }); return; }
-    const meta = await waApi(w, 'GET', m.media).catch((e) => ({ err: e.message }));
-    if (!meta || !meta.url) { res.status(410).json({ error: 'הקובץ כבר לא זמין אצל וואטסאפ (נשמר אצלם עד 30 יום). אפשר לבקש מהלקוח לשלוח שוב.' }); return; }
-    if (+meta.file_size > 12e6) { res.status(413).json({ error: 'הקובץ גדול מדי לפתיחה כאן (יותר מ-12MB)' }); return; }
-    if (!/^https:\/\/[a-z0-9.-]+\.(fbsbx|facebook|fbcdn|whatsapp)\.(com|net)\//i.test(meta.url)) { res.status(502).json({ error: 'כתובת קובץ לא צפויה' }); return; }
-    const r = await fetch(meta.url, { headers: { Authorization: 'Bearer ' + w.token } });
-    if (!r.ok) { res.status(502).json({ error: 'ההורדה מוואטסאפ נכשלה' }); return; }
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.length > 12e6) { res.status(413).json({ error: 'הקובץ גדול מדי' }); return; }
+    // 1) the copy kept at arrival (Dec 2) → 2) an Ariel CV copy of this message → 3) Meta (and keep it now)
+    let buf = null;
+    if (m.stored && m.stored.path === 'waIn/' + chat + '/' + msg) { try { buf = (await admin.storage().bucket().file(m.stored.path).download())[0]; } catch (e) { console.warn('waDoc storage', e.message); } }
+    if (!buf && c.leadId) {
+      try { const cd = (await db.doc('candidates/' + c.leadId).get()).data() || {};
+        if (cd.cv && cd.cv.msgId === msg) { const q = await db.collection('candidateCv').where('leadId', '==', c.leadId).get(); const ps = q.docs.map((d) => d.data()).sort((x, y) => x.k - y.k);
+          if (ps.length && ps.length === (+ps[0].n || ps.length)) { buf = Buffer.from(ps.map((p) => p.data).join(''), 'base64'); await waKeep(chat, msg, buf, 'application/pdf', 'cv').catch(() => { }); } } } catch (e) { console.warn('waDoc cv', e.message); }
+    }
+    if (!buf) {
+      const w = await waCfg(); if (w.provider === '360dialog') { res.status(501).json({ error: 'פתיחת קבצים עובדת רק בחיבור ישיר ל-Meta' }); return; }
+      try { const g = await waMediaGet(w, m.media); buf = g.buf; await waKeep(chat, msg, buf, g.mime || m.mime, 'open').catch((e) => console.warn('waDoc keep', e.message)); }
+      catch (e) {
+        console.error('waDoc meta', e.code, e.sub, e.message);
+        const old = Date.now() - (+m.at || 0) > 30 * 864e5;
+        if (e.code === 'big') { res.status(413).json({ error: 'הקובץ גדול מדי לפתיחה כאן (יותר מ-15MB)' }); return; }
+        res.status(old ? 410 : 502).json({ error: old ? 'הקובץ כבר לא זמין אצל וואטסאפ (הוא נשלח לפני יותר מ-30 יום). אפשר לבקש מהלקוח לשלוח שוב.' : 'לא הצלחתי להוריד את הקובץ מוואטסאפ: ' + waMetaWhy(e) + '. אפשר לבקש מהלקוח לשלוח שוב.' });
+        return;
+      }
+    }
+    if (buf.length > WA_KEEP_MAX) { res.status(413).json({ error: 'הקובץ גדול מדי' }); return; }
     if (isImg) {
       const h = buf.slice(0, 12), mt = (h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff) ? 'image/jpeg' : (h.slice(0, 8).toString('hex') === '89504e470d0a1a0a') ? 'image/png' : (h.slice(0, 4).toString('latin1') === 'RIFF' && h.slice(8, 12).toString('latin1') === 'WEBP') ? 'image/webp' : '';
       if (!mt) { res.status(415).json({ error: 'הקובץ לא נראה כמו תמונה רגילה, ולכן לא נפתח' }); return; }

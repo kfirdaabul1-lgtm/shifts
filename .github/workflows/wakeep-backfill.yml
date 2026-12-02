@@ -1,4 +1,4 @@
-name: WA media diag
+name: WA keep backfill
 on: { workflow_dispatch: {} }
 jobs:
   run:
@@ -12,4 +12,4 @@ jobs:
       - env: { KEY: '${{ secrets.FIREBASE_DEPLOY_KEY }}' }
         run: |
           echo "$KEY" > "$RUNNER_TEMP/key.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/key.json"
-          cd functions && node wamedia-diag.js; rm -f "$RUNNER_TEMP/key.json"
+          cd functions && node wakeep-backfill.js; rm -f "$RUNNER_TEMP/key.json"

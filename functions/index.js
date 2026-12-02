@@ -2594,12 +2594,23 @@ async function waMediaGet(w, mediaId) { // → {buf, mime} or throws {code, sub,
   if (!buf.length || buf.length > WA_KEEP_MAX) { const x = new Error('הקובץ ריק או גדול מ-15MB'); x.code = 'big'; throw x; }
   return { buf, mime: String(j.mime_type || '').slice(0, 100) };
 }
-async function waKeep(chat, msgId, buf, mime, src) { // Storage waIn/{chat}/{msgId} + stored{} on the msg
-  const path = 'waIn/' + chat + '/' + msgId;
-  await admin.storage().bucket().file(path).save(buf, { contentType: mime || 'application/octet-stream', resumable: false });
-  const stored = { path, size: buf.length, mime: mime || '', at: Date.now(), src: src || 'in' };
+// Storage when the project has a bucket; until then (Dec 2: no bucket yet) Firestore chunks waInFiles/{chat}__{msgId}__{k} (admin only)
+const WA_CHUNK = 700000;
+async function waKeep(chat, msgId, buf, mime, src) { // → stored{} on the msg
+  const path = 'waIn/' + chat + '/' + msgId; let where = 'storage', parts = 0;
+  try { await admin.storage().bucket().file(path).save(buf, { contentType: mime || 'application/octet-stream', resumable: false }); }
+  catch (e) {
+    where = 'fs'; const b64 = buf.toString('base64'); parts = Math.ceil(b64.length / WA_CHUNK); const base = chat + '__' + msgId;
+    for (let k = 0; k < parts; k++) await db.doc('waInFiles/' + base + '__' + k).set({ chat, msg: msgId, k, n: parts, data: b64.slice(k * WA_CHUNK, (k + 1) * WA_CHUNK), at: Date.now() });
+  }
+  const stored = { path, where, parts, size: buf.length, mime: mime || '', at: Date.now(), src: src || 'in' };
   await db.doc('waChats/' + chat + '/msgs/' + msgId).set({ stored, storeErr: admin.firestore.FieldValue.delete() }, { merge: true });
   return stored;
+}
+async function waKept(chat, msgId, st) {
+  if (!st) return null;
+  if (st.where === 'fs') { const ps = []; for (let k = 0; k < (+st.parts || 0); k++) { const d = await db.doc('waInFiles/' + chat + '__' + msgId + '__' + k).get(); if (!d.exists) return null; ps.push(d.data().data); } return ps.length ? Buffer.from(ps.join(''), 'base64') : null; }
+  return (await admin.storage().bucket().file('waIn/' + chat + '/' + msgId).download())[0];
 }
 async function waKeepMsg(chat, msgId, m, w) {
   if (!m || m.dir !== 'in' || !m.media || !WA_KEEP.includes(m.type) || m.stored) return 'skip';
@@ -2650,7 +2661,7 @@ exports.waDoc = functions.region(REGION).runWith({ timeoutSeconds: 60, memory: '
     if (n > 60) { res.status(429).json({ error: 'יותר מדי פתיחות בשעה האחרונה. נסו שוב מאוחר יותר.' }); return; }
     // 1) the copy kept at arrival (Dec 2) → 2) an Ariel CV copy of this message → 3) Meta (and keep it now)
     let buf = null;
-    if (m.stored && m.stored.path === 'waIn/' + chat + '/' + msg) { try { buf = (await admin.storage().bucket().file(m.stored.path).download())[0]; } catch (e) { console.warn('waDoc storage', e.message); } }
+    if (m.stored) { try { buf = await waKept(chat, msg, m.stored); } catch (e) { console.warn('waDoc stored', e.message); } }
     if (!buf && c.leadId) {
       try { const cd = (await db.doc('candidates/' + c.leadId).get()).data() || {};
         if (cd.cv && cd.cv.msgId === msg) { const q = await db.collection('candidateCv').where('leadId', '==', c.leadId).get(); const ps = q.docs.map((d) => d.data()).sort((x, y) => x.k - y.k);

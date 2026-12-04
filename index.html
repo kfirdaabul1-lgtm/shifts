@@ -543,7 +543,7 @@ function timesFor(dept,kind){const c=cfg(),t=(c.deptTimes||{})[dept]?.[kind];ret
 function kindsFor(dept){const k=(cfg().deptKinds||{})[dept],base=Array.isArray(k)&&k.length?k:['m','e','n'];
   return [...new Set(base.concat(KINDS.filter(x=>x.custom&&(x.depts||[]).includes(dept)).map(x=>x.k)))]}
 const hrsOf=(a,b)=>{a=toMin(a);b=toMin(b);if(b<=a)b+=1440;return (b-a)/60};
-const openWeek=()=>cfg().openWeek||addDays(weekOf(todayISO()),7);
+const openWeek=()=>{const t=weekOf(todayISO()),w=cfg().openWeek;return w&&w>=t?w:addDays(t,7)};
 const APPTABS=['bk','greq','pchains','pperms','pjobs','pbk','org','grp','pub','bar','rates','cfg','vch','cmp','spa','hr','perms','ceo','mkt','exp','gm','stock','brief','front','maint','fin','hk','leads'];
 const deptOk=k=>!S.deptOnly||S.myDepts.includes(k);
 const myDEPTS=()=>DEPTS.filter(d=>deptOk(d.k));

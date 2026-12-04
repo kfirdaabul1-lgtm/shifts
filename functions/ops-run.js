@@ -62,7 +62,7 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     return; }
   if (kind === 'blog') { // Gili's readiness: booleans/counts only
     const a = (await db.doc('agentcfg/blog').get()).data() || {}, b = (await db.doc('blogcfg/main').get()).data() || {}, st = (b.sites || {}).chain || {};
-    const kb = {}; for (const h of Object.keys(a.hotels || {}).concat([''])) { const d = (await db.doc('agentKB/blog' + (h ? '_' + h : '')).get()).data() || {}; kb[h || 'general'] = String(d.text || '').length; }
+    const kb = {}; for (const h of (Array.isArray(a.hotels) ? a.hotels.map((x) => x.id) : Object.keys(a.hotels || {})).concat(['h9xtmhzkm', 'hq4tapo0a', 'hezj3h4cj', 'main']).filter((x, i, A) => A.indexOf(x) === i).concat([''])) { const d = (await db.doc('agentKB/blog' + (h ? '_' + h : '')).get()).data() || {}; kb[h || 'general'] = String(d.text || '').length; }
     const dr = (await db.collection('blogDrafts').get()).docs.map((d) => (d.data() || {}).status || '-'); const by = {}; dr.forEach((x) => { by[x] = (by[x] || 0) + 1; });
     note('Gili', JSON.stringify({ enabled: a.enabled, hotels: Object.keys(a.hotels || {}), kbChars: kb, site: { url: !!st.url, user: !!st.user, pass: !!st.appPass, test: st.test ? { ok: st.test.ok, roles: st.test.roles } : null }, drafts: by, wpAllow: a.wpAllow === true }));
     return; }

@@ -110,7 +110,7 @@ What you do in this chat:
 Rules: never invent hotel facts, prices, hours or awards; never mention booking sites' prices. Memory: about the last 40 messages; nothing is kept unless saved through propose_change + confirmation. New conversation: ↺ in the app or "איפוס" on WhatsApp.
 
 THE CURRENT FACTS:
-${kbTxt}`;
+${kbTxt}` + (require('./agent-blog.js')._t.KNOW || '') + '\nWhen he asks how professional you are or what you know: answer from this know-how. Background facts about the hotels that are not yet in THE CURRENT FACTS: offer them to him one by one with propose_change, saying they come from booking sites and he must confirm they are true.';
   const out = await C.runLoop({ model: cfg.chatModel || SMART, system: [{ type: 'text', text: sys + C.WEB_RULES + (extra ? '\n' + extra : ''), cache_control: { type: 'ephemeral' } }], tools, messages: hist, maxTurns: 12, maxTokens: 8000, mustAnswer: true, server: cfg.web === false ? [] : C.WEB_TOOLS });
   return { text: String(out.text || '').trim(), used: out.used || [], usage: out.U, stop: out.stop };
 }

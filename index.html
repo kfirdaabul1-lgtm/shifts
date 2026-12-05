@@ -947,7 +947,7 @@ function printEmpEl(){const w=S.week,dates=weekDates(w),deps=new Set(myDEPTS().m
   const head=`<tr><th class="pk">עובד</th>${dates.map(d=>`<th>${DAYS[dow(d)]}<br><span>${dm(d)}</span></th>`).join('')}<th class="pc">משמרות</th></tr>`;
   const body=us.map(u=>{const L=M[u];
     return `<tr><th class="pk">${esc(empName(u))}</th>${dates.map(d=>{const xs=L.filter(x=>x.d===d).sort((a,b)=>a.s.localeCompare(b.s));
-      return xs.length?`<td>${xs.map(x=>`<span class="pt" style="${col(x.dept)}"><b>${x.s}–${x.e}</b><i>${esc(DMAP[x.dept]?.n||'')}</i></span>`).join('')}</td>`:'<td class="px">—</td>'}).join('')}<td class="pc">${L.length}</td></tr>`}).join('')
+      return xs.length?`<td>${xs.map(x=>`<span class="pt" style="${col(x.dept)}"><i>${esc(DMAP[x.dept]?.n||x.dept||'')}</i><b>${x.s}–${x.e}</b></span>`).join('')}</td>`:'<td class="px">—</td>'}).join('')}<td class="pc">${L.length}</td></tr>`}).join('')
     ||`<tr><td colspan="9" class="px">אין עובדים משובצים בשבוע הזה</td></tr>`;
   const el=document.createElement('div');el.className='printsheet';el.setAttribute('dir','rtl');
   el.innerHTML=`<style>.printsheet{position:fixed;left:-20000px;top:0;width:1500px;background:#fff;color:#111;font-family:'IBM Plex Sans Hebrew',Arial,sans-serif;padding:24px;direction:rtl}
@@ -958,7 +958,7 @@ function printEmpEl(){const w=S.week,dates=weekDates(w),deps=new Set(myDEPTS().m
     .printsheet th.pk{width:170px;background:#f1f3f6;text-align:right;font-size:15px}.printsheet thead th.pk{background:#132033;color:#fff}
     .printsheet .pc{width:80px;font-weight:700;background:#f7f8fa}.printsheet thead th.pc{background:#132033}
     .printsheet td.px{color:#bbb}.printsheet .pt{display:block;border-radius:5px;padding:5px 2px;margin:2px 0}
-    .printsheet .pt b{display:block;direction:ltr;unicode-bidi:isolate}.printsheet .pt i{display:block;font-style:normal;font-size:12px}
+    .printsheet .pt b{display:block;direction:ltr;unicode-bidi:isolate}.printsheet .pt i{display:block;font-style:normal;font-size:14px;font-weight:700;margin-bottom:2px}
     .printsheet .pg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.printsheet .pl{display:inline-block;padding:4px 12px;font-weight:700;font-size:13px;margin:0}</style>
     <h1>סידור עבודה לפי עובד · ${esc(hotelName(S.hotel))}</h1><div class="ps">שבוע ${weekLabel(w)} · הודפס ${new Date().toLocaleDateString('he-IL')}</div>
     ${legend?`<div class="pg">${legend}</div>`:''}<table><thead>${head}</thead><tbody>${body}</tbody></table>`;

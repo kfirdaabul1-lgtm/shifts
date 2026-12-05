@@ -64,6 +64,10 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     const a = (await db.doc('agentcfg/blog').get()).data() || {}, b = (await db.doc('blogcfg/main').get()).data() || {}, st = (b.sites || {}).chain || {};
     const kb = {}; for (const h of (Array.isArray(a.hotels) ? a.hotels.map((x) => x.id) : Object.keys(a.hotels || {})).concat(['h9xtmhzkm', 'hq4tapo0a', 'hezj3h4cj', 'main']).filter((x, i, A) => A.indexOf(x) === i).concat([''])) { const d = (await db.doc('agentKB/blog' + (h ? '_' + h : '')).get()).data() || {}; kb[h || 'general'] = String(d.text || '').length; }
     const dr = (await db.collection('blogDrafts').get()).docs.map((d) => (d.data() || {}).status || '-'); const by = {}; dr.forEach((x) => { by[x] = (by[x] || 0) + 1; });
+    { const lg = (await db.collection('agentLog').where('agent', '==', 'gili-chat').get()).docs.map((d) => d.data() || {}); const since = Date.now() - 3 * 864e5; const rec = lg.filter((l) => (+l.at || 0) > since);
+      const tools = {}; rec.forEach((l) => (l.used || []).forEach((t) => { tools[t] = (tools[t] || 0) + 1; }));
+      const dq = (await db.collection('agentKbDrafts').get()).docs.filter((d) => d.id.startsWith('gili_')).map((d) => { const x = d.data() || {}; return { at: x.at || 0, applied: !!x.appliedAt || !!x.applied, len: JSON.stringify(x).length }; });
+      note('Gili chat', JSON.stringify({ total: lg.length, last3days: rec.length, lastAt: rec.length ? new Date(Math.max(...rec.map((l) => +l.at || 0))).toISOString() : null, tools, drafts: dq })); }
     note('Gili', JSON.stringify({ enabled: a.enabled, hotels: Object.keys(a.hotels || {}), kbChars: kb, site: { url: !!st.url, user: !!st.user, pass: !!st.appPass, test: st.test ? { ok: st.test.ok, roles: st.test.roles } : null }, drafts: by, wpAllow: a.wpAllow === true }));
     return; }
   if (kind === 'arielunclaim') { // free catch-up claims of recruit chats whose last message is still unanswered (Nov 23)

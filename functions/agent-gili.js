@@ -142,4 +142,37 @@ exports.giliChat = functions.region(REGION).runWith({ timeoutSeconds: 300, memor
   } catch (e) { console.error('giliChat', e); res.status(500).json({ error: 'משהו השתבש. נסו שוב בעוד רגע.' }); }
 });
 
-exports._t = { giliCore, giliRate, giliOk };
+
+// giliSeed (Dec 5, owner: "Aliana should pass everything she knows about the hotels to Gili"): reads the other agents' knowledge
+// (Aliana/ops, Adam/reply, Hila, Ariel/recruit, Adi/ads + kb/ads.md) and the app's hotel names/event spaces, and writes ONLY
+// guest-facing facts per hotel into agentKB/blog_<hotelId> (+ general agentKB/blog). Internal operations, staff, prices, customers are dropped.
+async function giliSeed(opt = {}) {
+  const B = require('./agent-blog.js')._t, cfg = Object.assign({}, B.DEFAULTS, (await db.doc('agentcfg/blog').get()).data() || {});
+  const hotels = (Array.isArray(cfg.hotels) && cfg.hotels.length ? cfg.hotels : B.DEFAULTS.hotels).filter((h) => h && h.id);
+  const all = [{ id: 'main', name: 'Hostel 180' }, ...hotels].filter((h, i, A) => A.findIndex((x) => x.id === h.id) === i);
+  const src = [];
+  for (const [k, who] of [['ops', 'אליאנה (אופרציה)'], ['reply', 'אדם (אירועים)'], ['hila', 'הילה (ספא וכלות)'], ['recruit', 'אריאל (גיוס)'], ['ads', 'עדי (קמפיינים)']]) {
+    const d = (await db.doc('agentKB/' + k).get()).data() || {}; const t = String(d.text || '').trim(); if (t) src.push('### הידע של ' + who + '\n' + t.slice(0, 30000)); }
+  try { const f = require('fs').readFileSync(require('path').join(__dirname, 'kb', 'ads.md'), 'utf8'); if (f.trim()) src.push('### פרופיל המלונות של עדי (קובץ)\n' + f.slice(0, 20000)); } catch (e) { }
+  const hl = []; for (const h of all) { const hd = (await db.doc('hotels/' + h.id).get()).data() || {}, st = (await db.doc('settings/' + h.id).get()).data() || {}; hl.push(h.id + ' = ' + (hd.name || h.name) + (Array.isArray(st.spaces) && st.spaces.length ? ' · חללי אירועים: ' + st.spaces.map((x) => String(x).split('|')[1] || x).join(', ') : '')); }
+  const sys = [{ type: 'text', text: `You prepare the approved fact sheets of Gili, the blog/SEO writer of the Seven Collection hotels in Tel Aviv. The owner asked to pass her everything the other agents know about the hotels.
+Hotels (id = name): ${hl.join(' ; ')}.
+From the knowledge below keep ONLY facts a GUEST or event client may read on the public blog: what each hotel is and who it suits, location/address and what is nearby, rooms and room types, facilities (breakfast, spa, bar, rooftop, event spaces and their names, capacities stated as facts), services, events and packages each hotel offers or does NOT offer (e.g. "no weddings at the Gutman"), style/tone of the chain, the chain name and general description.
+LEAVE OUT: anything internal (staffing, shifts, ratios, salaries, suppliers, cash, procedures, managers, agents, systems, WhatsApp/Meta/agency matters, campaign budgets/CPL/targets), customer or employee names and phone numbers, prices and discounts, guesses, and anything marked as not approved or to check.
+Never invent. Write short clear Hebrew sentences, one fact per line starting with "- ". Return ONLY a JSON object: {"general": "...", "<hotelId>": "...", ...} with a key for each hotel id (empty string when nothing is known).` }];
+  const o = await C.runLoop({ model: SMART, system: sys, tools: [], messages: [{ role: 'user', content: src.join('\n\n') || '(אין ידע)' }], maxTurns: 1, maxTokens: 16000 });
+  let j = null; try { const t = String(o.text || ''); j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) { return { error: 'bad json', stop: o.stop, len: String(o.text || '').length }; }
+  const now = Date.now(), res = {};
+  for (const k of ['general', ...all.map((h) => h.id)]) {
+    const add = String(j[k] || '').trim(); if (!add) { res[k] = 0; continue; }
+    const ref = db.doc('agentKB/' + (k === 'general' ? 'blog' : 'blog_' + k)), cur = await ref.get(), curT = cur.exists ? String((cur.data() || {}).text || '') : '';
+    if (curT.trim() && !opt.force && curT.includes('(מהסוכנים)')) { res[k] = 'skip'; continue; }
+    if (curT) await ref.collection('versions').doc(String(now)).set({ text: curT, at: now, by: 'seed', via: 'gili-seed' });
+    const nt = ((curT ? curT.trim() + '\n\n' : '') + '(' + ddmm() + ') (מהסוכנים) עובדות שאליאנה העבירה מהידע של הסוכנים, באישור הבעלים:\n' + add).slice(0, KB_MAX);
+    await ref.set({ text: nt, updatedAt: now, updatedBy: 'seed', updatedByName: 'אליאנה · העברה מהידע של הסוכנים', via: 'gili-seed' }, { merge: true });
+    res[k] = add.length;
+  }
+  await C.logRun('gili-seed', { srcs: src.length, res, usage: o.U, stop: o.stop || '' });
+  return { ok: true, srcs: src.length, chars: res };
+}
+exports._t = { giliCore, giliRate, giliOk, giliSeed };

@@ -41,6 +41,7 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     console.log('REPLY LOG 24h', lg.length, JSON.stringify(lg.slice(0, 30).map((d) => [new Date(d.at).toISOString().slice(11, 16), d.skipped || d.follow || (d.replied ? 'replied' : '') || (d.error ? 'err' : '') || (d.route ? 'route' : '')])));
     return;
   }
+  if (kind === 'giliseed' || kind === 'giliseed-force') { const ref = await db.collection('opsJobs').add({ kind: 'giliseed', force: kind === 'giliseed-force', at: Date.now(), by: 'workflow' }); for (let i = 0; i < 50; i++) { await new Promise((x) => setTimeout(x, 6000)); const j = (await ref.get()).data() || {}; if (j.status) { note('Gili seed', j.error || JSON.stringify(j.warm || {})); return; } } note('Gili seed', 'still running (job ' + ref.id + ')'); return; }
   if (kind === 'hilaseed' || kind === 'hilaseed-force') { const ref = await db.collection('opsJobs').add({ kind: 'hilaseed', force: kind === 'hilaseed-force', at: Date.now(), by: 'workflow' }); for (let i = 0; i < 40; i++) { await new Promise((x) => setTimeout(x, 6000)); const j = (await ref.get()).data() || {}; if (j.status) { note('Hila seed', j.error || JSON.stringify(j.warm || {})); return; } } note('Hila seed', 'still running (job ' + ref.id + ')'); return; }
   if (kind === 'tplmake-followup') { const c = (await db.doc('wacfg/main').get()).data() || {}; // owner approved the wording, Nov 22
     const body = { name: 'followup_short', language: 'he', category: 'MARKETING', parameter_format: 'NAMED', components: [

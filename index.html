@@ -939,11 +939,14 @@ function printSheetEl(){const w=S.week,dates=weekDates(w),sh=weekShifts();
 function printEmpEl(){const w=S.week,dates=weekDates(w),deps=new Set(myDEPTS().map(d=>d.k)),M={};
   weekShifts().forEach(([id,s])=>{if(!deps.has(s.dept)||!(+s.need))return;asg(id).forEach(u=>{(M[u]=M[u]||[]).push({d:s.date,dept:s.dept,s:s.start,e:endFor(id,u)||s.end})})});
   const us=Object.keys(M).sort((a,b)=>empName(a).localeCompare(empName(b),'he'));
-  const tone=t=>{const h=+String(t).slice(0,2)||0;return h>=5&&h<12?'pm':h>=12&&h<19?'pe':'pn'};
+  const PAL=[['#dbeafd','#0c3d78'],['#fde9c8','#6a3a05'],['#dcf5e3','#14532d'],['#e5e2fb','#33297d'],['#fde2e2','#7f1d1d'],['#d9f3f5','#134e4a'],['#fbe4f3','#701a4f'],['#ece9e2','#3f3a2e'],['#fff3b8','#5c4a00'],['#e2ecd2','#3a4d17']];
+  const dk=[...new Set(us.flatMap(u=>M[u].map(x=>x.dept)))].sort((a,b)=>DEPTS.findIndex(x=>x.k===a)-DEPTS.findIndex(x=>x.k===b));
+  const col=k=>{const c=PAL[Math.max(0,dk.indexOf(k))%PAL.length];return `background:${c[0]};color:${c[1]}`};
+  const legend=dk.map(k=>`<span class="pt pl" style="${col(k)}">${esc(DMAP[k]?.n||k)}</span>`).join('');
   const head=`<tr><th class="pk">עובד</th>${dates.map(d=>`<th>${DAYS[dow(d)]}<br><span>${dm(d)}</span></th>`).join('')}<th class="pc">משמרות</th></tr>`;
-  const body=us.map(u=>{const L=M[u],multi=new Set(L.map(x=>x.dept)).size>1;
+  const body=us.map(u=>{const L=M[u];
     return `<tr><th class="pk">${esc(empName(u))}</th>${dates.map(d=>{const xs=L.filter(x=>x.d===d).sort((a,b)=>a.s.localeCompare(b.s));
-      return xs.length?`<td>${xs.map(x=>`<span class="pt ${tone(x.s)}"><b>${x.s}–${x.e}</b>${multi?`<i>${esc(DMAP[x.dept]?.n||'')}</i>`:''}</span>`).join('')}</td>`:'<td class="px">—</td>'}).join('')}<td class="pc">${L.length}</td></tr>`}).join('')
+      return xs.length?`<td>${xs.map(x=>`<span class="pt" style="${col(x.dept)}"><b>${x.s}–${x.e}</b><i>${esc(DMAP[x.dept]?.n||'')}</i></span>`).join('')}</td>`:'<td class="px">—</td>'}).join('')}<td class="pc">${L.length}</td></tr>`}).join('')
     ||`<tr><td colspan="9" class="px">אין עובדים משובצים בשבוע הזה</td></tr>`;
   const el=document.createElement('div');el.className='printsheet';el.setAttribute('dir','rtl');
   el.innerHTML=`<style>.printsheet{position:fixed;left:-20000px;top:0;width:1500px;background:#fff;color:#111;font-family:'IBM Plex Sans Hebrew',Arial,sans-serif;padding:24px;direction:rtl}
@@ -955,9 +958,9 @@ function printEmpEl(){const w=S.week,dates=weekDates(w),deps=new Set(myDEPTS().m
     .printsheet .pc{width:80px;font-weight:700;background:#f7f8fa}.printsheet thead th.pc{background:#132033}
     .printsheet td.px{color:#bbb}.printsheet .pt{display:block;border-radius:5px;padding:5px 2px;margin:2px 0}
     .printsheet .pt b{display:block;direction:ltr;unicode-bidi:isolate}.printsheet .pt i{display:block;font-style:normal;font-size:12px}
-    .printsheet .pm{background:#dbeafd;color:#0c3d78}.printsheet .pe{background:#fde9c8;color:#6a3a05}.printsheet .pn{background:#e5e2fb;color:#33297d}</style>
+    .printsheet .pg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.printsheet .pl{display:inline-block;padding:4px 12px;font-weight:700;font-size:13px;margin:0}</style>
     <h1>סידור עבודה לפי עובד · ${esc(hotelName(S.hotel))}</h1><div class="ps">שבוע ${weekLabel(w)} · הודפס ${new Date().toLocaleDateString('he-IL')}</div>
-    <table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    ${legend?`<div class="pg">${legend}</div>`:''}<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
   return el}
 async function printSchedule(kind,emp){toast(kind==='pdf'?'מכין PDF…':'מכין תמונה…');
   try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(kind==='pdf')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}

@@ -941,7 +941,8 @@ function printEmpEl(){const w=S.week,dates=weekDates(w),deps=new Set(myDEPTS().m
   const us=Object.keys(M).sort((a,b)=>empName(a).localeCompare(empName(b),'he'));
   const PAL=[['#dbeafd','#0c3d78'],['#fde9c8','#6a3a05'],['#dcf5e3','#14532d'],['#e5e2fb','#33297d'],['#fde2e2','#7f1d1d'],['#d9f3f5','#134e4a'],['#fbe4f3','#701a4f'],['#ece9e2','#3f3a2e'],['#fff3b8','#5c4a00'],['#e2ecd2','#3a4d17']];
   const dk=[...new Set(us.flatMap(u=>M[u].map(x=>x.dept)))].sort((a,b)=>DEPTS.findIndex(x=>x.k===a)-DEPTS.findIndex(x=>x.k===b));
-  const col=k=>{const c=PAL[Math.max(0,dk.indexOf(k))%PAL.length];return `background:${c[0]};color:${c[1]}`};
+  const DC={ops:['#cbd5e1','#1e293b'],reception:['#93c5fd','#0b2e66'],housekeeping:['#fdba74','#5a2a00'],public:['#86efac','#0f4524'],maintenance:['#fca5a5','#6b1010'],kitchen:['#fde047','#4a3c00'],dining:['#c4b5fd','#2e1a78'],bar:['#f9a8d4','#6b0f45'],dishwash:['#67e8f9','#083f4a'],laundry:['#d6c3a3','#3f2f16']};
+  const col=k=>{const c=DC[k]||PAL[Math.max(0,dk.indexOf(k))%PAL.length];return `background:${c[0]};color:${c[1]}`};
   const legend=dk.map(k=>`<span class="pt pl" style="${col(k)}">${esc(DMAP[k]?.n||k)}</span>`).join('');
   const head=`<tr><th class="pk">עובד</th>${dates.map(d=>`<th>${DAYS[dow(d)]}<br><span>${dm(d)}</span></th>`).join('')}<th class="pc">משמרות</th></tr>`;
   const body=us.map(u=>{const L=M[u];

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=3fd134d106"></script>
+<script src="lang.js?v=7880e57837"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1556,6 +1556,20 @@ function agentsHTML(){const q=String(S.agQ||'').trim(),gs=Object.values(S.grps||
 /* ---------- group offer PDF (owner approved the sketch, Nov 29): A4 RTL from the same data as grpOfferText/grpCalc ---------- */
 const HOTEL_ADDR={hezj3h4cj:'אריה שנקר 2, תל אביב',h9xtmhzkm:'שביל האטד 5, נווה צדק, תל אביב',hq4tapo0a:'הרברט סמואל 56, תל אביב',main:'יונה הנביא 2, תל אביב'};
 const grpQNum=id=>'G-'+String(id||'').replace(/[^\w]/g,'').slice(-6).toUpperCase();
+function grpItemsHTML(g){const c=grpCalc(g),cur=g.cur,M=v=>grpMoney(v,cur),uR=grpUnit(g)==='room',n=c.n;
+  const pl0=grpMode(g)==='pl'&&g.plId?plOf(g.plId):null,L=(pl0?grpLines(g).map(l=>{const r=plRate(pl0,l,g.board,g.ci,g.co,g.dayBoards,g.segs);return r==null?l:{...l,price:r}}):grpLines(g)).filter(l=>+l.rooms);
+  const td='border-bottom:1px solid #E4DBC8;padding:9px 8px',tn=td+';text-align:center;white-space:nowrap';
+  const rows=L.map(l=>{const r=+l.rooms||0,pp=+l.ppr||0,cat=(GRP_CAT.find(([k])=>k===(l.cat||'guest'))||GRP_CAT[0])[1],nm=(PL_PPR.find(([k])=>k===pp)||[])[1]||(pp+' בחדר');
+    return `<tr><td style="${td}">${esc(cat)} · ${esc(nm)}</td><td style="${tn}">${r}</td><td style="${tn}">${pp}</td><td style="${tn}">${M(l.price)} ${uR?'לחדר':'לאדם'}</td><td style="${tn};font-weight:700">${M((uR?r:r*pp)*n*(+l.price||0))}</td></tr>`}).join('');
+  const brow=c.board?`<tr><td style="${td}">ארוחות${g.board?' · '+esc(GRP_BN[g.board]||''):''}</td><td style="${tn}">—</td><td style="${tn}">${c.pax} אורחים</td><td style="${tn}">${+g.boardPrice?M(g.boardPrice)+' לאורח':'—'}</td><td style="${tn};font-weight:700">${M(c.board)}</td></tr>`:'';
+  const xrows=grpExt(g).filter(x=>grpExtV(x,n)).map(x=>`<tr><td style="${td}">${esc(x.n||'תוספת')}</td><td style="${tn}">—</td><td style="${tn}">—</td><td style="${tn}">${x.per==='day'?M(x.a)+' ליום × '+grpExtDays(x,n):'—'}</td><td style="${tn};font-weight:700">${M(grpExtV(x,n))}</td></tr>`).join('');
+  const tl=(a,b,bold)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;${bold?'font-weight:700;font-size:19px;border-top:2px solid #14213D;margin-top:6px;padding-top:9px':''}"><span>${a}</span><span dir="ltr">${b}</span></div>`;
+  return `<table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:15px"><thead><tr style="background:#14213D;color:#fff"><th style="padding:9px 8px;text-align:right">סוג חדר</th><th style="padding:9px 8px">חדרים</th><th style="padding:9px 8px">אורחים בחדר</th><th style="padding:9px 8px">מחיר ללילה</th><th style="padding:9px 8px">סה״כ</th></tr></thead>
+  <tbody>${rows}${brow}${xrows}</tbody></table>
+  <div style="width:330px;margin-top:14px;margin-right:auto;font-size:15px">
+    ${tl('סכום ביניים',M(c.sub))}${c.freeDisc?tl(`אורחים חינם: ${c.freeN} (אחד על כל ${c.freeEvery})`,'-'+M(c.freeDisc)):''}${c.ilDiscAmt?tl(`הנחה לצוות ישראלי ${c.ilPct}%`,'-'+M(c.ilDiscAmt)):''}
+    ${c.vat?tl('לפני מע״מ',M(c.exVat))+tl(`מע״מ ${c.vatRate}%`,M(c.vat)):''}${tl('סה״כ לתשלום'+(c.vat?' (כולל מע״מ)':''),M(c.total),1)}</div>
+`}
 function grpPdfHTML(id,g){const c=grpCalc(g),cur=g.cur,M=v=>grpMoney(v,cur),uR=grpUnit(g)==='room',n=c.n,ag=(S.agents||{})[g.agentId]||{};
   const addr=(S.hotels[g.hotel]||{}).address||S.settingsAll[g.hotel]?.address||(LEGACY?HOTEL_ADDR[g.hotel]||'':'');
   const pl0=grpMode(g)==='pl'&&g.plId?plOf(g.plId):null,L=(pl0?grpLines(g).map(l=>{const r=plRate(pl0,l,g.board,g.ci,g.co,g.dayBoards,g.segs);return r==null?l:{...l,price:r}}):grpLines(g)).filter(l=>+l.rooms);
@@ -1575,11 +1589,7 @@ function grpPdfHTML(id,g){const c=grpCalc(g),cur=g.cur,M=v=>grpMoney(v,cur),uR=g
   <div style="display:flex;flex-wrap:wrap;gap:14px;background:#F6F1E7;border:1px solid #E4DBC8;border-radius:6px;padding:12px 14px;margin-top:14px">
     ${box('תאריכים',grpSegs(g).map(x=>fmtDM(x.ci)+' – '+(x.co?fmtDM(x.co):'')).join('<br>')+` · ${n} לילות`)}${box('אורחים וחדרים',`${c.pax} אורחים · ${c.rooms} חדרים`)}
     ${box('ארוחות',(g.board?esc(GRP_BN[g.board]||''):'—')+(days?`<div style="font-size:12px;color:#555">${days}</div>`:''))}${box('מע״מ',c.origin==='abroad'?'תיירים מחו״ל · פטור ממע״מ על האורחים':c.origin==='il'?'ישראלים · כולל מע״מ '+c.vatRate+'%':'—')}</div>
-  <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:15px"><thead><tr style="background:#14213D;color:#fff"><th style="padding:9px 8px;text-align:right">סוג חדר</th><th style="padding:9px 8px">חדרים</th><th style="padding:9px 8px">אורחים בחדר</th><th style="padding:9px 8px">מחיר ללילה</th><th style="padding:9px 8px">סה״כ</th></tr></thead>
-  <tbody>${rows}${brow}${xrows}</tbody></table>
-  <div style="width:330px;margin-top:14px;margin-right:auto;font-size:15px">
-    ${tl('סכום ביניים',M(c.sub))}${c.freeDisc?tl(`אורחים חינם: ${c.freeN} (אחד על כל ${c.freeEvery})`,'-'+M(c.freeDisc)):''}${c.ilDiscAmt?tl(`הנחה לצוות ישראלי ${c.ilPct}%`,'-'+M(c.ilDiscAmt)):''}
-    ${c.vat?tl('לפני מע״מ',M(c.exVat))+tl(`מע״מ ${c.vatRate}%`,M(c.vat)):''}${tl('סה״כ לתשלום'+(c.vat?' (כולל מע״מ)':''),M(c.total),1)}</div>
+  ${grpItemsHTML(g)}
   ${g.notes?`<div style="margin-top:18px;font-size:14px;background:#FFFDF8;border:1px solid #E4DBC8;border-radius:6px;padding:10px 12px;white-space:pre-wrap"><b>הערות</b><br>${esc(g.notes)}</div>`:''}
   <div style="margin-top:26px;font-size:12px;color:#777;border-top:1px solid #E4DBC8;padding-top:8px">ההצעה כפופה לזמינות במועד האישור. ${esc(hotelName(g.hotel))} · ${esc(appName())}</div>`}
 async function grpPdfMake(id,g,opt){opt=opt||{};
@@ -1613,7 +1623,9 @@ function grpPayDocHTML(id,g){const P=gprState(id,g),c=P.c,M=v=>grpMoney(v,g.cur)
   <div style="margin-top:18px;font-family:'Frank Ruhl Libre',serif;font-size:24px;font-weight:700;color:#14213D">דרישת תשלום · קבוצה: ${esc(g.name||'')}</div>
   <div style="font-size:15px;margin-top:4px">לכבוד: <b>${esc(ag.name||g.agentName||'')}</b>${ag.company?' · '+esc(ag.company):''}${g.contact?' · איש קשר: '+esc(g.contact):''}</div>
   <div style="font-size:15px;margin-top:8px">תאריכי השהייה: ${grpSegs(g).map(x=>fmtDM(x.ci)+' – '+(x.co?fmtDM(x.co):'')).join(' · ')} · ${c.n} לילות · ${c.pax} אורחים · ${c.rooms} חדרים</div>
-  <div style="width:420px;margin-top:18px;margin-right:auto;font-size:16px">
+  ${grpItemsHTML(g)}
+  <div style="margin-top:20px;font-family:'Frank Ruhl Libre',serif;font-size:19px;font-weight:700;color:#14213D">סיכום תשלום</div>
+  <div style="width:420px;margin-top:6px;margin-right:auto;font-size:16px">
     ${tl('סה״כ ההזמנה'+(c.vat?' (כולל מע״מ)':''),M(c.total))}${tl('שולם עד היום',M(c.deposit))}${tl('יתרה',M(c.balance))}${tl('לתשלום עכשיו',M(P.amt),1)}</div>
   ${P.due?`<div style="margin-top:14px;font-size:17px;background:#F6F1E7;border:1px solid #E4DBC8;border-radius:6px;padding:12px 14px"><b>יש לשלם עד: ${fmtDM(P.due)}</b></div>`:''}
   ${P.note?`<div style="margin-top:14px;font-size:14px;background:#FFFDF8;border:1px solid #E4DBC8;border-radius:6px;padding:10px 12px;white-space:pre-wrap"><b>הערה</b><br>${esc(P.note)}</div>`:''}

@@ -850,7 +850,8 @@ async function opsRate(uid) {
 const opsOk = (c) => !!(c && !c.denied && !c.helpOnly && (c.owner || (c.ai && c.ai.ops)));
 const opsScoped = (c) => !c.owner;
 const OPS_NO = 'אין לך הרשאה לדבר עם אליאנה, מנהלת האופרציה.';
-const OPS_SCOPED_TOOLS = ['list_hotels', 'hotel_now', 'my_reports', 'staffing_draft', 'booking_comments'];
+const OPS_SCOPED_TOOLS = ['list_hotels', 'hotel_now', 'my_reports', 'staffing_draft', 'booking_comments', 'ask_agent_hotel'];
+const OPS_SCOPED_AGENTS = ['sharon', 'adi', 'guy', 'adam'];
 const AG_MAP = { adam: { cfg: 'reply', kb: 'reply', he: 'אדם' }, ariel: { cfg: 'recruit', kb: 'recruit', he: 'אריאל' }, hila: { cfg: 'hila', kb: 'hila', he: 'הילה' }, adi: { cfg: 'ads', he: 'עדי' }, guy: { cfg: 'yield', he: 'גיא' }, gili: { cfg: 'blog', he: 'גילי' } };
 function chatTools(cfg, c) {
   const t0 = Date.now();
@@ -939,6 +940,16 @@ function chatTools(cfg, c) {
       } },
     { name: 'my_settings', description: 'Your settings (agentcfg/ops) without secrets: enabled, push, hkTarget, ratios, limits.', input_schema: { type: 'object', properties: {} }, run: async () => { const { model, fastModel, smartModel, chatModel, ...x } = cfg; return x; } },
   ];
+  // scoped (Dec 7, owner: "she may pull information from the other agents, only about the current hotel"): the other agent runs with THIS person's
+  // caller (their own apps/hotels checks apply), always on one of the person's hotels, read-only (viaOps: no knowledge changes, Sharon without notifications).
+  T.push({ name: 'ask_agent_hotel', description: 'Ask another agent about THIS person\'s hotel and get its answer: "sharon" (app data: shifts, rooms, faults, stock, spa, tours, reports, complaints), "adi" (campaigns/ads of the hotel), "guy" (prices / price comparison of the hotel), "adam" (events sales knowledge and the hotel\'s events board). One focused question per call, in Hebrew. Only about the hotel(s) this person may see.',
+    input_schema: { type: 'object', properties: { agent: { type: 'string', enum: OPS_SCOPED_AGENTS }, question: { type: 'string' }, hotel: { type: 'string', description: 'hotel id or name (one of the person\'s hotels)' } }, required: ['agent', 'question'] },
+    run: async (a) => {
+      if (!OPS_SCOPED_AGENTS.includes(a.agent)) return { error: 'agent not available' };
+      const hs = await loadHs(); const h = a.hotel ? await pickHotel(a.hotel) : (hs.length === 1 ? hs[0] : null);
+      if (!h) return { error: hs.length ? 'say which hotel: ' + hs.map((x) => x.name).join(', ') : 'no hotel' };
+      return askAgent(c, { agent: a.agent, question: clip(a.question, 1500) + '\n(רק על המלון ' + h.name + ')', hotel: h.id }, pickHotel);
+    } });
   return sc ? T.filter((t) => OPS_SCOPED_TOOLS.includes(t.name)) : T;
 }
 // Aliana asks another agent (owner's wish, Nov 13: "her job is also to talk with the other agents and coordinate them").
@@ -969,7 +980,7 @@ async function opsCore(c, hist, extra) {
     const sys2 = `Your name is Aliana (אליאנה, a woman). You are the operations manager agent of the Seven Collection hotels (Israel). You are chatting with ${c.name || 'a manager'}, a hotel manager (NOT the owner). Today is ${today} (${DOW[dowOf(today)]}), Israel time.
 ${OPS_KNOW}
 THIS PERSON MAY SEE ONLY THESE HOTELS: ${hs || 'none'}. Never talk about other hotels, the chain as a whole, other agents, salaries, revenue of other hotels or the owner's settings — if asked, say it is outside what you can show them.
-You help with the day-to-day operations of their hotel: staffing holes, 10days, housekeeping load / arrivals not ready / open calls, open faults, tours, spa, groups, events, shift reports, complaints, guest comments on bookings, your morning/check-in reports and next week's staffing draft. Use the tools before answering.
+You can also ask Sharon, Adi (campaigns), Guy (prices) and Adam (events) about THIS hotel only (ask_agent_hotel) and combine their answers. You help with the day-to-day operations of their hotel: staffing holes, 10days, housekeeping load / arrivals not ready / open calls, open faults, tours, spa, groups, events, shift reports, complaints, guest comments on bookings, your morning/check-in reports and next week's staffing draft. Use the tools before answering.
 RULES
 - READ ONLY: you never change anything and never send messages. Say what should be done and by whom.
 - Never invent a number, a name, a room or a date. Hebrew, short and concrete.

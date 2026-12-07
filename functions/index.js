@@ -233,11 +233,18 @@ exports.onHkAssign = trig('hk/{id}').onWrite(async (ch) => {
     const hn1 = await hotelName(a.hotel);
     await Promise.all(Object.entries(priNew).map(([u, rooms]) => sendTo([u], { title: '❗ חדר דחוף · לטפל בו קודם', body: `${hn1 ? hn1 + ': ' : ''}` + rooms.map((r) => 'חדר ' + r).join(', ') + ' – חשוב לטפל לפני שאר החדרים', hash: '#hk', tag: 'hkpri-' + u + '-' + rooms.join('-') })));
   }
+  // a room note written/changed on a room already assigned → tell its worker (owner, Dec 7: reception notes didn't reach housekeeping)
+  const bn = (ch.before.exists && ch.before.data().note) || {}, noteNew = {};
+  for (const [room, v] of Object.entries(a.note || {})) if (v && bn[room] !== v && asg[room] && b[room] === asg[room] && asg[room] !== a.lastBy) (noteNew[asg[room]] = noteNew[asg[room]] || []).push(room);
+  if (Object.keys(noteNew).length) {
+    const hn2 = await hotelName(a.hotel);
+    await Promise.all(Object.entries(noteNew).map(([u, rooms]) => sendTo([u], { title: '📝 הערה לחדר', body: `${hn2 ? hn2 + ': ' : ''}` + rooms.map((r) => `חדר ${r}: ${String(a.note[r]).slice(0, 160)}`).join(' · '), hash: '#hk', tag: 'hknote-' + u + '-' + rooms.join('-') })));
+  }
   const uids = Object.keys(per); if (!uids.length) return;
   const hn = await hotelName(a.hotel);
   await Promise.all(uids.map((u) => {
     const rooms = per[u].sort((x, y) => (!!pri[y] - !!pri[x]) || String(x).localeCompare(String(y), 'he', { numeric: true }));
-    const txt = rooms.map((r) => r + (pri[r] ? ' ❗לטפל קודם' : '') + (vip[r] ? ' VIP' : '') + (bk[r] ? ' Booking' : '') + (grp[r] ? ' Group' : '') + (pax[r] ? ' ' + pax[r] + ' אורחים' : '') + (twin[r] ? ' Split bed' : '') + (trt[r] ? (trt[r] === 'full' ? ' Full refresh' : ' Refresh') : '') + (cot[r] ? ' Baby cot' : '') + (wine[r] ? ' יין' : '') + (bal[r] ? ' בלונים' : '') + (clean[r] === 'vd' ? ' (VD)' : '')).join(', ');
+    const txt = rooms.map((r) => r + (pri[r] ? ' ❗לטפל קודם' : '') + (vip[r] ? ' VIP' : '') + (bk[r] ? ' Booking' : '') + (grp[r] ? ' Group' : '') + (pax[r] ? ' ' + pax[r] + ' אורחים' : '') + (twin[r] ? ' Split bed' : '') + (trt[r] ? (trt[r] === 'full' ? ' Full refresh' : ' Refresh') : '') + (cot[r] ? ' Baby cot' : '') + (wine[r] ? ' יין' : '') + (bal[r] ? ' בלונים' : '') + (clean[r] === 'vd' ? ' (VD)' : '') + ((a.note || {})[r] ? ' · 📝 ' + String(a.note[r]).slice(0, 80) : '')).join(', ');
     return sendTo([u], { title: rooms.length > 1 ? `יש לך ${rooms.length} חדרים לסדר` : 'יש לך חדר לסדר', body: `${hn ? hn + ': ' : ''}חדר ${txt}`, hash: '#hk', tag: 'hk-' + u + '-' + a.date });
   }));
 });

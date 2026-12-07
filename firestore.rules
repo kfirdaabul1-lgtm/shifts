@@ -1010,6 +1010,27 @@ service cloud.firestore {
       allow list, write: if isPlatform();
     }
     // shift kinds (names + extra kinds), chain-wide: employees-page (hr) holders and shift managers edit
+    // NFC attendance clock (Dec 7, owner; built OFF). The punch must carry the hotel's secret sticker key, the clock must be on,
+    // and the employee must be registered at that hotel. Server time only.
+    function clockOk(d) {
+      let cf = get(/databases/$(database)/documents/clockcfg/$(d.hotel)).data;
+      return cf.get('on', false) == true && cf.get('key', '') != '' && cf.key == d.k
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.hotel == d.hotel;
+    }
+    match /clockcfg/{h} {
+      allow read, write: if h != 'chain' && hrIn(h);
+    }
+    match /clockPunch/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'hotel', 'kind', 'date', 'at', 'k', 'ua'])
+        && request.resource.data.kind in ['in', 'out'] && request.resource.data.at == request.time
+        && request.resource.data.hotel is string && request.resource.data.k is string
+        && exists(/databases/$(database)/documents/clockcfg/$(request.resource.data.hotel))
+        && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
+        && clockOk(request.resource.data);
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || hrIn(resource.data.hotel) || manages(resource.data.hotel) || gmIn(resource.data.hotel));
+      allow update, delete: if isOwner();
+    }
     match /shiftKinds/{id} {
       allow read: if signedIn();
       allow write: if isOwner() || (hasRole() && (roleApp('hr') || roleApp('shifts')));

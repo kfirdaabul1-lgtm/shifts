@@ -363,9 +363,10 @@
       // help (default on) = Sharon only explains how to use the app; sharon = Sharon with hotel data; reception desks get help only
       let ai = { help: owner, sharon: owner, aliana: owner, adam: owner, guy: owner, hila: owner, ariel: owner, gili: owner, gal: owner }, eh = '';
       if (!owner) {
-        let station = false; try { const r = await db.doc('roles/' + user.uid).get(); station = !!(r.exists && r.data().station); } catch (e) { }
+        let station = false, job = ''; try { const r = await db.doc('roles/' + user.uid).get(); station = !!(r.exists && r.data().station); job = (r.exists && r.data().job) || ''; } catch (e) { }
         if (station) ai = { help: true, sharon: false, aliana: false, adam: false, guy: false, hila: false, ariel: false, gili: false, gal: false };
         else { try { const e = await db.doc('employees/' + user.uid).get(); if (e.exists) { const d = e.data() || {}, a = d.ai || {}; ai = { help: a.help !== false, sharon: a.sharon === true, aliana: a.aliana === true, adam: a.adam === true, guy: a.guy === true, hila: a.hila === true, ariel: a.ariel === true, gili: a.gili === true, gal: a.gal === true }; eh = d.hotel || ''; } } catch (e) { } }
+        if (!station && job) { try { const j = await db.doc('jobRoles/' + job).get(), ja = (j.exists && j.data().ai) || {}; for (const k of Object.keys(ja)) if (ja[k] === true && k !== 'aliana' && k in ai) ai[k] = true; } catch (e) { } } // agents that come with the job role (Dec 7)
       }
       genOk = !!(ai.sharon || ai.help); helpOnly = !owner && !ai.sharon; guyScopes = [];
       if (ai.guy) { // Guy (yield agent, Nov 12): owner, or ai.guy + a role that may read the price page (ceo / gm / rates)

@@ -4623,7 +4623,7 @@ function srListHTML(h,gm,pub){if(pub)return srPubRecentHTML(h);const m=S.srMonth
   if(!d)return `<div class="card"><h3>דוחות סיכום משמרת</h3>${nav}<p class="muted">טוען…</p></div>`;
   if(d.__err)return `<div class="card"><h3>דוחות סיכום משמרת</h3><p class="muted">אין גישה לדוחות.</p></div>`;
   const ord={night:-1,morning:0,noon:1,evening:2},rows=Object.entries(d).sort(([,a],[,b])=>String(b.date).localeCompare(String(a.date))||ord[b.shift]-ord[a.shift]);
-  const sum=k=>rows.reduce((t,[,r])=>t+(+r[k]||0),0),unN=rows.filter(([,r])=>r.unusual).length,boss=!pub&&srBoss(h);
+  const sum=k=>rows.reduce((t,[,r])=>t+(+r[k]||0),0),unN=rows.filter(([,r])=>r.unusual).length,boss=!pub&&srDelOk(h);
   return `<div class="card"><div class="actions" style="justify-content:space-between;align-items:center"><h3 style="margin:0">דוחות סיכום משמרת</h3>${nav}</div>
   ${pub?'<p class="muted" style="font-size:.85rem;margin:0">דוחות המשמרות הקודמות, לחפיפה. בלי סכומי הקופה.</p>':''}<div class="kpis">${kpi('דוחות',String(rows.length))}${pub?'':kpi('מזומן להפקדה',ils(sum('cash')))+kpi('סליקה באשראי',ils(sum('credit')))}${kpi('אירועים חריגים',String(unN),'',unN?'bad':'ok')}</div>
   ${rows.length?`<div class="plist">${rows.map(([id,r])=>`<div class="prow srrow" style="flex-wrap:wrap${r.unusual?';border-color:var(--bad)':''}"><span class="who" data-act="sr-view" data-id="${id}" data-h="${h}" role="button" tabindex="0" title="פתיחת הדוח במסך מלא"><b>יום ${DAYS[dow(r.date)]} ${dm(r.date)} · ${SR_N[r.shift]||''} · ${esc(r.name||'')}</b>
@@ -4635,7 +4635,7 @@ function srListHTML(h,gm,pub){if(pub)return srPubRecentHTML(h);const m=S.srMonth
 const FIN_ST={pending:'ממתין לאישור כספים',ok:'ההפקדה אושרה',issue:'נמצא פער בהפקדה'};
 function srFind(id){for(const k in (S.sreps||{})){const r=S.sreps[k]&&S.sreps[k][id];if(r)return r}for(const k in (S.srepsPub||{})){const r=S.srepsPub[k]&&S.srepsPub[k][id];if(r)return {...r,__pub:true}}for(const k in (S.finReps||{})){const r=S.finReps[k]&&S.finReps[k][id];if(r)return r}return null}
 // earlier shift reports in a "folder" sheet opened from the reception page header (owner, Nov 17)
-function sheetFrReps(){const h=S.sheet.h;return sheetHead('📁 דוחות משמרת · '+esc(hotelName(h)),'')+(srBoss(h)?srListHTML(h,false):srListHTML(h,false,true))}
+function sheetFrReps(){const h=S.sheet.h;return sheetHead('📁 דוחות משמרת · '+esc(hotelName(h)),'')+(srDelOk(h)?srListHTML(h,false):srListHTML(h,false,true))}
 function sheetSrView(){const r=srFind(S.sheet.id);if(!r)return sheetHead('דוח סיכום משמרת','')+'<p class="muted">הדוח לא נמצא.</p>';
   const row=(l,v,cls)=>`<div class="srv-row${cls?' '+cls:''}"><span>${l}</span><b>${v}</b></div>`,n=v=>v==null||v===''?'—':String(+v);
   const list=(t,l)=>`<div class="srv-sec"><h3>${t}</h3>${(l||[]).length?`<ul>${l.map(x=>`<li><b>חדר ${esc(x.room)}</b>${x.note?' · '+esc(x.note):''}</li>`).join('')}</ul>`:'<p class="muted">אין</p>'}</div>`;
@@ -7378,6 +7378,6 @@ async function start(u){
   window.addEventListener('focus',()=>setTimeout(tick,300));
 })();
 </script>
-<script src="assistant-ui.js?v=25" defer></script>
+<script src="assistant-ui.js?v=26" defer></script>
 </body>
 </html>

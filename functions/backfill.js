@@ -237,6 +237,12 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
   { const ref = db.doc('optimacfg/main'), cs = await ref.get(), keys = { ...((cs.exists && cs.data().keys) || {}) }; let n = 0;
     for (const h of ['sola', 'boheme', 'sevenseas', 'hostel']) if (!(String(keys[h] || '').length >= 24)) { keys[h] = require('crypto').randomBytes(24).toString('hex'); n++; }
     if (n || !cs.exists) { await ref.set({ ...(cs.exists ? {} : { on: true, createdAt: Date.now() }), keys }, { merge: true }); console.log('::notice title=Optima::' + n + ' hotel keys created'); } }
+  // Job role "מנהל קבלה" (Dec 7, owner): created ONCE (marker migrations/jobRecMgrDec7); later edits are made in Kfir app → תפקידים.
+  { const mk = db.doc('migrations/jobRecMgrDec7');
+    if (!(await mk.get()).exists) { const ex = (await db.collection('jobRoles').get()).docs.find((d) => String((d.data() || {}).name || '').trim() === 'מנהל קבלה');
+      const apps = {}; for (const k of ['front', 'dept', 'bk', 'greq', 'cmp', 'vch', 'vchr', 'brief', 'maint', 'grp', 'hk', 'stock', 'fin']) apps[k] = true;
+      let id = ex && ex.id; if (id) await ex.ref.set({ ai: { sharon: true } }, { merge: true }); if (!id) { const r = db.collection('jobRoles').doc(); id = r.id; await r.set({ name: 'מנהל קבלה', apps, depts: ['reception'], ai: { sharon: true }, createdAt: Date.now(), by: 'claude' }); }
+      await mk.set({ at: Date.now(), id, existed: !!ex }); console.log('::notice title=Job role::reception manager ' + (ex ? 'already existed' : 'created')); } }
   // Optima housekeeping sync for the hostel (Nov 28, owner): switched on ONCE (marker hkSyncNov28), so a later manual 'off' stays off.
   { const ref = db.doc('optimacfg/main'), d = (await ref.get()).data() || {};
     if (!d.hkSyncNov28) { await ref.set({ hkSync: { hostel: true }, hkSyncNov28: Date.now() }, { merge: true }); console.log('::notice title=Optima::hkSync hostel on (on=' + (d.on === true) + ')'); } }

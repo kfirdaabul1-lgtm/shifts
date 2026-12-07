@@ -245,7 +245,7 @@ service cloud.firestore {
     }
     // תפקידים: תבניות הרשאות (שם + אפליקציות); אצל כל אדם roles/{uid}.job מצביע על התפקיד
     match /jobRoles/{id} {
-      allow read: if canPerms() || isOwner() || (hasRole() && roleApp('hr'));
+      allow read: if canPerms() || isOwner() || (hasRole() && roleApp('hr')) || (hasRole() && roleData().get('job', '') == id);
       allow create, update: if isOwner() || (canPerms() && request.resource.data.apps is map && appsWithin(request.resource.data.apps));
       allow delete: if isOwner() || canPerms();
     }

@@ -243,6 +243,10 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
       const apps = {}; for (const k of ['front', 'dept', 'bk', 'greq', 'cmp', 'vch', 'vchr', 'brief', 'maint', 'grp', 'hk', 'stock', 'fin']) apps[k] = true;
       let id = ex && ex.id; if (id) await ex.ref.set({ ai: { sharon: true } }, { merge: true }); if (!id) { const r = db.collection('jobRoles').doc(); id = r.id; await r.set({ name: 'מנהל קבלה', apps, depts: ['reception'], ai: { sharon: true }, createdAt: Date.now(), by: 'claude' }); }
       await mk.set({ at: Date.now(), id, existed: !!ex }); console.log('::notice title=Job role::reception manager ' + (ex ? 'already existed' : 'created')); } }
+  // "מנהל קבלה" also gets Aliana, scoped to his hotel (Dec 7, owner). Once (marker migrations/jobRecMgrOpsDec7).
+  { const mk = db.doc('migrations/jobRecMgrOpsDec7');
+    if (!(await mk.get()).exists) { let n = 0; for (const d of (await db.collection('jobRoles').get()).docs) if (String((d.data() || {}).name || '').trim() === 'מנהל קבלה') { await d.ref.set({ ai: { sharon: true, ops: true } }, { merge: true }); n++; }
+      await mk.set({ at: Date.now(), n }); console.log('::notice title=Job role::reception manager + Aliana ' + n); } }
   // Optima housekeeping sync for the hostel (Nov 28, owner): switched on ONCE (marker hkSyncNov28), so a later manual 'off' stays off.
   { const ref = db.doc('optimacfg/main'), d = (await ref.get()).data() || {};
     if (!d.hkSyncNov28) { await ref.set({ hkSync: { hostel: true }, hkSyncNov28: Date.now() }, { merge: true }); console.log('::notice title=Optima::hkSync hostel on (on=' + (d.on === true) + ')'); } }

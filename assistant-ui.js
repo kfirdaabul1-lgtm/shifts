@@ -361,11 +361,11 @@
       const owner = ok;
       // agents are given per person on the employee card (employees/{uid}.ai {help, sharon, aliana}, owner Nov 9); the owner has all.
       // help (default on) = Sharon only explains how to use the app; sharon = Sharon with hotel data; reception desks get help only
-      let ai = { help: owner, sharon: owner, aliana: owner, adam: owner, guy: owner, hila: owner, ariel: owner, gili: owner, gal: owner }, eh = '';
+      let ai = { help: owner, sharon: owner, aliana: owner, adam: owner, guy: owner, hila: owner, ariel: owner, gili: owner, gal: owner, ops: owner }, eh = '';
       if (!owner) {
         let station = false, job = ''; try { const r = await db.doc('roles/' + user.uid).get(); station = !!(r.exists && r.data().station); job = (r.exists && r.data().job) || ''; } catch (e) { }
         if (station) ai = { help: true, sharon: false, aliana: false, adam: false, guy: false, hila: false, ariel: false, gili: false, gal: false };
-        else { try { const e = await db.doc('employees/' + user.uid).get(); if (e.exists) { const d = e.data() || {}, a = d.ai || {}; ai = { help: a.help !== false, sharon: a.sharon === true, aliana: a.aliana === true, adam: a.adam === true, guy: a.guy === true, hila: a.hila === true, ariel: a.ariel === true, gili: a.gili === true, gal: a.gal === true }; eh = d.hotel || ''; } } catch (e) { } }
+        else { try { const e = await db.doc('employees/' + user.uid).get(); if (e.exists) { const d = e.data() || {}, a = d.ai || {}; ai = { help: a.help !== false, sharon: a.sharon === true, aliana: a.aliana === true, adam: a.adam === true, guy: a.guy === true, hila: a.hila === true, ariel: a.ariel === true, gili: a.gili === true, gal: a.gal === true, ops: a.ops === true }; eh = d.hotel || ''; } } catch (e) { } }
         if (!station && job) { try { const j = await db.doc('jobRoles/' + job).get(), ja = (j.exists && j.data().ai) || {}; for (const k of Object.keys(ja)) if (ja[k] === true && k !== 'aliana' && k in ai) ai[k] = true; } catch (e) { } } // agents that come with the job role (Dec 7)
       }
       genOk = !!(ai.sharon || ai.help); helpOnly = !owner && !ai.sharon; guyScopes = [];
@@ -387,7 +387,7 @@
         let xh = []; if (!chain) { try { const r = await db.doc('roles/' + user.uid).get(); xh = (r.exists && r.data().extraHotels) || []; } catch (e) { } }
         adsScopes = [...(chain ? [{ id: '', name: 'כל הרשת' }] : []), ...hs.filter((x) => chain || x.id === eh || xh.includes(x.id))];
       }
-      adamOk = !!ai.adam; adamSt = ''; hilaOk = !!ai.hila; hilaSt = ''; arielOk = !!ai.ariel; arielSt = ''; giliOk = !!ai.gili; giliSt = ''; galOk = !!ai.gal; galSt = ''; opsOk = owner; // Aliana, operations manager (Nov 13): owner only for now
+      adamOk = !!ai.adam; adamSt = ''; hilaOk = !!ai.hila; hilaSt = ''; arielOk = !!ai.ariel; arielSt = ''; giliOk = !!ai.gili; giliSt = ''; galOk = !!ai.gal; galSt = ''; opsOk = owner || !!ai.ops; // Aliana, operations manager (Nov 13): owner only for now
       if (owner) { try { const a = await db.doc('agentcfg/reply').get(), d = a.exists ? a.data() || {} : {}; adamSt = 'מצב: ' + (d.enabled === true ? 'פעיל' : 'כבוי, לא עונה ללקוחות') + ' · ' + (d.mode === 'auto' ? 'אוטומטי' : 'טיוטה'); } catch (e) { } }
       if (owner) { try { const a = await db.doc('agentcfg/blog').get(), d = a.exists ? a.data() || {} : {}; giliSt = 'מצב: ' + (d.enabled === true ? 'פעילה, כותבת טיוטות כל יום שני' : 'כבויה, לא כותבת טיוטות'); } catch (e) { } }
       if (owner) { try { const a = await db.doc('agentcfg/recruit').get(), d = a.exists ? a.data() || {} : {}; arielSt = 'מצב: ' + (d.enabled === true ? 'פעילה, עונה למועמדים 8:00–20:00' : 'כבויה, לא עונה למועמדים'); } catch (e) { } }

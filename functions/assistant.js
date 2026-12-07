@@ -75,10 +75,10 @@ async function callerFrom(uid, email, verified, dname, opt) {
   // adam = may train Adam, the events reply agent (adamChat / Adam on the agents' WhatsApp), with data limited to the person's hotels.
   const ea = { ...((emp && emp.ai) || {}) };
   // AI agents can also come with a job role: jobRoles/{role.job}.ai {sharon:true…} (owner, Dec 7: "מנהל קבלה" gets Sharon in full).
-  if (role && role.job && !role.station) { try { const j = await db.doc('jobRoles/' + role.job).get(), ja = (j.exists && j.data().ai) || {}; for (const k of Object.keys(ja)) if (ja[k] === true && k !== 'aliana' && k !== 'ops') ea[k] = true; } catch (e) { } }
-  const ai = owner ? { help: true, sharon: true, aliana: true, adam: true, guy: true, hila: true, ariel: true, gili: true, gal: true } : { help: ea.help !== false, sharon: ea.sharon === true, aliana: ea.aliana === true, adam: ea.adam === true, guy: ea.guy === true, hila: ea.hila === true, ariel: ea.ariel === true, gili: ea.gili === true, gal: ea.gal === true };
+  if (role && role.job && !role.station) { try { const j = await db.doc('jobRoles/' + role.job).get(), ja = (j.exists && j.data().ai) || {}; for (const k of Object.keys(ja)) if (ja[k] === true && k !== 'aliana') ea[k] = true; } catch (e) { } }
+  const ai = owner ? { help: true, sharon: true, aliana: true, adam: true, guy: true, hila: true, ariel: true, gili: true, gal: true, ops: true } : { help: ea.help !== false, sharon: ea.sharon === true, aliana: ea.aliana === true, adam: ea.adam === true, guy: ea.guy === true, hila: ea.hila === true, ariel: ea.ariel === true, gili: ea.gili === true, gal: ea.gal === true, ops: ea.ops === true };
   const station = !!(role && role.station);
-  const full = owner || (!station && !!emp && (opt && opt.help ? ai.sharon : (ai.sharon || ai.aliana || ai.adam || ai.guy || ai.hila || ai.ariel || ai.gili || ai.gal)));
+  const full = owner || (!station && !!emp && (opt && opt.help ? ai.sharon : (ai.sharon || ai.aliana || ai.adam || ai.guy || ai.hila || ai.ariel || ai.gili || ai.gal || ai.ops)));
   if (!full) {
     // help-only (owner, Nov 9): may ask Sharon HOW to use the app — no data tools at all, so nothing about the hotels can leak
     if (!(opt && opt.help)) return { uid: tok.uid, denied: true, ai };

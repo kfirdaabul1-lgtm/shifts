@@ -3824,7 +3824,7 @@ function gmLoad(h){const G=S.gmData||(S.gmData={});if(G[h])return;G[h]={ready:fa
 const monLast=m=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10)};
 const monAdd=(m,n)=>{const [y,mo]=m.split('-').map(Number),d=new Date(Date.UTC(y,mo-1+n,1));return d.toISOString().slice(0,7)};
 const monLabel=m=>HE_MON[+m.slice(5,7)-1]+' '+m.slice(0,4);
-function gmMonth(h,m){const G=S.gmData[h]||(S.gmData[h]={});const MM=G.mon||(G.mon={});if(MM[m])return MM[m];MM[m]={ready:false};
+function gmMonth(h,m){const GD=S.gmData||(S.gmData={}),G=GD[h]||(GD[h]={});const MM=G.mon||(G.mon={});if(MM[m])return MM[m];MM[m]={ready:false};
   const db=S.db,from=weekOf(m+'-01'),to=monLast(m),weeks=[];for(let w=from;w<=to;w=addDays(w,7))weeks.push(w);
   Promise.all([db.collection('shifts').where('date','>=',from).where('date','<=',to).get(),...weeks.map(w=>db.doc(schedPath(w,h)).get().catch(()=>null))])
     .then(([sh,...sc])=>{const scheds={};weeks.forEach((w,i)=>{const d=sc[i];if(d&&d.exists)scheds[w]=d.data()});

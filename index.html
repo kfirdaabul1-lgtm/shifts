@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=53ee3c2c67"></script>
+<script src="lang.js?v=24c8c3a96b"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2620,11 +2620,20 @@ async function clockPunch(kind){const sh=S.sheet;if(!sh||sh.type!=='clock'||S.cl
 function clockCfgSub(h){S.clockCfg=S.clockCfg||{};if(S.clockCfg[h]!==undefined)return;S.clockCfg[h]=null;
   fdb.doc('clockcfg/'+h).onSnapshot(d=>{S.clockCfg[h]=d.exists?d.data():{};render()},()=>{S.clockCfg[h]={err:1};render()});
   S.clockDay=S.clockDay||{};fdb.collection('clockPunch').where('hotel','==',h).where('date','==',todayISO()).onSnapshot(q=>{S.clockDay[h]=q.docs.map(d=>d.data()).map(x=>({...x,ms:x.at&&x.at.toMillis?x.at.toMillis():0})).sort((a,b)=>b.ms-a.ms);render()},()=>{})}
+/* QR for the attendance clock (Dec 8, owner: QR until the NFC stickers arrive) — same link as the sticker; image cached per hotel+key. */
+async function clkQrMake(h,k){S.clkQr=S.clkQr||{};const id=h+'|'+k;if(S.clkQr[id]!==undefined)return S.clkQr[id];S.clkQr[id]=null;
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const el=document.createElement('div');new QRCode(el,{text:clockUrl(h,k),width:512,height:512,correctLevel:QRCode.CorrectLevel.M});
+    const c=el.querySelector('canvas');S.clkQr[id]=c?c.toDataURL('image/png'):((el.querySelector('img')||{}).src||'')}catch(_){S.clkQr[id]=''}render();return S.clkQr[id]}
+async function clkQrPrint(h){const c=(S.clockCfg||{})[h]||{};if(!c.key)return;const w=window.open('','_blank');const src=await clkQrMake(h,c.key);if(!src){if(w)w.close();toast('לא הצלחתי ליצור קוד QR');return}
+  const html=`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>שעון נוכחות · ${esc(hotelName(h))}</title><style>body{font-family:Assistant,Arial,sans-serif;text-align:center;margin:0;padding:30px;color:#14213D}h1{font-size:40px;margin:10px 0}h2{font-size:26px;margin:0 0 20px;font-weight:600}img{width:420px;height:420px;image-rendering:pixelated}p{font-size:22px;margin:14px 0}.s{font-size:16px;color:#555}@media print{button{display:none}}</style></head><body>
+  <h1>⏱ שעון נוכחות</h1><h2>${esc(hotelName(h))}</h2><img src="${src}" alt=""><p><b>סורקים במצלמה של הטלפון</b> בכל כניסה ויציאה מהעבודה,<br>ובוחרים "כניסה לעבודה" או "יציאה מהעבודה".</p><p class="s">צריך להיות מחוברים לאפליקציה של ${esc(appName())} בטלפון.</p><button onclick="print()" style="font-size:20px;padding:10px 24px;margin-top:10px">הדפסה</button></body></html>`;
+  if(w){w.document.open();w.document.write(html);w.document.close()}else{const b=new Blob([html],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qr-clock.html';a.click()}}
 function clockCardHTML(){if(!S.can.hr||!S.hrH||S.hrH===CHAIN)return '';const h=S.hrH;clockCfgSub(h);const c=S.clockCfg[h];if(c==null)return '';if(c.err)return '';
   const on=c.on===true,P=(S.clockDay||{})[h]||[],url=c.key?clockUrl(h,c.key):'';
-  return foldCard(`<div class="card"><h3>⏱ שעון נוכחות NFC · ${esc(hotelName(h))} <span class="pill ${on?'ok':''}">${on?'פעיל':'כבוי'}</span></h3>
+  return foldCard(`<div class="card"><h3>⏱ שעון נוכחות (QR / NFC) · ${esc(hotelName(h))} <span class="pill ${on?'ok':''}">${on?'פעיל':'כבוי'}</span></h3>
   <p class="muted" style="margin:0 0 8px">עובד מקרב את הטלפון למדבקת NFC (או סורק קוד QR) בכניסה למלון, ונרשמת כניסה או יציאה. אין שימוש במיקום. אף עובד לא חייב להחתים כל עוד השעון כבוי.</p>
-  ${c.key?`<label class="muted">הקישור שכותבים על המדבקה</label><div class="actions" style="align-items:center"><code style="direction:ltr;word-break:break-all;font-size:.8rem">${esc(url)}</code><button class="btn sm" data-act="clk-copy" data-h="${h}">העתקה</button></div>
+  ${c.key?`<label class="muted">הקישור שכותבים על מדבקת NFC (כשתגיע)</label><div class="actions" style="align-items:center"><code style="direction:ltr;word-break:break-all;font-size:.8rem">${esc(url)}</code><button class="btn sm" data-act="clk-copy" data-h="${h}">העתקה</button></div>
+  <div style="text-align:center;margin:8px 0">${(()=>{const q=(S.clkQr||{})[h+'|'+c.key];if(q==null){if(q===undefined)clkQrMake(h,c.key);return '<p class="muted">יוצר קוד QR…</p>'}return q?`<img src="${q}" alt="" style="width:180px;height:180px;image-rendering:pixelated;background:#fff;padding:6px;border-radius:6px"><div class="muted" style="font-size:.82rem">קוד QR לשעון · תולים בכניסה, העובדים סורקים במצלמה</div><div class="actions" style="justify-content:center"><button class="btn sm primary" data-act="clk-qrprint" data-h="${h}">🖨 הדפסת שלט QR</button></div>`:'<p class="muted">לא הצלחתי ליצור קוד QR</p>'})()}</div>
   <p class="muted" style="font-size:.82rem">איך כותבים: מורידים את האפליקציה החינמית NFC Tools ← Write ← Add a record ← URL ← מדביקים את הקישור ← Write ← מקרבים את המדבקה לטלפון.</p>`:'<p class="muted">עוד אין קוד למלון הזה.</p>'}
   <div class="actions"><button class="btn sm" data-act="clk-key" data-h="${h}">${c.key?(S.confirm==='clkkey:'+h?'לחיצה נוספת · המדבקות הישנות יפסיקו לעבוד':'החלפת קוד'):'יצירת קוד למדבקה'}</button>
   ${c.key?`<button class="btn sm ${on?'':'primary'}" data-act="clk-on" data-h="${h}">${S.confirm==='clkon:'+h?'לחיצה נוספת לאישור':on?'כיבוי השעון':'הפעלת השעון'}</button>`:''}</div>
@@ -6615,6 +6624,7 @@ const ACT={
   'app-vch':()=>{S.menu=false;setTab('vch')},
   'hr-hotel':D=>{S.hrH=D.h;render()},
   'clock-p':D=>clockPunch(D.k==='out'?'out':'in'),
+  'clk-qrprint':D=>clkQrPrint(D.h),
   'clk-copy':D=>{const c=(S.clockCfg||{})[D.h]||{};if(!c.key)return;const u=clockUrl(D.h,c.key);try{navigator.clipboard.writeText(u);toast('הקישור הועתק')}catch(_){prompt('העתקה',u)}},
   'clk-key':async D=>{const c=(S.clockCfg||{})[D.h]||{};if(c.key&&S.confirm!=='clkkey:'+D.h){S.confirm='clkkey:'+D.h;render();return}S.confirm=null;
     const a=new Uint8Array(16);crypto.getRandomValues(a);const key=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');

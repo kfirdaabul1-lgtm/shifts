@@ -384,7 +384,7 @@ const helpFor = (c, sec) => c.owner || sec.apps.includes('all') || sec.apps.some
 const PAGE_OK = {
   avail: () => true, mine: () => true, profile: () => true,
   sched: (c) => app(c, 'shifts') || app(c, 'dept'), shifts: (c) => app(c, 'shifts') || app(c, 'dept'), costs: (c) => app(c, 'shifts'),
-  hr: (c) => app(c, 'hr'), org: (c) => app(c, 'perms'), cfg: (c) => app(c, 'shifts'),
+  hr: (c) => app(c, 'hr'), hours: (c) => ['hr', 'shifts', 'gm'].some((a) => app(c, a)), org: (c) => app(c, 'perms'), cfg: (c) => app(c, 'shifts'),
   front: (c) => app(c, 'front'), brief: (c) => app(c, 'brief') || app(c, 'gm'), gm: (c) => app(c, 'gm'), ceo: (c) => app(c, 'ceo'),
   fin: (c) => app(c, 'fin'), exp: (c) => app(c, 'exp'), mkt: (c) => app(c, 'mkt'), rates: (c) => ['rates', 'gm', 'ceo'].some((a) => app(c, a)),
   hk: (c) => ['hk', 'hkchk', 'front', 'shifts', 'gm'].some((a) => app(c, a)) || (c.depts || []).includes('housekeeping'),

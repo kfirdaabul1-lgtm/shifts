@@ -1510,6 +1510,58 @@ exports.srRemind = functions.region(REGION).pubsub.schedule('every 5 minutes').t
   return sent;
 });
 
+// ================= NFC clock: missing clock-out alerts (Dec 8, owner) =================
+// every 5 min, only for hotels whose clock is ON (clockcfg/{hotel}.on): a person assigned in the PUBLISHED schedule
+// (incl. approved requests/extensions) who clocked in for the shift and has no clock-out after it:
+// end + 15 min → push to the employee; end + 30 min → push to the hotel's managers (gm/shifts roles of that hotel)
+// and the department managers of that department. Dedupe clockAlert/{shiftId__uid} {s1, s2} (admin-only). Window: up to 8 h after the end.
+exports.clockWatch = functions.region(REGION).pubsub.schedule('every 5 minutes').timeZone('Asia/Jerusalem').onRun(async () => {
+  const on = new Set((await db.collection('clockcfg').where('on', '==', true).get()).docs.map((d) => d.id));
+  if (!on.size) return null;
+  const now = Date.now(), today = ilDate(new Date(now)), yday = ilDate(new Date(now - 864e5));
+  const qs = await db.collection('shifts').where('date', 'in', [yday, today]).get();
+  const list = qs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => on.has(s.hotel || 'main') && +s.need > 0 && s.start && s.end);
+  if (!list.length) return null;
+  const scheds = {}, reqs = {}, punches = {}, roles = {}, names = {};
+  const sched = async (s) => { const h = s.hotel || 'main', w = weekOfIso(s.date), k = h === 'main' ? w : w + '_' + h; if (!(k in scheds)) { const d = await db.doc('schedule/' + k).get(); scheds[k] = d.exists ? d.data() : null; } return scheds[k]; };
+  const hreqs = async (h) => { if (!(h in reqs)) { const q = await db.collection('requests').where('hotel', '==', h).where('status', '==', 'approved').get(); reqs[h] = q.docs.map((d) => d.data()); } return reqs[h]; };
+  const pun = async (u) => { if (!(u in punches)) { const q = await db.collection('clockPunch').where('uid', '==', u).get(); punches[u] = q.docs.map((d) => d.data()).map((p) => ({ kind: p.kind, t: +p.t || (p.at && p.at.toMillis ? p.at.toMillis() : 0) })).filter((p) => p.t > now - 3 * 864e5).sort((a, b) => a.t - b.t); } return punches[u]; };
+  const mgrs = async (h) => { if (!(h in roles)) { const q = await db.collection('roles').where('hotels', 'array-contains', h).get(); roles[h] = q.docs.map((d) => ({ uid: d.id, ...d.data() })).filter((r) => !r.station); } return roles[h]; };
+  const nm = async (u) => { if (!(u in names)) { const d = await db.doc('employees/' + u).get(); names[u] = (d.exists && d.data().name) || ''; } return names[u]; };
+  const DN = { reception: 'קבלה', housekeeping: 'משק', public: 'שטחים ציבוריים', dining: 'חדר אוכל', kitchen: 'מטבח', bar: 'בר', maintenance: 'אחזקה', dishwash: 'שטיפת כלים', laundry: 'מכבסה', ops: 'תפעול' };
+  let sent = 0;
+  for (const s of list) {
+    const h = s.hotel || 'main', sd = await sched(s); if (!sd || !sd.published) continue;
+    const R = await hreqs(h);
+    let a = [...((sd.assign || {})[s.id] || [])];
+    for (const r of R) {
+      if (r.type === 'extend') continue;
+      if (r.from === s.id) a = a.filter((u) => u !== r.uid); if (r.to === s.id && !a.includes(r.uid)) a.push(r.uid);
+      if (r.type === 'swap' && r.peer) { if (r.from === s.id && !a.includes(r.peer)) a.push(r.peer); if (r.to === s.id) a = a.filter((u) => u !== r.peer); }
+    }
+    const startMs = ilEpoch(s.date, s.start);
+    for (const u of a) {
+      const ext = R.find((r) => r.type === 'extend' && r.shift === s.id && r.uid === u);
+      const end = (ext && ext.newEnd) || ((sd.ext || {})[s.id] || {})[u] || s.end;
+      let endMs = ilEpoch(s.date, end); if (endMs <= startMs) endMs += 864e5;
+      if (now < endMs + 15 * 60000 || now > endMs + 8 * 3600e3) continue;
+      const P = await pun(u), ins = P.filter((p) => p.kind === 'in' && p.t >= startMs - 3 * 3600e3 && p.t <= endMs);
+      if (!ins.length) continue; // never clocked in for this shift: not this alert
+      const lastIn = ins[ins.length - 1].t; if (P.some((p) => p.kind === 'out' && p.t > lastIn)) continue;
+      const ref = db.doc('clockAlert/' + s.id + '__' + u), st = (await ref.get()).data() || {};
+      const name = await nm(u), hn = await hotelName(h), mins = Math.round((now - endMs) / 60000), hhmm = String(end).slice(0, 5);
+      if (!st.s1) { await sendTo([u], { title: '⏱ לא לשכוח להחתים יציאה', body: `${hn ? hn + ' · ' : ''}המשמרת שלך הסתיימה ב-${hhmm}. מקרבים את הטלפון למדבקת שעון הנוכחות ומחתימים יציאה.`, hash: '', tag: 'clk1-' + s.id + '-' + u }); st.s1 = now; sent++; }
+      if (!st.s2 && now >= endMs + 30 * 60000) {
+        const M = (await mgrs(h)).filter((r) => { const ap = r.apps || {}; return ap.gm || ap.shifts || (ap.dept && (r.depts || []).includes(s.dept)); }).map((r) => r.uid).filter((x) => x !== u);
+        if (M.length) await sendTo(M, { title: '⏱ לא החתים יציאה · ' + (name || 'עובד'), body: `${DN[s.dept] || s.dept || ''}${hn ? ' · ' + hn : ''} · המשמרת הסתיימה ב-${hhmm} ועברו ${mins} דק׳. אפשר לרשום יציאה ידנית בדוח השעות.`, hash: '#hours?h=' + encodeURIComponent(h) + '&u=' + encodeURIComponent(u), tag: 'clk2-' + s.id + '-' + u });
+        st.s2 = now; sent++;
+      }
+      await ref.set({ uid: u, shift: s.id, hotel: h, ...st, at: now }, { merge: true });
+    }
+  }
+  return sent;
+});
+
 // WhatsApp templates approved in Meta reach the system by themselves: re-read them every 30 minutes (owner, Nov 1:
 // new templates only appeared after a manual "רענון תבניות")
 exports.waTplSync = functions.region(REGION).pubsub.schedule('every 30 minutes').timeZone('Asia/Jerusalem').onRun(async () => {

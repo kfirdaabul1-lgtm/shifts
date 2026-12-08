@@ -1022,12 +1022,19 @@ service cloud.firestore {
     }
     match /clockPunch/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'hotel', 'kind', 'date', 'at', 'k', 'ua'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'hotel', 'kind', 'date', 'month', 'at', 'k', 'ua'])
         && request.resource.data.kind in ['in', 'out'] && request.resource.data.at == request.time
         && request.resource.data.hotel is string && request.resource.data.k is string
         && exists(/databases/$(database)/documents/clockcfg/$(request.resource.data.hotel))
         && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
         && clockOk(request.resource.data);
+      // manual fix by a manager (Dec 8, timesheet): the employee must be of that hotel, time t chosen by the manager
+      allow create: if signedIn() && request.resource.data.get('manual', false) == true && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'hotel', 'kind', 'date', 'month', 't', 'at', 'manual', 'by', 'byName', 'note'])
+        && request.resource.data.kind in ['in', 'out'] && request.resource.data.at == request.time && request.resource.data.t is number
+        && request.resource.data.hotel is string && request.resource.data.uid is string
+        && (hrIn(request.resource.data.hotel) || manages(request.resource.data.hotel) || gmIn(request.resource.data.hotel))
+        && get(/databases/$(database)/documents/employees/$(request.resource.data.uid)).data.hotel == request.resource.data.hotel;
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || hrIn(resource.data.hotel) || manages(resource.data.hotel) || gmIn(resource.data.hotel));
       allow update, delete: if isOwner();
     }

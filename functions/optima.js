@@ -24,7 +24,8 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       rid: s(r.rid, 44).replace(/[^\w#-]/g, ''), room: s(r.room, 10).replace(/[^\w-]/g, ''), beds: (Array.isArray(r.beds) ? r.beds : []).slice(0, 12).map((b) => s(b, 10)),
       type: s(r.type, 60), ci: iso(r.ci), co: iso(r.co), adults: int(r.adults), children: int(r.children), babies: int(r.babies),
       people: int(r.people) || int(r.adults) + int(r.children) + int(r.babies), board: ['RO', 'BB', 'HB', 'FB'].includes(r.board) ? r.board : '',
-      stay: STAYS.includes(r.stay) ? r.stay : '', ...(r.guest ? { guest: s(r.guest, 100) } : {}), ...(r.vip ? { vip: true } : {}) }));
+      stay: STAYS.includes(r.stay) ? r.stay : '', ...(r.guest ? { guest: s(r.guest, 100) } : {}), ...(r.vip ? { vip: true } : {}),
+      ...(['can', 'nosho', 'del'].includes(r.cx) ? { cx: r.cx } : {}) }));
     if (!conf || !rooms.length || rooms.some((r) => !r.rid || !r.ci || !r.co || !r.stay)) return null;
     return { conf, rooms, guest: s(x.guest, 100), comment: s(x.comment, 600).replace(/\s+/g, ' ').trim(), channel: s(x.channel, 60), group: s(x.group, 80) };
   }
@@ -40,6 +41,11 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       const p = byRid[r.rid] || (firstTime && oldAct.length === it.rooms.length ? oldAct[i] : null) || {};
       const o = { ...r, room: r.room || s(p.room, 10), people: r.people || int(p.people), type: r.type || s(p.type, 60), board: r.board || s(p.board, 2) };
       if (!o.beds.length) delete o.beds;
+      if (o.stay === 'cancelled') {
+        o.xAt = p.stay === 'cancelled' && p.xAt ? p.xAt : now;                 // first time this room line was seen cancelled
+        // the app had not heard about this booking for over 2 hours (outage, or the weeks before cancellations were collected): the time is not exact
+        if (!(p.stay === 'cancelled') && now - (+cd.optSnap || 0) > 2 * 36e5) o.xUnsure = true; else if (p.xUnsure) o.xUnsure = true;
+      }
       return o;
     });
     // a room line of this booking that is not in the export: removed only if its dates are inside the scanned window (outside = just not scanned)
@@ -54,6 +60,8 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       people: use.reduce((a, r) => a + (+r.people || 0), 0), board: [...new Set(use.map((r) => r.board).filter(Boolean))].join('/'),
     };
     if (it.guest) up.guest = it.guest; if (it.comment) up.comment = it.comment; if (it.channel) up.channel = it.channel; if (it.group) up.group = it.group;
+    const cx = all.filter((r) => r.stay === 'cancelled');
+    if (!act.length && cx.length) { up.cancelWhy = cx[0].cx || ''; up.cancelSeenAt = Math.min(...cx.map((r) => r.xAt || now)); up.cancelSrc = 'optima'; }
     const keys = Object.keys(up), same = keys.every((k) => JSON.stringify(cd[k] === undefined ? (Array.isArray(up[k]) ? [] : '') : cd[k]) === JSON.stringify(up[k]));
     // rooms that went from in-house to checked out in this export (for the housekeeping day and the push)
     const was = {}; old.forEach((r) => { if (r && r.rid) was[r.rid] = r.stay; });
@@ -164,6 +172,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
         const r = await db.runTransaction(async (tx) => {
           const cur = await tx.get(ref), cd = cur.exists ? cur.data() || {} : {}, m = merge(cd, it, snap, win, now);
           if (m.skip) return m;
+          if (!cur.exists && m.up.status === 'cancelled') return { skip: 'new-cancelled' }; // cancelled before the app ever saw it
           const seenOnly = { optSnap: snap, ...(b.full ? { optSeenAt: now } : {}) };
           if (m.same && !m.firstTime) { tx.set(ref, seenOnly, { merge: true }); return { skip: 'same' }; }
           tx.set(ref, { ...m.up, hotel: hid, conf: it.conf, src: 'optima', by: 'optima', updatedAt: now, ...seenOnly, optSeenAt: now, ...(cur.exists ? {} : { createdAt: now }),

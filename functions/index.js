@@ -2317,8 +2317,15 @@ exports.onHkCoMarks = trig('hk/{id}').onWrite(async (ch) => {
 const TD_DORM = /do+r?m|\bbeds?\b|מיטה|מעורב/i;
 const tdBoard = (v) => { const b = String(v || '').toLowerCase(); return ['ro', 'bb', 'hb', 'fb'].includes(b) ? b : ''; };
 async function tenDaysOne(h, hotelName, today) {
+  const { N, days } = await tenDaysCalc(h, hotelName, today, 14);
+  return tenDaysWrite(h, N, days);
+}
+// the numbers themselves; X = per night rooms occupied (oc) and guests sleeping (gs), for the Optima 220 comparison (Dec 8)
+async function tenDaysCalc(h, hotelName, today, len) {
   const st = (await db.doc('settings/' + h).get()).data() || {}, hostel = typeof st.dorms === 'boolean' ? st.dorms : /הוסטל|hostel/i.test(hotelName || '');
-  const days = Array.from({ length: 14 }, (_, i) => isoAdd(today, i)), from = isoAdd(today, -1), N = {};
+  const days = Array.from({ length: len }, (_, i) => isoAdd(today, i)), from = isoAdd(today, -1), N = {}, X = {};
+  days.forEach((d) => { X[d] = { oc: 0, gs: 0 }; });
+  const addX = (d, k, n) => { if (X[d] && n) X[d][k] += n; };
   days.forEach((d) => { N[d] = hostel ? { cid: 0, ci: 0, co: 0, bf: 0, dn: 0 } : { ci: 0, co: 0, bf: 0, dn: 0 }; });
   const add = (d, k, n) => { if (N[d] && n) N[d][k] += n; };
   const stays = (ci, co, d) => ci && ci <= d && d < (co || isoAdd(ci, 1));
@@ -2336,6 +2343,7 @@ async function tenDaysOne(h, hotelName, today) {
       for (const d of days) {
         if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bd)) add(d, 'bf', ppl);
         if (stays(lci, lco, d) && ['hb', 'fb'].includes(bd)) add(d, 'dn', ppl);
+        if (stays(lci, lco, d)) { addX(d, 'oc', dorm ? (ppl || 1) : 1); addX(d, 'gs', ppl); }
       }
     }
   });
@@ -2352,9 +2360,13 @@ async function tenDaysOne(h, hotelName, today) {
         const y = isoAdd(d, -1);
         if (stays(ci, co, y) && ['bb', 'hb', 'fb'].includes(bOf(y))) add(d, 'bf', pax);
         if (stays(ci, co, d) && ['hb', 'fb'].includes(bOf(d))) add(d, 'dn', pax);
+        if (stays(ci, co, d)) { addX(d, 'oc', rooms); addX(d, 'gs', pax); }
       }
     }
   });
+  return { N, X, days, hostel };
+}
+async function tenDaysWrite(h, N, days) {
   const byWeek = {}; days.forEach((d) => { (byWeek[weekOfISO(d)] = byWeek[weekOfISO(d)] || []).push(d); });
   let n = 0;
   for (const [w, ds] of Object.entries(byWeek)) {
@@ -2378,6 +2390,43 @@ async function tenDaysAll() {
   for (const d of hs.docs) { try { n += await tenDaysOne(d.id, (d.data() || {}).name || '', today); } catch (e) { console.error('tenDays', d.id, e); } }
   return n;
 }
+// ---------- Optima report 220 vs the app (owner, Dec 8) ----------
+// When the agent posts the 220 file (optimaForecast/{hotel}, ~23:45), the app's numbers are computed AT THAT MOMENT from the same
+// bookings + groups as 10days ("the check must be from the same time"), and the comparison is stored in optima220/{hotel}.
+// Any difference counts (owner: "even the smallest"). The morning push (optima220Morning, 07:30) sends the gaps of the next 3 days
+// from the stored comparison to the owner, the hotel's managers (gm) and the hotel's reception managers (job role "מנהל קבלה").
+const O220 = [['arr', 'Arrivals', 'הגעות'], ['dep', 'Departures', 'עזיבות'], ['occ', 'Occupied', 'חדרים תפוסים'], ['gst', 'Total Guests', 'אורחים'], ['bf', 'Breakfast MDR', 'ארוחות בוקר'], ['dn', 'Dinner MDR', 'ארוחות ערב']];
+const o220Num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+async function o220Compare(h, fc) {
+  const hn = await hotelName(h), rowOf = {};
+  Object.entries(fc.rows || {}).forEach(([k, v]) => { rowOf[String(k).trim().toLowerCase()] = v; });
+  const { N, X, days, hostel } = await tenDaysCalc(h, hn, fc.start, 10), out = {}, gaps = {};
+  days.forEach((d, i) => {
+    const a = { arr: (N[d].ci || 0) + (N[d].cid || 0), dep: N[d].co || 0, occ: X[d].oc, gst: X[d].gs, bf: N[d].bf || 0, dn: N[d].dn || 0 }, row = {};
+    for (const [k, nm] of O220) { const v = rowOf[nm.toLowerCase()]; if (!v) continue; const o = o220Num(v[i]); row[k] = { o, a: a[k] }; if (o !== a[k]) (gaps[d] = gaps[d] || []).push(k); }
+    out[d] = row;
+  });
+  await db.doc('optima220/' + h).set({ hotel: h, start: fc.start, fcAt: fc.at || 0, at: Date.now(), hostel: !!hostel, days: out, gaps });
+}
+exports.onOptima220 = trig('optimaForecast/{h}').onWrite(async (ch, ctx) => { if (!ch.after.exists) return; try { await o220Compare(ctx.params.h, ch.after.data() || {}); } catch (e) { console.error('o220', e); } });
+async function o220People(h) {
+  const out = new Set(), jobs = new Set();
+  (await db.collection('jobRoles').get()).forEach((d) => { if (String((d.data() || {}).name || '').trim() === 'מנהל קבלה') jobs.add(d.id); });
+  (await db.collection('roles').get()).forEach((d) => { const r = d.data() || {}; if (r.station || !(r.hotels || []).includes(h)) return; if ((r.apps || {}).gm || jobs.has(r.job)) out.add(d.id); });
+  (await ownTok()).forEach((d) => out.add(d.id));
+  return [...out];
+}
+exports.optima220Morning = functions.region(REGION).pubsub.schedule('30 7 * * *').timeZone('Asia/Jerusalem').onRun(async () => {
+  const today = ilDate(new Date()), q = await db.collection('optima220').get();
+  for (const d of q.docs) {
+    const c = d.data() || {}; if (!c.fcAt || Date.now() - c.fcAt > 36 * 36e5) continue; // no fresh 220 file → nothing to say
+    const ds = [0, 1, 2].map((i) => isoAdd(today, i)).filter((x) => (c.gaps || {})[x]); if (!ds.length) continue;
+    const NM = Object.fromEntries(O220.map(([k, , he]) => [k, he])), lbl = ['היום', 'מחר', 'מחרתיים'];
+    const lines = ds.map((x) => lbl[[0, 1, 2].find((i) => isoAdd(today, i) === x)] + ': ' + c.gaps[x].map((k) => NM[k] + ' ' + c.days[x][k].o + '/' + c.days[x][k].a).join(', '));
+    await sendTo(await o220People(d.id), { title: '📊 פער בין Optima לאפליקציה · ' + ((await hotelName(d.id)) || ''), body: lines.join('\n') + '\n(Optima/אפליקציה)', hash: '#o220?h=' + d.id, tag: 'o220-' + d.id });
+  }
+  return null;
+});
 exports.tenDaysAuto = functions.region(REGION).pubsub.schedule('every 15 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await tenDaysAll(); return null; });
 exports.grpOptSync = functions.region(REGION).pubsub.schedule('every 30 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await require('./grpopt.js')(db, { write: true, today: ilDate(new Date()) }); return null; }); // group rooming lines from Optima group bookings (owner, Nov 28)
 // a person set/changed the group's Optima group code (group sheet or "קישור לקבוצה…") → link that hotel's Optima bookings now

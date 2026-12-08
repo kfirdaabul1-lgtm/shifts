@@ -152,6 +152,12 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       if (b.hotel !== hotel) { res.status(403).json({ error: 'hotel' }); return; } // the key belongs to another hotel
       if (b.op === 'hkqueue' || b.op === 'hkdone') { await hkOps(b, hotel, now, res); return; }
       const hid = String(((cfg.hotelIds || {})[hotel]) || HOTEL_ID[hotel]);
+      if (b.op === 'forecast') { // Optima report 220 "10 Day Forecast" (owner, Dec 8): rows {name: [10 values, day 1 = start]}; compared with the app by onOptima220
+        const st = iso(b.start), rows = {};
+        if (b.rows && typeof b.rows === 'object') for (const [k, v] of Object.entries(b.rows).slice(0, 60)) { const nm = s(k, 50).trim(); if (nm && Array.isArray(v)) rows[nm] = v.slice(0, 10).map((x) => s(x, 20).trim()); }
+        if (!st || !Object.keys(rows).length) { res.status(400).json({ error: 'forecast' }); return; }
+        await db.doc('optimaForecast/' + hid).set({ hotel: hid, short: hotel, start: st, rows, at: now }); res.json({ ok: true, rows: Object.keys(rows).length }); return;
+      }
       const snap = +b.snapshotAt || 0;
       if (!(snap > now - 7 * 864e5 && snap < now + 6e5)) { res.status(400).json({ error: 'snapshotAt' }); return; }
       if (b.op === 'review') { // bookings the agent held back (unknown status / bad dates): only the numbers and the reason, for the owner

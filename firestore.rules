@@ -947,6 +947,10 @@ service cloud.firestore {
     }
     // Optima group bookings that matched no group (written by the server, grpopt.js)
     // Optima agent freshness (last sync per hotel + heartbeat), written by the server only
+    // Optima 220 vs the app (server only; Dec 8)
+    match /optima220/{h} {
+      allow read: if isOwner() || gmIn(h) || manages(h) || frontIn(h);
+    }
     match /optimaLive/{id} {
       allow read: if signedIn();
     }

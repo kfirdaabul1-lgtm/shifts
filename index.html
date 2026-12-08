@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=24c8c3a96b"></script>
+<script src="lang.js?v=5c9d9f09da"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2573,7 +2573,7 @@ function vHours(){const hs=hoursHs();if(!hs.length)return wrap(emptyBox('אין 
   let L=Object.values(C.R).filter(e=>!F.d||(S.emps[e.u]?.depts||[]).includes(F.d)||e.rows.some(r=>r.dept===F.d));L.sort((a,b)=>empName(a.u).localeCompare(empName(b.u),'he'));
   const sum=k=>L.reduce((t,e)=>t+(e[k]||0),0),punched=L.filter(e=>e.rows.some(r=>r.in||r.out)).length,schedN=L.filter(e=>e.shifts).length;
   const alerts=[];for(const e of Object.values(C.R))for(const r of e.rows)if(r.stat==='noout'&&r.in&&C.now-r.in<20*3600e3)alerts.push({u:e.u,r});
-  const off=cfgOn&&cfgOn.on!==true?`<div class="notice">שעון הנוכחות כבוי במלון הזה, ולכן אין החתמות חדשות. מפעילים אותו בעמוד "עובדים", בכרטיס "⏱ שעון נוכחות NFC".</div>`:'';
+  const off=cfgOn&&cfgOn.on!==true?`<div class="notice">שעון הנוכחות כבוי במלון הזה, ולכן אין החתמות חדשות. מפעילים אותו כאן למטה, בכרטיס "⏱ שעון נוכחות (QR / NFC)".</div>`:'';
   const ban=alerts.length?`<div class="card" style="border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--surface))"><b style="color:var(--bad)">${alerts.length===1?'עובד אחד לא החתים':alerts.length+' עובדים לא החתימו'} יציאה · שעת הסיום בסידור כבר עברה</b><div class="chips" style="gap:6px;margin-top:6px">${alerts.map(a=>`<button class="dchip" data-act="hours-u" data-u="${a.u}">${esc(empName(a.u))} · ${esc(DMAP[a.r.dept]?.n||'')} · סיום ${esc(String(a.r.end||'').slice(0,5))} · עברו ${Math.max(0,Math.round((C.now-a.r.en)/60000))} דק׳</button>`).join('')}</div></div>`:'';
   const kp=`<div class="kpis">${kpi('שעות בפועל',fmtH(sum('work')),'בסידור: '+fmtH(sum('sched')))}${kpi('שעות לתשלום',fmtH(sum('paid')),'אחרי הפסקות')}${kpi('עובדים שהחתימו',punched+' / '+schedN)}${kpi('שעות נוספות',fmtH(sum('ot')))}${kpi('איחורים',String(sum('late')),'מעל 10 דק׳',sum('late')?'warn':'ok')}${kpi('חסרות החתמות',String(sum('miss')),'לתקן לפני השכר',sum('miss')?'bad':'ok')}</div>`;
   const brkT=u=>{const b=(S.mgr[u]||{}).brk;return b===undefined||b===null||b===''||b==='auto'?'לפי המחלקה':(+b?b+' דק׳':'בלי הפסקה')};
@@ -2581,7 +2581,7 @@ function vHours(){const hs=hoursHs();if(!hs.length)return wrap(emptyBox('אין 
   const tbl=L.length?`<div class="scroll-x"><table class="plain"><thead><tr><th>עובד</th><th>משמרות</th><th>שעות בסידור</th><th>בפועל</th><th>הפרש</th><th>הפסקה (מהכרטיס)</th><th>לתשלום</th>${pay?'<th>שכר לשעה</th><th>לתשלום ₪</th>':''}<th>נוספות</th><th>איחורים</th><th>חסרות</th></tr></thead><tbody>${L.map(e=>{const df=e.work-e.sched;return `<tr${S.hoursU===e.u?' style="background:color-mix(in srgb,var(--gold) 14%,transparent)"':''}><td><button class="linkbtn" data-act="hours-u" data-u="${e.u}"><b>${esc(empName(e.u))}</b></button></td><td>${e.shifts}</td><td>${fmtH(e.sched)}</td><td>${fmtH(e.work)}</td><td style="color:${df<0?'var(--warn)':'var(--ok)'}">${df>=0?'+':'−'}${fmtH(Math.abs(df))}</td><td>${esc(brkT(e.u))}</td><td><b>${fmtH(e.paid)}</b></td>${pay?`<td>${rateT(e)}</td><td><b>${e.pay?ils(e.pay):'—'}</b></td>`:''}<td>${e.ot?fmtH(e.ot):'0'}</td><td>${e.late}</td><td>${e.miss?`<span class="pill bad">${e.miss}</span>`:'0'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">אין משמרות בסידור המפורסם או החתמות בחודש הזה.</p>';
   const tools=`<div class="actions">${pay?'<button class="btn" data-act="hours-csv">ייצוא לאקסל לשכר</button>':''}</div>`;
   const det=S.hoursU&&C.R[S.hoursU]?hoursDetHTML(h,C.R[S.hoursU],pay):'';
-  return wrap(head+chips+`<div class="actions" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap">${nav}${dsel}${tools}</div>`+off+ban+kp+`<div class="card"><h3>כל העובדים · ${HE_MON[+m.slice(5)-1]}</h3><p class="muted" style="font-size:.85rem;margin:0 0 6px">לחיצה על עובד פותחת את הלוח היומי שלו${pay?'':' · עמודות השכר מוצגות רק למי שיש לו הרשאת עובדים'}</p>${tbl}</div>`+det)}
+  return wrap(head+chips+`<div class="actions" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap">${nav}${dsel}${tools}</div>`+off+ban+clockCardHTML(h)+kp+`<div class="card"><h3>כל העובדים · ${HE_MON[+m.slice(5)-1]}</h3><p class="muted" style="font-size:.85rem;margin:0 0 6px">לחיצה על עובד פותחת את הלוח היומי שלו${pay?'':' · עמודות השכר מוצגות רק למי שיש לו הרשאת עובדים'}</p>${tbl}</div>`+det)}
 function hoursDetHTML(h,e,pay){const rt=e.rate;
   return `<div class="card" id="hoursDet"><div class="actions" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">${esc(empName(e.u))} · לוח שעות</h3><p class="muted" style="font-size:.85rem;margin:0">הפסקה: ${esc((()=>{const b=(S.mgr[e.u]||{}).brk;return b===undefined||b===null||b===''||b==='auto'?'לפי כללי המחלקה':(+b?b+' דק׳ למשמרת':'בלי הפסקה')})())}${pay?' · '+(rt.glob?'שכר גלובלי':rt.rate?ils(rt.rate)+' לשעה':'אין שכר לשעה בכרטיס'):''}</p></div>
   <div class="actions"><button class="btn sm" data-act="clkfix-open" data-u="${e.u}" data-h="${h}">+ תיקון ידני</button><button class="btn sm ghost" data-act="hours-u" data-u="">סגירה</button></div></div>
@@ -2628,7 +2628,7 @@ async function clkQrPrint(h){const c=(S.clockCfg||{})[h]||{};if(!c.key)return;co
   const html=`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>שעון נוכחות · ${esc(hotelName(h))}</title><style>body{font-family:Assistant,Arial,sans-serif;text-align:center;margin:0;padding:30px;color:#14213D}h1{font-size:40px;margin:10px 0}h2{font-size:26px;margin:0 0 20px;font-weight:600}img{width:420px;height:420px;image-rendering:pixelated}p{font-size:22px;margin:14px 0}.s{font-size:16px;color:#555}@media print{button{display:none}}</style></head><body>
   <h1>⏱ שעון נוכחות</h1><h2>${esc(hotelName(h))}</h2><img src="${src}" alt=""><p><b>סורקים במצלמה של הטלפון</b> בכל כניסה ויציאה מהעבודה,<br>ובוחרים "כניסה לעבודה" או "יציאה מהעבודה".</p><p class="s">צריך להיות מחוברים לאפליקציה של ${esc(appName())} בטלפון.</p><button onclick="print()" style="font-size:20px;padding:10px 24px;margin-top:10px">הדפסה</button></body></html>`;
   if(w){w.document.open();w.document.write(html);w.document.close()}else{const b=new Blob([html],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qr-clock.html';a.click()}}
-function clockCardHTML(){if(!S.can.hr||!S.hrH||S.hrH===CHAIN)return '';const h=S.hrH;clockCfgSub(h);const c=S.clockCfg[h];if(c==null)return '';if(c.err)return '';
+function clockCardHTML(h){if(!h||h===CHAIN||!(S.isOwner||S.can.hr||S.can.shifts||S.can.gm))return '';clockCfgSub(h);const c=S.clockCfg[h];if(c==null)return '';if(c.err)return '';
   const on=c.on===true,P=(S.clockDay||{})[h]||[],url=c.key?clockUrl(h,c.key):'';
   return foldCard(`<div class="card"><h3>⏱ שעון נוכחות (QR / NFC) · ${esc(hotelName(h))} <span class="pill ${on?'ok':''}">${on?'פעיל':'כבוי'}</span></h3>
   <p class="muted" style="margin:0 0 8px">עובד מקרב את הטלפון למדבקת NFC (או סורק קוד QR) בכניסה למלון, ונרשמת כניסה או יציאה. אין שימוש במיקום. אף עובד לא חייב להחתים כל עוד השעון כבוי.</p>
@@ -2642,7 +2642,7 @@ function vHr(){const hs=hrHotels().concat(S.can.hr?[CHAIN]:[]);if(!hs.length)ret
   const chips=hs.length>1?`<div class="chips" style="gap:6px;margin-bottom:6px">${hs.map(x=>`<button class="dchip ${x===S.hrH?'':'off'}" style="--h:var(--brass)" data-act="hr-hotel" data-h="${x}">${esc(hotelName(x))}</button>`).join('')}</div>`:'';
   const prev=S.hotel;S.hotel=S.hrH;let h;try{h=vStaff()}finally{S.hotel=prev}
   if(chips)h=h.replace('<div class="wrap stack">','<div class="wrap stack">'+chips);
-  const bottom=joinCodesCardHTML()+kindsCardHTML()+clockCardHTML();if(bottom&&h.endsWith('</div>'))h=h.slice(0,-6)+bottom+'</div>';return h}
+  const bottom=joinCodesCardHTML()+kindsCardHTML();if(bottom&&h.endsWith('</div>'))h=h.slice(0,-6)+bottom+'</div>';return h}
 function vStaff(){
   const ow=openWeek(),cost=computeCost(S.week);
   const home=Object.keys(S.emps).filter(isHome);

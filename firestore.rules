@@ -1033,7 +1033,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.hotel == d.hotel;
     }
     match /clockcfg/{h} {
-      allow read, write: if h != 'chain' && hrIn(h);
+      allow read, write: if h != 'chain' && (hrIn(h) || manages(h) || gmIn(h));
     }
     match /clockPunch/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid

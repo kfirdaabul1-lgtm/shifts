@@ -808,7 +808,7 @@ exports.opsGreqTriage = functions.region(REGION).runWith({ timeoutSeconds: 120, 
   let t; try { t = await greqTriage(r, cfg); } catch (e) { await log({ kind: 'greq', id, error: clip(e.message, 200) }); return null; }
   if (!t.ai) { await log({ kind: 'greq', id, error: t.err, stop: t.stop || '' }); return null; }
   const now = Date.now(), ai = { ...t.ai, at: now, mode };
-  const auto = mode === 'auto' && r.hotel && t.ai.kind !== 'general' && t.ai.conf >= (+cfg.greqMinConf || 0.85);
+  const auto = mode === 'auto' && r.hotel && (Array.isArray(cfg.greqAutoKinds) ? cfg.greqAutoKinds : ['fault', 'hk', 'pub']).includes(t.ai.kind) && t.ai.conf >= (+cfg.greqMinConf || 0.85);
   const up = { ai };
   if (auto) {
     up.req = { kind: t.ai.kind, room: t.ai.room, area: t.ai.area, tasks: t.ai.tasks, note: t.ai.note, to: '', toName: '', cat: 'rooms', at: now, by: 'aliana', byName: 'אליאנה (אוטומטי)', src: 'ai' };

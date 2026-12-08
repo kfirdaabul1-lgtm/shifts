@@ -102,6 +102,7 @@ service cloud.firestore {
     // פניות אורחים מארסונה (owner, Nov 15): רק מי שיש לו greq (ובעל המערכת)
     // הזמנות מה-PMS (owner, Nov 16): רק מי שיש לו bk (ובעל המערכת)
     function bkIn(h) { return isOwner() || (hasRole() && roleApp('bk') && (roleHotels().size() == 0 || h in roleHotels())); }
+    function cxlIn(h) { return isOwner() || (hasRole() && (roleApp('cxl') || roleApp('gm')) && (roleHotels().size() == 0 || h in roleHotels())); }
     function greqIn(h) { return isOwner() || (hasRole() && roleApp('greq') && (roleHotels().size() == 0 || h in roleHotels())); }
     function cmpIn(h) { return isOwner() || (hasRole() && roleApp('cmp') && (roleHotels().size() == 0 || h in roleHotels())); }
     // שוברים: מנפיקים, רואים ומממשים. עמוד השובר לאורח קורא שובר אחד לפי המזהה הסודי שלו (get בלבד, בלי רשימה)
@@ -184,12 +185,13 @@ service cloud.firestore {
         && (!a.get('hkchk', false) || roleApp('hkchk') || roleApp('gm') || roleApp('shifts'))
         && (!a.get('rates', false) || roleApp('rates') || roleApp('gm') || roleApp('ceo'))
         && (!a.get('greq', false) || roleApp('greq'))
+        && (!a.get('cxl', false) || roleApp('cxl') || roleApp('gm'))
         && (!a.get('bk', false) || roleApp('bk'))
         && (!a.get('stock', false) || roleApp('stock') || roleApp('gm') || roleApp('shifts'));
     }
     function grantOk(n) {
       return n.apps is map
-        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'bk', 'stock'])
+        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'cxl', 'bk', 'stock'])
         && n.get('hotels', []) is list
         && n.get('depts', []) is list
         && (isOwner() || roleApp('shifts') || n.get('depts', []).hasOnly(roleDepts()))
@@ -206,7 +208,7 @@ service cloud.firestore {
     function chainTarget(uid) { return exists(/databases/$(database)/documents/employees/$(uid)) && get(/databases/$(database)/documents/employees/$(uid)).data.get('hotel', 'main') == 'chain'; }
     function chainGrantOk(n) {
       return n.apps is map
-        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'bk', 'stock'])
+        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'cxl', 'bk', 'stock'])
         && n.get('hotels', []) is list && n.get('hotels', []).size() == 0
         && n.get('depts', []) is list
         && (isOwner() || roleApp('shifts') || n.get('depts', []).hasOnly(roleDepts()))
@@ -832,12 +834,25 @@ service cloud.firestore {
     // Optima housekeeping queue (app VC → Optima Room Status; written only by the server, Nov 28)
     match /optimaHkQueue/{id} { allow read: if isOwner(); allow write: if false; }
     match /bookings/{id} {
-      allow read: if bkIn(resource.data.hotel) || frontIn(resource.data.hotel) || manages(resource.data.hotel);
+      allow read: if bkIn(resource.data.hotel) || frontIn(resource.data.hotel) || manages(resource.data.hotel) || cxlIn(resource.data.hotel);
       // reception assigns room numbers (Nov 17): only rooms + who/when, same number of room lines
       allow update: if (frontIn(resource.data.hotel) || bkIn(resource.data.hotel) || manages(resource.data.hotel))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rooms', 'asgAt', 'asgBy', 'asgByName'])
         && request.resource.data.rooms is list && request.resource.data.rooms.size() == resource.data.rooms.size()
         && request.resource.data.asgBy == request.auth.uid;
+    }
+    // cancellations / no-show report marks (Dec 8): id = bookingId__rid
+    match /cxlChecks/{id} {
+      allow read: if cxlIn(resource.data.hotel);
+      allow create, update: if cxlIn(request.resource.data.hotel)
+        && request.resource.data.keys().hasOnly(['hotel', 'bid', 'rid', 'state', 'note', 'by', 'byName', 'at'])
+        && id == request.resource.data.bid + '__' + request.resource.data.rid
+        && request.resource.data.bid.matches(request.resource.data.hotel + '__.*')
+        && request.resource.data.state in ['', 'checked', 'charged', 'nocharge']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.by == request.auth.uid
+        && (resource == null || resource.data.hotel == request.resource.data.hotel);
+      allow delete: if isOwner();
     }
     match /roomcfg/{h} { allow read: if signedIn() && (manages(h) || bkIn(h) || frontIn(h)); allow write: if manages(h); }
     match /guestReqs/{id} {

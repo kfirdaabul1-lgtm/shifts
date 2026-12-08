@@ -7,7 +7,7 @@
 .pfold>summary::after{content:' ▾';color:var(--muted)}
 .pfold[open]>summary::after{content:' ▴'}
 .pfold[open]{padding-bottom:12px}
-</style><script src="lang.js?v=1bd3acb6fb"></script></head><body>
+</style><script src="lang.js?v=cf5c7c3e3d"></script></head><body>
 <style>
 .evtop{background:var(--surface);border-bottom:1px solid var(--line)}
 .evtop-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -1086,7 +1086,7 @@ function abMenuItems(o,a,depts,ceoMode,mods){const d=depts||[],dept=!o&&!a.shift
   return [['shifts','סידור עבודה','./',true],['hr','עובדים','./#hr',A('hr')],['hr','דוח שעות','./#hours',A('hr')||A('shifts')||A('gm')],['events','אירועים','events.html',A('events')],['spa','ספא','./#spa',A('spa')],['grp','קבוצות','./#grp',A('grp')],['leads','לידים ומכירות','./#leads',A('leads')],
     ['front','קבלה','./#front',A('front')],['brief','בריף יומי','./#brief',A('brief')||A('gm')],['gm','מנהל מלון','./#gm',A('gm')],['ceo','מבט מנכ״ל','./#ceo',A('ceo')],['fin','כספים','./#fin',A('fin')],
     ['hk','משק','./#hk',A('shifts')||A('gm')||A('front')||A('hk')||A('hkchk')||d.includes('housekeeping')],['pub','שטחים ציבוריים','./#pub',A('shifts')||A('gm')||A('front')||d.includes('public')],['bar','בר','./#bar',A('shifts')||A('gm')||d.includes('bar')],['ceo','השוואת מחירים','./#rates',A('gm')||A('ceo')||A('rates')],
-    ['cmp','תלונות אורחים','./#cmp',A('cmp')],['vch','שוברים','./#vch',A('vch')||A('vchr')],['maint','אחזקה','./#maint',A('shifts')||A('gm')||A('maint')||(dept&&d.includes('maintenance'))],
+    ['cmp','תלונות אורחים','./#cmp',A('cmp')],['front','ביטולים ו-no-show','./#cxl',A('cxl')||A('gm')],['vch','שוברים','./#vch',A('vch')||A('vchr')],['maint','אחזקה','./#maint',A('shifts')||A('gm')||A('maint')||(dept&&d.includes('maintenance'))],
     ['stock','מלאי','./#stock',A('shifts')||A('gm')||dept],['mkt','סושיאל מדיה','./#mkt',A('mkt')],['exp','הוצאות','./#exp',A('exp')],['cfg','הגדרות מלון','./#cfg',A('shifts')],['org','הגדרות רשת','./#org',o||A('perms')]]
     .filter(x=>x[3]&&M[MK[x[0]]||x[0]]!==false).map(([k,n,h])=>{const cur=ceoMode?k==='ceo':k==='events';return `<a class="item" href="${h}"${cur?' aria-current="page"':''}>${AB_ICO[k]||''}${n}</a>`}).join('')}
   const userShim={

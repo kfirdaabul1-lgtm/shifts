@@ -256,6 +256,12 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
       if (!jobs.some((d) => nm(d) === 'פקיד קבלה')) { const ref = db.collection('jobRoles').doc(); clerk = ref.id;
         await ref.set({ name: 'פקיד קבלה', apps: { front: true, cxl: true, greq: true, cmp: true, vchr: true, bk: true }, depts: ['reception'], createdAt: Date.now(), by: 'claude' }); }
       await mk.set({ at: Date.now(), mgr, ppl, clerk: !!clerk }); console.log('::notice title=Job role::cxl to reception manager ' + mgr + ' (people ' + ppl + '), clerk role ' + (clerk ? 'created' : 'exists')); } }
+  // The job role "פקיד קבלה" already existed (Dec 8): give it (and its holders) the cxl app too. Once.
+  { const mk = db.doc('migrations/cxlClerkDec8');
+    if (!(await mk.get()).exists) { let j = 0, ppl = 0;
+      for (const d of (await db.collection('jobRoles').get()).docs) if (String((d.data() || {}).name || '').trim() === 'פקיד קבלה') { await d.ref.set({ apps: { cxl: true } }, { merge: true }); j++;
+        for (const r of (await db.collection('roles').where('job', '==', d.id).get()).docs) { await r.ref.set({ apps: { cxl: true } }, { merge: true }); ppl++; } }
+      await mk.set({ at: Date.now(), j, ppl }); console.log('::notice title=Job role::cxl to reception clerk ' + j + ' (people ' + ppl + ')'); } }
   // Optima housekeeping sync for the hostel (Nov 28, owner): switched on ONCE (marker hkSyncNov28), so a later manual 'off' stays off.
   { const ref = db.doc('optimacfg/main'), d = (await ref.get()).data() || {};
     if (!d.hkSyncNov28) { await ref.set({ hkSync: { hostel: true }, hkSyncNov28: Date.now() }, { merge: true }); console.log('::notice title=Optima::hkSync hostel on (on=' + (d.on === true) + ')'); } }

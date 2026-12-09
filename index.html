@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=70cdbbfa1d"></script>
+<script src="lang.js?v=fa190cb1f7"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -445,6 +445,7 @@ body.nx .card,body.nx .kpi,body.nx .prow{background:rgba(10,20,40,.82)}body.nx .
 .fr-tab.on{color:var(--ink);border-bottom-color:var(--gold,#B08D57)}
 .fr-repb{margin-inline-start:auto}
 .wa-hum{display:inline-block;background:#E23022;color:#fff;font-weight:700;border-radius:999px;padding:1px 8px;font-size:.78rem;margin-inline-end:4px}
+tr.hrow{cursor:pointer}tr.hrow:hover td{background:color-mix(in srgb,var(--gold,#B08D57) 10%,transparent)}.hfix{font-size:.8rem}
 </style>
 </head>
 <body>
@@ -2585,10 +2586,10 @@ function vHours(){const hs=hoursHs();if(!hs.length)return wrap(emptyBox('אין 
   const det=S.hoursU&&C.R[S.hoursU]?hoursDetHTML(h,C.R[S.hoursU],pay):'';
   return wrap(head+chips+`<div class="actions" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap">${nav}${dsel}${tools}</div>`+off+ban+clockCardHTML(h)+kp+`<div class="card"><h3>כל העובדים · ${HE_MON[+m.slice(5)-1]}</h3><p class="muted" style="font-size:.85rem;margin:0 0 6px">לחיצה על עובד פותחת את הלוח היומי שלו${pay?'':' · עמודות השכר מוצגות רק למי שיש לו הרשאת עובדים'}</p>${tbl}</div>`+det)}
 function hoursDetHTML(h,e,pay){const rt=e.rate;
-  return `<div class="card" id="hoursDet"><div class="actions" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">${esc(empName(e.u))} · לוח שעות</h3><p class="muted" style="font-size:.85rem;margin:0">הפסקה: ${esc((()=>{const b=(S.mgr[e.u]||{}).brk;return b===undefined||b===null||b===''||b==='auto'?'לפי כללי המחלקה':(+b?b+' דק׳ למשמרת':'בלי הפסקה')})())}${pay?' · '+(rt.glob?'שכר גלובלי':rt.rate?ils(rt.rate)+' לשעה':'אין שכר לשעה בכרטיס'):''}</p></div>
+  return `<div class="card" id="hoursDet"><div class="actions" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">${esc(empName(e.u))} · לוח שעות</h3><p class="muted" style="font-size:.85rem;margin:0">הפסקה: ${esc((()=>{const b=(S.mgr[e.u]||{}).brk;return b===undefined||b===null||b===''||b==='auto'?'לפי כללי המחלקה':(+b?b+' דק׳ למשמרת':'בלי הפסקה')})())}${pay?' · '+(rt.glob?'שכר גלובלי':rt.rate?ils(rt.rate)+' לשעה':'אין שכר לשעה בכרטיס'):''} · <span>לחיצה על שורה פותחת תיקון ליום הזה</span></p></div>
   <div class="actions"><button class="btn sm" data-act="clkfix-open" data-u="${e.u}" data-h="${h}">+ תיקון ידני</button><button class="btn sm ghost" data-act="hours-u" data-u="">סגירה</button></div></div>
   <div class="scroll-x"><table class="plain"><thead><tr><th>תאריך</th><th>משמרת בסידור</th><th>כניסה</th><th>יציאה</th><th>שעות</th><th>הפסקה</th><th>לתשלום</th><th>סטטוס</th></tr></thead><tbody>
-  ${e.rows.map(r=>`<tr><td>${DAYS[dow(r.date)]} ${dm(r.date)}</td><td>${r.extra?'<span class="muted">לא בסידור</span>':esc((DMAP[r.dept]?.n||'')+' · '+String(r.start).slice(0,5)+'–'+String(r.end).slice(0,5))}</td><td${r.late?' style="color:var(--warn)"':''}>${r.in?hhmm(r.in):'—'}</td><td>${r.out?hhmm(r.out):'—'}</td><td>${r.work!=null?h1(r.work):'—'}</td><td>${r.brk!=null?(r.brk?Math.round(r.brk*60)+' דק׳':'—'):'—'}</td><td><b>${r.paid!=null?h1(r.paid):'—'}</b></td><td>${hoursStat(r)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">אין משמרות או החתמות</td></tr>'}
+  ${e.rows.map(r=>`<tr class="hrow" data-act="clkfix-open" data-u="${e.u}" data-h="${h}" data-d="${r.date}" data-k="${r.in&&!r.out?'out':r.in?'out':'in'}" data-t="${esc(String((r.in&&!r.out)||r.in?(r.extra?'':r.end):(r.extra?'':r.start)||'').slice(0,5))}" title="לחיצה לתיקון היום הזה"><td>${DAYS[dow(r.date)]} ${dm(r.date)} <span class="muted hfix">✎</span></td><td>${r.extra?'<span class="muted">לא בסידור</span>':esc((DMAP[r.dept]?.n||'')+' · '+String(r.start).slice(0,5)+'–'+String(r.end).slice(0,5))}</td><td${r.late?' style="color:var(--warn)"':''}>${r.in?hhmm(r.in):'—'}</td><td>${r.out?hhmm(r.out):'—'}</td><td>${r.work!=null?h1(r.work):'—'}</td><td>${r.brk!=null?(r.brk?Math.round(r.brk*60)+' דק׳':'—'):'—'}</td><td><b>${r.paid!=null?h1(r.paid):'—'}</b></td><td>${hoursStat(r)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">אין משמרות או החתמות</td></tr>'}
   </tbody><tfoot><tr><td colspan="4"><b>סה״כ</b></td><td><b>${h1(e.work)}</b></td><td>${h1(e.brk)}</td><td><b>${h1(e.paid)}</b></td><td>${pay&&rt.rate?'× '+ils(rt.rate)+' = <b>'+ils(e.pay)+'</b>':''}${e.ot?' · נוספות '+fmtH(e.ot):''}</td></tr></tfoot></table></div></div>`}
 function hoursCsv(){const F=S.hoursF,C=hoursCalc(F.h,F.m);if(!C.R)return;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[['עובד','משמרות','שעות בסידור','שעות בפועל','הפסקות','שעות לתשלום','שכר לשעה','לתשלום','שעות נוספות','איחורים','חסרות החתמות']];
@@ -6246,7 +6247,7 @@ const ACT={
   'hours-m':D=>{S.hoursF.m=monAdd(S.hoursF.m,+D.d);render()},
   'hours-u':D=>{S.hoursU=D.u||'';render();if(D.u)setTimeout(()=>{const el=$('#hoursDet');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60)},
   'hours-csv':()=>hoursCsv(),
-  'clkfix-open':D=>{S.sheet={type:'clkfix',u:D.u,h:D.h,k:'out',d:todayISO()};render()},
+  'clkfix-open':D=>{S.sheet={type:'clkfix',u:D.u,h:D.h,k:D.k||'out',d:D.d||todayISO(),t:D.t||''};render()},
   'clkfix-k':D=>{S.sheet={...S.sheet,k:D.v,d:($('#cf_d')||{}).value||S.sheet.d,t:($('#cf_t')||{}).value||''};render()},
   'clkfix-save':()=>clkFixSave(),
   'hk-move':D=>{S.sheet={...S.sheet,mv:D.v==='1'};S.drafts.hkmv=null;render()},

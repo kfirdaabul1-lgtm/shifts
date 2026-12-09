@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=6d3dee0717"></script>
+<script src="lang.js?v=70cdbbfa1d"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2435,22 +2435,24 @@ function ilMid(d){const t=Date.parse(d+'T00:00:00Z');if(!t)return 0;const h=+new
 const cxlLate=(r,ci)=>r.cx!=='nosho'&&!!r.xAt&&r.xAt>ilMid(ci)-72*36e5;
 function cxlChkSub(h){S.cxlC=S.cxlC||{};if(!S.live['cxlc:'+h]){S.live['cxlc:'+h]=true;
   fdb.collection('cxlChecks').where('hotel','==',h).onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.cxlC[c.doc.id];else S.cxlC[c.doc.id]=c.doc.data()});render()},e=>{S.cxlErr=e.message;render()})}}
-function cxlRows(h){const M=bkHotelSub(h)||{};cxlChkSub(h);const out=[];
+function cxlRows(h,all){const M=bkHotelSub(h)||{};cxlChkSub(h);const out=[];
   Object.entries(M).forEach(([bid,b])=>[...(b.rooms||[]),...(b.roomsX||[])].forEach(r=>{if(!r||r.stay!=='cancelled'||!CXL_T[r.cx])return;const ci=r.ci||b.ci||'';
-    out.push({id:bid+'__'+r.rid,bid,h,b,r,ci,late:cxlLate(r,ci),chk:(S.cxlC||{})[bid+'__'+r.rid]||{}})}));return out}
+    const late=cxlLate(r,ci),bad=r.cx==='nosho'||(late&&!r.xUnsure);if(!bad&&!all)return; // only problems (owner, Dec 9): no-show, or cancelled after the free-cancellation time
+    out.push({id:bid+'__'+r.rid,bid,h,b,r,ci,late,bad,chk:(S.cxlC||{})[bid+'__'+r.rid]||{}})}));return out}
 function vCxl(){const hs=cxlHs(),F=S.cxF||(S.cxF={h:hs.length>1?'all':hs[0],m:todayISO().slice(0,7),t:'all',st:'todo'});
-  const use=F.h==='all'?hs:[F.h],all=[].concat(...use.map(cxlRows)),inM=all.filter(x=>x.ci.slice(0,7)===F.m);
+  if(F.t==='can')F.t='all';const use=F.h==='all'?hs:[F.h],all=[].concat(...use.map(h=>cxlRows(h))),inM=all.filter(x=>x.ci.slice(0,7)===F.m);
+  const unsure=[].concat(...use.map(h=>cxlRows(h,1))).filter(x=>!x.bad&&x.late&&x.r.xUnsure&&x.ci.slice(0,7)===F.m).length;
   const todo=x=>!x.chk.state,cnt=f=>inM.filter(f).length;
   const chip=(k,v,n)=>`<button class="dchip ${F[k]===v?'':'off'}" data-act="cxl-f" data-k="${k}" data-v="${esc(v)}">${n}</button>`;
-  const L=inM.filter(x=>(F.t==='all'||(F.t==='late'?x.late:x.r.cx===F.t||(F.t==='can'&&x.r.cx==='del')))&&(F.st==='all'||todo(x))).sort((a,b)=>(b.r.xAt||0)-(a.r.xAt||0)||a.ci.localeCompare(b.ci));
+  const L=inM.filter(x=>(F.t==='all'||(F.t==='late'?x.late&&x.r.cx!=='nosho':x.r.cx===F.t))&&(F.st==='all'||todo(x))).sort((a,b)=>(b.r.xAt||0)-(a.r.xAt||0)||a.ci.localeCompare(b.ci));
   const tm=t=>new Date(t).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'});
-  const head=`<section class="head"><div class="head-t"><h1>ביטולים ו-no-show</h1></div><p class="lede">כל חדר שבוטל, נמחק או שהאורח לא הגיע, לפי Optima. ביטול פחות מ-72 שעות לפני תחילת יום ההגעה מסומן כביטול מאוחר לבדיקת חיוב. על כל שורה מסמנים אם נבדקה וחויבה.</p>
+  const head=`<section class="head"><div class="head-t"><h1>ביטולים ו-no-show</h1></div><p class="lede">רק מה שצריך לבדוק: אורחים שלא הגיעו (no-show) וביטולים שנעשו אחרי שעבר מועד הביטול החינם (פחות מ-72 שעות לפני תחילת יום ההגעה), לפי Optima. ביטולים בזמן לא מוצגים. על כל שורה מסמנים אם נבדקה וחויבה.</p>
     ${hs.length>1?`<div class="chips" style="gap:6px">${chip('h','all','כל המלונות')}${hs.map(h=>chip('h',h,esc(hotelName(h)))).join('')}</div>`:''}
     <div class="actions" style="gap:6px;margin-top:6px;align-items:center"><button class="btn sm" data-act="cxl-m" data-v="-1">‹</button><b>${monLabel(F.m)}</b><button class="btn sm" data-act="cxl-m" data-v="1">›</button><small class="muted">לפי תאריך ההגעה</small></div>
-    <div class="chips" style="gap:6px;margin-top:6px">${chip('t','all','הכל')}${chip('t','late','ביטול מאוחר')}${chip('t','nosho','no-show')}${chip('t','can','ביטולים')}</div>
+    <div class="chips" style="gap:6px;margin-top:6px">${chip('t','all','הכל')}${chip('t','late','ביטול מאוחר')}${chip('t','nosho','no-show')}</div>
     <div class="chips" style="gap:6px;margin-top:6px">${chip('st','todo','לא נבדקו')}${chip('st','all','כולם')}</div></section>`;
   const kpi=(n,l,c)=>`<div class="kpi"><span class="k">${l}</span><span class="v" ${c?`style="color:${c}"`:''}>${n}</span></div>`;
-  const kp=`<div class="kpis">${kpi(cnt(()=>true),'שורות בחודש')}${kpi(cnt(x=>x.late),'ביטול מאוחר','#B91C1C')}${kpi(cnt(x=>x.r.cx==='nosho'),'no-show')}${kpi(cnt(todo),'לא נבדקו',cnt(todo)?'#B45309':'')}</div>`;
+  const kp=`<div class="kpis">${kpi(cnt(()=>true),'שורות בחודש')}${kpi(cnt(x=>x.late&&x.r.cx!=='nosho'),'ביטול מאוחר','#B91C1C')}${kpi(cnt(x=>x.r.cx==='nosho'),'no-show')}${kpi(cnt(todo),'לא נבדקו',cnt(todo)?'#B45309':'')}</div>`;
   if(S.cxlErr)return wrap(head+`<div class="notice">לא הצלחתי לטעון: ${esc(S.cxlErr)}</div>`);
   const row=x=>{const {r,b,chk}=x,[tl,col]=CXL_T[r.cx],nts=r.co&&x.ci?Math.round((Date.parse(r.co)-Date.parse(x.ci))/864e5):0,st=CXL_ST[chk.state||'']||CXL_ST[''];
     const dr=(S.drafts.cxl||{})[x.id],note=dr!=null?dr:(chk.note||'');
@@ -2462,7 +2464,7 @@ function vCxl(){const hs=cxlHs(),F=S.cxF||(S.cxF={h:hs.length>1?'all':hs[0],m:to
       <div class="actions" style="gap:6px;align-items:center;flex-wrap:wrap">${Object.entries(CXL_ST).map(([k,[n]])=>`<button class="dchip ${(chk.state||'')===k?'':'off'}" data-act="cxl-st" data-id="${esc(x.id)}" data-v="${k}">${n}</button>`).join('')}
         <input style="flex:1;min-width:160px" placeholder="הערה" value="${esc(note)}" data-cxln="${esc(x.id)}"><button class="btn sm" data-act="cxl-note" data-id="${esc(x.id)}">שמירת הערה</button></div>
       ${chk.by?`<small class="muted">${esc(st[0])} · ${esc(chk.byName||'')} · ${chk.at?tm(chk.at):''}</small>`:''}</div>`};
-  return wrap(head+kp+`<div class="card"><h3>${L.length} שורות</h3>${L.length?`<div class="plist">${L.map(row).join('')}</div>`:'<p class="muted">אין שורות להצגה בחודש הזה.</p>'}<p class="muted" style="font-size:.8rem;margin-top:8px">הזמן הוא הרגע שבו המערכת ראתה לראשונה שהחדר בוטל ב-Optima (בקובץ של Optima אין תאריך ביטול). הדוח לא כולל נתוני גבייה: הבדיקה היא מול Optima.</p></div>`)}
+  return wrap(head+kp+`<div class="card"><h3>${L.length} שורות</h3>${L.length?`<div class="plist">${L.map(row).join('')}</div>`:'<p class="muted">אין ביטולים מאוחרים או no-show בחודש הזה.</p>'}${unsure?`<p class="muted" style="font-size:.8rem;margin-top:8px">${unsure} ביטולים לא מוצגים כי לא ידוע מתי בוטלו (בוטלו לפני שהמערכת התחילה לקבל ביטולים מ-Optima).</p>`:''}<p class="muted" style="font-size:.8rem;margin-top:8px">הזמן הוא הרגע שבו המערכת ראתה לראשונה שהחדר בוטל ב-Optima (בקובץ של Optima אין תאריך ביטול). הדוח לא כולל נתוני גבייה: הבדיקה היא מול Optima.</p></div>`)}
 function cxlFind(id){for(const h of cxlHs())for(const x of cxlRows(h))if(x.id===id)return x;return null}
 async function cxlWrite(id,patch){const x=cxlFind(id);if(!x)return toast('השורה לא נמצאה');
   const c=x.chk||{};try{await fdb.collection('cxlChecks').doc(id).set({hotel:x.h,bid:x.bid,rid:x.r.rid,state:c.state||'',note:c.note||'',...patch,by:S.uid,byName:S.meName||'',at:Date.now()});toast('נשמר')}catch(e){toast('שגיאה: '+e.message)}}
@@ -4566,7 +4568,7 @@ function vFront(){const hs=modHs('front',scopeHs());if(!hs.length)return wrap(em
   if(!S.settingsAll[h]&&!S.live['bset:'+h]){S.live['bset:'+h]=true;S.db.doc('settings/'+h).get().then(d=>{if(d.exists){S.settingsAll[h]=d.data();render()}}).catch(()=>{})}
   const chips=hs.length>1?`<div class="chips" style="gap:6px">${hs.map(x=>`<button class="dchip ${x===h?'':'off'}" style="--h:var(--brass)" data-act="gm-hotel" data-h="${x}">${esc(hotelName(x))}</button>`).join('')}</div>`:'';
   const nav=`<div class="actions" style="align-items:center"><button class="btn sm" data-act="week" data-d="-7" aria-label="שבוע קודם">›</button><b class="mono">${weekLabel(w)}</b><button class="btn sm" data-act="week" data-d="7" aria-label="שבוע הבא">‹</button></div>`;
-  const head=`<section class="head"><div class="head-t"><h1>קבלה · ${esc(hotelName(h))}</h1>${nav}<span class="fr-repb">${S.can.greq?(greqSub(),`<button class="btn" data-act="fr-greq" data-h="${esc(h)}">🛎 פניות אורחים${(n=>n?` <span class="pill warn">${n}</span>`:'')(Object.values(S.greq||{}).filter(r=>(r.hotel||'')===h&&r.status==='open').length)}</button> `):''}${optFresh(h)?'':`<button class="btn" data-act="bks-open" data-h="${esc(h)}">📷 סריקת הזמנות</button>${optLinked(h)?' <small class="muted">אופטימה לא מעדכנת כרגע · אפשר לסרוק ידנית</small>':''} `}${S.can.cxl?(n=>`<button class="btn" data-act="fr-cxl" data-h="${esc(h)}">❌ ביטולים${n?` <span class="pill warn">${n}</span>`:''}</button> `)(cxlRows(h).filter(x=>x.late&&!x.chk.state).length):''}${optLinked(h)?(o220Sub(h),(n=>`<button class="btn" data-act="fr-o220" data-h="${esc(h)}">📊 Optima 220${n?` <span class="pill bad">${n}</span>`:''}</button> `)(o220GapN(h))):''}<button class="btn" data-act="fr-sched" data-h="${esc(h)}">📅 סידור עבודה</button> <button class="btn" data-act="fr-hksum" data-h="${esc(h)}">🧹 סיכום משק</button> <button class="btn" data-act="fr-reps" data-h="${esc(h)}">📁 דוחות משמרת</button></span></div>${chips}</section>`;
+  const head=`<section class="head"><div class="head-t"><h1>קבלה · ${esc(hotelName(h))}</h1>${nav}<span class="fr-repb">${S.can.greq?(greqSub(),`<button class="btn" data-act="fr-greq" data-h="${esc(h)}">🛎 פניות אורחים${(n=>n?` <span class="pill warn">${n}</span>`:'')(Object.values(S.greq||{}).filter(r=>(r.hotel||'')===h&&r.status==='open').length)}</button> `):''}${optFresh(h)?'':`<button class="btn" data-act="bks-open" data-h="${esc(h)}">📷 סריקת הזמנות</button>${optLinked(h)?' <small class="muted">אופטימה לא מעדכנת כרגע · אפשר לסרוק ידנית</small>':''} `}${S.can.cxl?(n=>`<button class="btn" data-act="fr-cxl" data-h="${esc(h)}">❌ ביטולים${n?` <span class="pill warn">${n}</span>`:''}</button> `)(cxlRows(h).filter(x=>!x.chk.state).length):''}${optLinked(h)?(o220Sub(h),(n=>`<button class="btn" data-act="fr-o220" data-h="${esc(h)}">📊 Optima 220${n?` <span class="pill bad">${n}</span>`:''}</button> `)(o220GapN(h))):''}<button class="btn" data-act="fr-sched" data-h="${esc(h)}">📅 סידור עבודה</button> <button class="btn" data-act="fr-hksum" data-h="${esc(h)}">🧹 סיכום משק</button> <button class="btn" data-act="fr-reps" data-h="${esc(h)}">📁 דוחות משמרת</button></span></div>${chips}</section>`;
   const evs=(S.bQuotes||[]).filter(q=>q.status!=='declined'&&q.event&&q.event.date&&q.event.date<=addDays(w,6)&&evEndD(q.event)>=w&&evForHotel(q,h)).sort((a,b)=>String(a.event.date+(a.event.start||'')).localeCompare(String(b.event.date+(b.event.start||''))));
   const evCard=`<div class="card"><h3>אירועים השבוע · ${evs.length}</h3>${S.bQuotes===null?'<p class="muted">אין לך גישה לאירועים.</p>':evs.length?`<div class="plist">${evs.map(q=>`<div class="prow"><span class="who"><b>יום ${DAYS[dow(q.event.date)]} ${dm(q.event.date)} · ${esc(q.event.start||'')}${q.event.end?'–'+esc(q.event.end):''} · ${esc(q.client?.name||'ללא שם')}</b><small>${esc(EV_VENUE[q.event.venue]||'')}${' · '+esc(spaceLabel(q))} · ${esc(q.event.type||'')} · ${+q.event.guests||0} אורחים</small></span>${q.kind==='group'?'<span class="pill" style="background:#2a6fbf;color:#fff">קבוצת מלון</span>':q.status==='approved'?'<span class="pill ok">סגור</span>':'<span class="pill">טנטטיב</span>'}</div>`).join('')}</div>`:'<p class="muted">אין אירועים השבוע.</p>'}</div>`;
   const sh=weekShifts(),depts=DEPTS.filter(d=>sh.some(([,s])=>s.dept===d.k));

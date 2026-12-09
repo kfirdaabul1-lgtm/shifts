@@ -98,7 +98,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
   }
 
   // ---------- housekeeping, app → Optima ----------
-  const HK_TO = ['vc'], HK_TTL = 6 * 36e5;   // owner, Nov 28: only the final VC goes to Optima (the VI step stays in the app)
+  const HK_TO = ['vc', 'oc'], HK_TTL = 12 * 36e5;   // OC: refresh / full refresh of an occupied room (owner, Dec 7). 12 hours (owner, Nov 30)
   const optUnit = (room) => { // app unit → Optima room number: the same number (a dorm bed is 1011 in both). A "101-3" style id would become 1013.
     const r = String(room || '').trim(), m = r.match(/^(\d{3})\D+(\d)$/);
     return (m ? m[1] + m[2] : r).replace(/[^\w]/g, '').slice(0, 10);

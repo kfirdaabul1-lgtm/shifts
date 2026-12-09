@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=5d117f494b"></script>
+<script src="lang.js?v=a7b17aea12"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4285,11 +4285,11 @@ function hkYCard(h,y){
 const O220C=[['arr','הגעות'],['dep','עזיבות'],['occ','חדרים תפוסים'],['gst','אורחים'],['bf','ארוחות בוקר'],['dn','ארוחות ערב']];
 function o220Sub(h){S.o220=S.o220||{};if(S.o220[h]!==undefined)return;S.o220[h]=null;fdb.doc('optima220/'+h).onSnapshot(d=>{S.o220[h]=d.exists?d.data():{};render()},()=>{S.o220[h]={err:1};render()})}
 function o220GapN(h){const c=(S.o220||{})[h];if(!c||!c.gaps)return 0;const t=todayISO();return Object.keys(c.gaps).filter(d=>d>=t&&d<=addDays(t,2)).length}
-function sheetO220(){const h=S.sheet.h;o220Sub(h);const c=S.o220[h];const head=sheetHead('📊 השוואה ל-Optima (דוח 220) · '+esc(hotelName(h)),'');
+function sheetO220(){const h=S.sheet.h;o220Sub(h);const c=S.o220[h];const head=sheetHead('📊 10 ימים מ-Optima (דוח 220) · '+esc(hotelName(h)),'');
   if(c==null)return head+'<p class="muted">טוען…</p>';if(c.err)return head+'<p class="muted">אין הרשאה או שלא הצלחתי לטעון.</p>';if(!c.days)return head+'<div class="notice">עוד לא הגיע דוח 220 מ-Optima למלון הזה.</div>';
   const t=todayISO(),ds=Object.keys(c.days).sort();
-  return head+`<p class="muted" style="margin:0 0 8px">הדוח מ-Optima נוצר ב-${c.fcAt?dm(new Date(c.fcAt).toISOString().slice(0,10))+' '+hmOf(c.fcAt):''}, והמספרים של האפליקציה חושבו באותו רגע. בכל תא: <b>Optima / אפליקציה</b>. אדום = יש פער.${c.hostel?' בהוסטל ההגעות של האפליקציה = חדרים פרטיים + מיטות במעונות.':''}</p>
-  <div class="scroll-x"><table class="plain"><thead><tr><th>יום</th>${O220C.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${ds.map(d=>{const r=c.days[d]||{};return `<tr style="${d<t?'opacity:.55':''}"><td><b>${dm(d)}</b>${d===t?' <small>היום</small>':''}</td>${O220C.map(([k])=>{const x=r[k];if(!x)return '<td class="muted">—</td>';const bad=x.o!==x.a;return `<td style="${bad?'background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);font-weight:700':''}">${x.o} / ${x.a}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+  return head+`<p class="muted" style="margin:0 0 8px">הדוח מ-Optima נוצר ב-${c.fcAt?dm(new Date(c.fcAt).toISOString().slice(0,10))+' '+hmOf(c.fcAt):''}, והמספרים כאן הם של Optima. <b>תא אדום</b> = האפליקציה מחשבת באותו רגע מספר אחר, סימן שאולי יש תקלה (למשל הזמנה שלא הגיעה לאפליקציה). מעבר עם העכבר / לחיצה ארוכה על תא אדום מראה את המספר של האפליקציה.</p>
+  <div class="scroll-x"><table class="plain"><thead><tr><th>יום</th>${O220C.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${ds.map(d=>{const r=c.days[d]||{};return `<tr style="${d<t?'opacity:.55':''}"><td><b>${dm(d)}</b>${d===t?' <small>היום</small>':''}</td>${O220C.map(([k])=>{const x=r[k];if(!x)return '<td class="muted">—</td>';const bad=x.o!==x.a;return `<td${bad?` title="${esc('באפליקציה: '+x.a)}"`:''} style="${bad?'background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);font-weight:700':''}">${x.o}${bad?' ⚠':''}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
   <p class="muted" style="font-size:.82rem;margin-top:8px">כל הפרש נחשב פער. התראה נשלחת ב-07:30 בבוקר על פערים של היום, מחר ומחרתיים.</p>`}
 function sheetFrSched(){const w=S.week,sh=weekShifts(),depts=DEPTS.filter(d=>sh.some(([,s])=>s.dept===d.k));
   const nav=`<div class="actions" style="align-items:center;margin-bottom:8px"><button class="btn sm" data-act="week" data-d="-7" aria-label="שבוע קודם">›</button><b class="mono">${weekLabel(w)}</b><button class="btn sm" data-act="week" data-d="7" aria-label="שבוע הבא">‹</button></div>`;

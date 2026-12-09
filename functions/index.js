@@ -2330,6 +2330,9 @@ async function tenDaysCalc(h, hotelName, today, len) {
   const add = (d, k, n) => { if (N[d] && n) N[d][k] += n; };
   const stays = (ci, co, d) => ci && ci <= d && d < (co || isoAdd(ci, 1));
   const bq = await db.collection('bookings').where('hotel', '==', h).get();
+  // Optima group names present in the bookings: a group linked to one of them is already counted line by line (Dec 9, double count fix)
+  const gN = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), optGrp = new Set();
+  bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled') optGrp.add(gN(b.group)); });
   bq.forEach((x) => {
     const b = x.data() || {}; if (b.status === 'cancelled' || !b.ci) return;
     const co = b.co || isoAdd(b.ci, 1); if (co <= from || b.ci > days[days.length - 1]) return;
@@ -2350,6 +2353,7 @@ async function tenDaysCalc(h, hotelName, today, len) {
   const gq = await db.collection('groups').where('hotel', '==', h).get();
   gq.forEach((x) => {
     const g = x.data() || {}; if (!['confirmed', 'option'].includes(g.status) || !g.ci) return;
+    if (g.optimaGroup && optGrp.has(gN(g.optimaGroup))) return; // its rooms come from the Optima bookings
     const rooms = +g.rooms || 0, pax = +g.pax || 0, DB = {};
     (g.dayBoards || []).forEach((y) => { if (y && y.d) DB[y.d] = tdBoard(y.b); });
     const bOf = (night) => DB[night] || tdBoard(g.board);

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=fa190cb1f7"></script>
+<script src="lang.js?v=5d117f494b"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1133,8 +1133,17 @@ function vSettings(){
         <input type="time" id="set_${key}_s" aria-label="${dp.n} ${k.n} התחלה" data-f="set.${key}_s" value="${esc(a)}" ${on?'':'disabled'}>
         <input type="time" id="set_${key}_e" aria-label="${dp.n} ${k.n} סיום" data-f="set.${key}_e" value="${esc(b)}" ${on?'':'disabled'}>
         <span class="hrs mono">${on?fmtH(hrsOf(a,b))+' ש׳'+(br?`<small>${fmtH(netH(hrsOf(a,b)))} לתשלום</small>`:''):'—'}</span></div>`}).join('')}</div></section>`}).join('');
-  return wrap(head+gen+`<div class="setgrid">${cards}</div>`+'<div class="actions"><button class="btn pri" data-act="savesettings">שמירת ההגדרות</button></div>');
+  const knm=`<div class="card"><h3>שמות המשמרות</h3><p class="muted" style="font-size:.82rem;margin-top:0">אפשר לשנות כאן את השם של כל משמרת. השם החדש יופיע בסידור, אצל העובדים ובהדפסות של כל המלונות ברשת.</p>
+    <div class="row" style="flex-wrap:wrap">${KINDS.map(k=>`<label class="f" style="flex:1;min-width:140px">${esc((KINDS_BASE.find(b=>b.k===k.k)||{}).n||'משמרת נוספת')}<input type="text" maxlength="30" data-f="set.kn_${k.k}" value="${esc(dv('set','kn_'+k.k,k.n))}"></label>`).join('')}</div></div>`;
+  return wrap(head+gen+knm+`<div class="setgrid">${cards}</div>`+'<div class="actions"><button class="btn pri" data-act="savesettings">שמירת ההגדרות</button></div>');
 }
+async function saveKindNames(d){const cur=S.kindsCfg||{},names={...(cur.names||{})},custom=(Array.isArray(cur.custom)?cur.custom:[]).map(c=>({...c}));let ch=false;
+  for(const k of KINDS){if(!(('kn_'+k.k) in d))continue;const v=String(d['kn_'+k.k]||'').trim().slice(0,30);
+    const base=KINDS_BASE.find(b=>b.k===k.k);
+    if(base){const nv=v&&v!==base.n?v:'';if((names[k.k]||'')!==nv){ch=true;if(nv)names[k.k]=nv;else delete names[k.k]}}
+    else{const c=custom.find(c=>c.k===k.k);if(c&&v&&c.n!==v){c.n=v;ch=true}}}
+  if(!ch)return false;
+  await fdb.doc('shiftKinds/main').set({names,custom,updatedAt:Date.now(),updatedBy:S.uid});if(!S.kcDirty)S.drafts.kc=null;return true}
 async function saveAllSettings(){
   const c=cfg(),d=S.drafts.set||{},deptTimes={},deptKinds={},deptBreaks={},old={};
   for(const dp of DEPTS){deptTimes[dp.k]={};const on=[];
@@ -1145,6 +1154,7 @@ async function saveAllSettings(){
   const hn=String(d.hotelName??hotelName(S.hotel)).trim()||hotelName(S.hotel);
   if(hn!==S.hotels[S.hotel]?.name){S.hotels[S.hotel]={...(S.hotels[S.hotel]||{}),name:hn,createdAt:S.hotels[S.hotel]?.createdAt||(S.hotel==='main'?1:Date.now())};save('hotels/'+S.hotel,S.hotels[S.hotel])}
   saveSettings({deptTimes,deptKinds,deptBreaks,hotelName:hn,restHours:+(d.restHours??c.restHours)||0});
+  try{await saveKindNames(d)}catch(e){toast('שמות המשמרות לא נשמרו: '+errMsg(mapErr(e)))}
   S.drafts.set=null;render();
   let n=0;
   try{const q=await S.db.collection('shifts').where('date','>=',weekOf(todayISO())).get();

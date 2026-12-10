@@ -95,6 +95,13 @@ service cloud.firestore {
     // מנהל מחלקה מזין זמינות לעובד של המחלקות שלו (Dec 10)
     function deptOfMine(uid) { return exists(/databases/$(database)/documents/employees/$(uid)) && get(/databases/$(database)/documents/employees/$(uid)).data.get('depts', []).hasAny(roleDepts()); }
     function hotelStaff(h) { return manages(h) || deptMgr(h); }
+    // מלונות משניים של עובד (Dec 10): employees/{uid}.hotels2. מנהל של מלון משני רואה את העובד, הזמינות והשכר שלו
+    function emp2(uid) { return get(/databases/$(database)/documents/employees/$(uid)).data.get('hotels2', []); }
+    function sees2(l) { return hasRole() && roleHotels().size() > 0 && l.hasAny(roleHotels())
+      && (roleApp('shifts') || roleApp('dept') || roleApp('gm') || roleApp('hr')); }
+    function avail2(uid) { return hasRole() && roleHotels().size() > 0 && exists(/databases/$(database)/documents/employees/$(uid)) && emp2(uid).hasAny(roleHotels())
+      && (roleApp('shifts') || roleApp('hr') || (roleApp('dept') && deptOfMine(uid))); }
+    function my2() { return get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.get('hotels2', []); }
     // עובדי רשת (hotel = 'chain') עובדים בכל המלונות: כל מנהל סידור או מנהל מחלקה רואה את הזמינות שלהם
     function shiftsRole() { return canShifts() || (hasRole() && roleApp('dept')); }
     // מנהל מלון: רואה את כל נתוני המלונות שלו (roleHotels, ריק = כולם) ומאשר דרישות רכש
@@ -257,16 +264,18 @@ service cloud.firestore {
     match /employees/{uid} {
       // עובד רואה רק את הצוות של המלון שלו; מי שיש לו הרשאה רואה רק את המלונות שבהרשאה
       allow get: if signedIn() && (request.auth.uid == uid || seesHotel(hotelOf(resource.data))
-        || (isEmployee() && hotelOf(resource.data) == myHotel()) || canCeo());
-      allow list: if seesHotel(resource.data.hotel) || (isEmployee() && resource.data.hotel == myHotel()) || canCeo();
+        || (isEmployee() && hotelOf(resource.data) == myHotel()) || canCeo() || sees2(resource.data.get('hotels2', [])));
+      allow list: if seesHotel(resource.data.hotel) || (isEmployee() && resource.data.hotel == myHotel()) || canCeo() || sees2(resource.data.hotels2);
       // הרשמה עצמית רק עם קוד הצטרפות תקף, למלון של הקוד
       // עובד נרשם בעצמו בלי מחלקה; את המחלקה קובע מי שיש לו הרשאת עובדים
       // nobody but the owner gives AI agents to themselves (Nov 29 security scan: an hr holder could tick ai.* on their own card)
       allow create: if (hrIn(hotelOf(request.resource.data)) && (hotelOf(request.resource.data) != 'chain' || allHotels())
-            && (request.auth.uid != uid || isOwner() || !('ai' in request.resource.data))) || (
+            && (request.auth.uid != uid || isOwner() || !('ai' in request.resource.data))
+            && (allHotels() || request.resource.data.get('hotels2', []).hasOnly(roleHotels()))) || (
         signedIn() && request.auth.uid == uid
         && request.resource.data.get('depts', []).size() == 0
         && !('ai' in request.resource.data)
+        && !('hotels2' in request.resource.data)
         && request.resource.data.joinCode is string
         && exists(/databases/$(database)/documents/joinCodes/$(request.resource.data.joinCode))
         && get(/databases/$(database)/documents/joinCodes/$(request.resource.data.joinCode)).data.hotel == request.resource.data.hotel
@@ -274,7 +283,9 @@ service cloud.firestore {
       // עובד מעדכן רק שם, טלפון, תפקיד, משמרות רצויות ומחלקות
       allow update: if (hrIn(hotelOf(resource.data)) && hrIn(hotelOf(request.resource.data))
             && (hotelOf(resource.data) == hotelOf(request.resource.data) || (hotelOf(resource.data) != 'chain' && hotelOf(request.resource.data) != 'chain') || allHotels())
-            && (request.auth.uid != uid || isOwner() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ai'])))
+            && (request.auth.uid != uid || isOwner() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ai']))
+            && (allHotels() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hotels2'])
+                || request.resource.data.get('hotels2', []).toSet().difference(resource.data.get('hotels2', []).toSet()).hasOnly(roleHotels())))
         // מסך ההרשאות: העברת מלון / תפקיד ניהולי בלבד (רק למלון שבהרשאה; לרשת רק בהרשאה לכל המלונות)
         || ((manages(hotelOf(resource.data)) || (canPerms() && seesHotel(hotelOf(resource.data))))
             && (manages(hotelOf(request.resource.data)) || (canPerms() && seesHotel(hotelOf(request.resource.data))))
@@ -287,25 +298,28 @@ service cloud.firestore {
 
     match /avail/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || hotelStaff(hotelOf(resource.data)) || gmIn(hotelOf(resource.data)) || hrIn(hotelOf(resource.data))
-        || (hotelOf(resource.data) == 'chain' && shiftsRole()));
+        || (hotelOf(resource.data) == 'chain' && shiftsRole()) || avail2(uid) || (gmRole() && sees2(emp2(uid))));
       allow list: if shiftsAllHotels() || (shiftsRole() && (resource.data.hotel in roleHotels() || resource.data.hotel == 'chain'))
         || (hasRole() && roleApp('hr') && (roleHotels().size() == 0 || resource.data.hotel in roleHotels()))
         || (gmRole() && (roleHotels().size() == 0 || resource.data.hotel in roleHotels()));
       allow create: if (signedIn() && request.auth.uid == uid && isEmployee() && request.resource.data.hotel == myHotel())
         || manages(hotelOf(request.resource.data)) || hrIn(hotelOf(request.resource.data)) || (uid.matches('m_.*') && deptMgr(hotelOf(request.resource.data)))
-        || (deptMgr(hotelOf(request.resource.data)) && deptOfMine(uid));
+        || (deptMgr(hotelOf(request.resource.data)) && deptOfMine(uid))
+        || (avail2(uid) && hotelOf(request.resource.data) == hotelOf(get(/databases/$(database)/documents/employees/$(uid)).data));
       allow update: if (signedIn() && request.auth.uid == uid && isEmployee() && request.resource.data.hotel == myHotel())
         || (manages(hotelOf(resource.data)) && manages(hotelOf(request.resource.data)))
         || (hrIn(hotelOf(resource.data)) && hrIn(hotelOf(request.resource.data)))
         || (uid.matches('m_.*') && deptMgr(hotelOf(resource.data)) && deptMgr(hotelOf(request.resource.data)))
-        || (deptMgr(hotelOf(resource.data)) && hotelOf(request.resource.data) == hotelOf(resource.data) && deptOfMine(uid));
+        || (deptMgr(hotelOf(resource.data)) && hotelOf(request.resource.data) == hotelOf(resource.data) && deptOfMine(uid))
+        || (avail2(uid) && hotelOf(request.resource.data) == hotelOf(resource.data));
       allow delete: if (signedIn() && request.auth.uid == uid) || manages(hotelOf(resource.data)) || hrIn(hotelOf(resource.data))
         || (uid.matches('m_.*') && (deptMgr(hotelOf(resource.data)) || gmIn(hotelOf(resource.data))));
     }
 
     // שכר: רק מנהלי סידור (של המלונות שלהם) ומבט מנכ״ל (קריאה בלבד). מנהל מחלקה לא רואה שכר.
     match /mgr/{uid} {
-      allow get: if manages(hotelOf(resource.data)) || canCeo() || gmIn(hotelOf(resource.data)) || hrIn(hotelOf(resource.data));
+      allow get: if manages(hotelOf(resource.data)) || canCeo() || gmIn(hotelOf(resource.data)) || hrIn(hotelOf(resource.data))
+        || (hasRole() && roleHotels().size() > 0 && (roleApp('shifts') || roleApp('gm') || roleApp('hr')) && exists(/databases/$(database)/documents/employees/$(uid)) && emp2(uid).hasAny(roleHotels()));
       allow list: if shiftsAllHotels() || canCeo() || (canShifts() && resource.data.hotel in roleHotels())
         || (gmRole() && (roleHotels().size() == 0 || resource.data.hotel in roleHotels()))
         || (hasRole() && roleApp('hr') && (roleHotels().size() == 0 || resource.data.hotel in roleHotels()));
@@ -316,7 +330,7 @@ service cloud.firestore {
     }
 
     match /settings/{h} {
-      allow read: if seesHotel(h) || canCeo() || (isEmployee() && h == myHotel());
+      allow read: if seesHotel(h) || canCeo() || (isEmployee() && (h == myHotel() || h in my2()));
       // event places (venues/spaces) decide whose leads and quotes a hotel's people see, so only the owner changes them (Nov 1 security check)
       allow create: if isOwner() || (manages(h) && !('venues' in request.resource.data) && !('spaces' in request.resource.data));
       allow update: if isOwner() || (manages(h) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['venues', 'spaces']));
@@ -340,7 +354,7 @@ service cloud.firestore {
       allow delete: if deptManages(hotelOf(resource.data), resource.data.dept);
     }
     match /schedule/{id} {
-      allow read: if seesHotel(schedHotel(id)) || canCeo() || (isEmployee() && myHotel() == schedHotel(id));
+      allow read: if seesHotel(schedHotel(id)) || canCeo() || (isEmployee() && (myHotel() == schedHotel(id) || schedHotel(id) in my2()));
       // מנהל מחלקה משבץ, אבל לא מפרסם ולא מבטל פרסום
       allow write: if manages(schedHotel(id)) || (deptMgr(schedHotel(id))
         && request.resource.data.get('published', false) == (resource == null ? false : resource.data.get('published', false)))

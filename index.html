@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=1a8f4e63d6"></script>
+<script src="lang.js?v=14f252073e"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -447,6 +447,9 @@ body.nx .card,body.nx .kpi,body.nx .prow{background:rgba(10,20,40,.82)}body.nx .
 .wa-hum{display:inline-block;background:#E23022;color:#fff;font-weight:700;border-radius:999px;padding:1px 8px;font-size:.78rem;margin-inline-end:4px}
 tr.hrow{cursor:pointer}tr.hrow:hover td{background:color-mix(in srgb,var(--gold,#B08D57) 10%,transparent)}.hfix{font-size:.8rem}
 .o220w{overflow:auto;max-height:calc(100dvh - 230px);-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:6px}.o220t{border-collapse:separate;border-spacing:0;min-width:100%}.o220t th,.o220t td{white-space:nowrap;background:var(--surface,#FFFDF8)}.o220t thead th{position:sticky;top:0;z-index:2}.o220t th:first-child,.o220t td:first-child{position:sticky;inset-inline-start:0;z-index:1;box-shadow:inset -1px 0 0 var(--line)}.o220t thead th:first-child{z-index:3}
+
+.av-alt{width:100%;margin-top:6px;font-size:.85rem;padding:7px 9px;border:1px dashed var(--line);border-radius:6px;background:transparent;color:inherit}
+.av-alt:not(:placeholder-shown){border-style:solid;border-color:var(--brass)}
 </style>
 </head>
 <body>
@@ -556,7 +559,12 @@ const hotelOfShift=s=>(s&&s.hotel)||'main';
 // They are not counted in attendance or shift scheduling; they exist so they can be given permissions.
 const CHAIN='chain';
 const isChain=u=>hotelOf(u)===CHAIN;
-const isHome=u=>hotelOf(u)===S.hotel;
+// secondary hotels (Dec 10, owner): employees/{uid}.hotels2 = other hotels the person also works in
+const hotels2Of=u=>{const e=S.emps[u];if(!e||(e.hotel||'main')===CHAIN)return [];return (e.hotels2||[]).filter(x=>x&&x!==CHAIN&&x!==(e.hotel||'main'))};
+const inH=(e,h)=>!!e&&((e.hotel||'main')===h||((e.hotel||'main')!==CHAIN&&(e.hotels2||[]).includes(h)));
+const inHotel=(u,h)=>inH(S.emps[u],h);
+const empHs=u=>isChain(u)?[]:[hotelOf(u),...hotels2Of(u)];
+const isHome=u=>inHotel(u,S.hotel);
 function breakDept(hotel,dept){const b=(S.settingsAll[hotel]?.deptBreaks||{})[dept];return b===undefined?dept!=='reception':!!b}
 const paidHrs=s=>{const h=hrs(s);return breakDept(hotelOfShift(s),s.dept)?netH(h):h};
 function hotelIds(){return [...new Set(['main',...Object.keys(S.hotels)])].filter(h=>h!==CHAIN).sort((a,b)=>(a==='main'?0:(S.hotels[a]?.createdAt||1))-(b==='main'?0:(S.hotels[b]?.createdAt||1)))}
@@ -665,6 +673,10 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-task
   if(t.matches('[data-leadf]')&&t.tagName==='SELECT'){S.leadF[t.dataset.leadf]=t.value;t.blur();render()}
   else if(t.matches('[data-leadq]')&&S.sheet&&S.sheet.type==='lead'&&t.value){const id=S.sheet.id,q=(S.lquotes||{})[t.value];const up={quoteId:t.value,quoteNum:(q&&q.num)||null,updatedAt:Date.now()};S.leads[id]={...S.leads[id],...up};fdb.doc('leads/'+id).set(up,{merge:true});t.blur();render();toast('ההצעה חוברה לליד')}});
 document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-leadf]')&&t.tagName==='INPUT'){S.leadF.q=t.value;clearTimeout(S.leadQT);S.leadQT=setTimeout(()=>{const el=document.activeElement,pos=el&&el.selectionStart;S.pending=false;renderTop();$('#main').innerHTML=bcBannerHTML()+callsBannerHTML()+viewHTML();try{chipSelects($('#main'))}catch(_){ }const n=$('[data-leadf=q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){ }}},250)}});
+// other hours the person can work on a day (Dec 10, owner): avail.alt {date:text}, typed by the employee or a manager
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-avalt]'))return;const [u,d]=t.dataset.avalt.split('|');if(!u||!d)return;
+  if(u===S.uid?availLocked():!!S.sched.published)return;const cur=S.avail[u]||{},alt={...(cur.alt||{})},v=String(t.value||'').trim().slice(0,60);if(v)alt[d]=v;else delete alt[d];
+  S.avail[u]={...cur,alt};writeAvail(u,{...(cur.slots||{})},u===S.uid?String(dv('myav','note',cur.note||'')):(cur.note??''),S.week)});
 document.addEventListener('change',e=>{if(e.target.matches('[data-hkhist]')){S.hkHistD=e.target.value||todayISO();e.target.blur();render()}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-bkasg]')&&S.sheet&&S.sheet.type==='bkasg'&&S.bkSel){S.bkSel[+e.target.dataset.bkasg]=e.target.value;renderSheet()}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-hkasg]')&&S.sheet&&S.sheet.type==='hk'){hkSet(S.sheet.h,S.sheet.r,'asg',e.target.value);e.target.blur()}});
@@ -997,6 +1009,7 @@ function sheetSubs(){const w=S.week,f=S.subsF||'sub',sh=Object.fromEntries(weekS
     return `<div class="prow" style="flex-direction:column;align-items:stretch;gap:4px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(empName(u))}</b>${at?`<span class="pill ok">הגיש ${new Date(at).toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</span>`:'<span class="pill warn">לא הגיש</span>'}</div>${a.subBy?.[w]?`<small class="muted">✎ הוזן ע״י ${esc(a.subBy[w].name||'מנהל')}</small>`:''}${!S.sched.published?`<div><button class="btn sm" data-act="subs-av" data-u="${u}">✎ הזנת זמינות עבור העובד</button></div>`:''}
       <small class="muted">${esc(deps||'בלי מחלקה')}${at?` · סימן ${ids.length} משמרות${mx!=null?` · רוצה עד ${mx} משמרות השבוע`:''}`:''}</small>
       ${at?(ids.length?`<div style="font-size:.88rem;line-height:1.7">${Object.keys(days).sort().map(d=>`<div><b>${DAYS[dow(d)]} ${dm(d)}:</b> ${days[d].map(s=>`${KMAP[s.kind]?.n||''} ${s.start}–${s.end}${S.dept==='all'&&myDEPTS().length>1?' · '+(DMAP[s.dept]?.n||''):''}`).join(' | ')}</div>`).join('')}</div>`:'<small style="color:var(--bad)">הגיש בלי לסמן אף משמרת (לא זמין השבוע)</small>'):''}
+      ${(()=>{const al=Object.entries(a.alt||{}).filter(([d,v])=>v&&d>=w&&d<=addDays(w,6)).sort();return al.length?`<div style="font-size:.88rem;line-height:1.7">${al.map(([d,v])=>`<div>🕘 <b>${DAYS[dow(d)]} ${dm(d)} · שעות אחרות:</b> ${esc(v)}</div>`).join('')}</div>`:''})()}
       ${a.note&&at?`<small>📝 ${esc(a.note)}</small>`:''}</div>`};
   return sheetHead('מה העובדים הגישו',`שבוע ${weekLabel(w)} · הגישו ${sub.length} מתוך ${act.length}`)+`
   <div class="seg" role="group" style="margin-bottom:8px"><button data-act="subs-f" data-v="sub" aria-pressed="${f==='sub'}">הגישו (${sub.length})</button><button data-act="subs-f" data-v="no" aria-pressed="${f==='no'}">לא הגישו (${nosub.length})</button><button data-act="subs-f" data-v="all" aria-pressed="${f==='all'}">כולם (${act.length})</button></div>
@@ -3882,7 +3895,7 @@ function laborDay(d){const c=cfg(),oh=1+(+c.overhead||0)/100,sp=1+(+c.shabbatPct
 const hhmmMin=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
 function bcCrew(h,scope,depts){const all=depts||DEPTS.map(d=>d.k),today=todayISO(),now=new Date(),nm=now.getHours()*60+now.getMinutes(),out={};
   // owner, Nov 4: 'all' = every active employee of the hotel, also those not on shift (manual employees have no app login)
-  if(scope==='all'){briefLoad(h,today);return Object.entries(S.emps||{}).filter(([u,e])=>e&&(e.hotel||'main')===h&&u!==S.uid&&!String(u).startsWith('m_')&&isActive(u)).map(([u])=>({u,t:''}))}
+  if(scope==='all'){briefLoad(h,today);return Object.entries(S.emps||{}).filter(([u,e])=>e&&inH(e,h)&&u!==S.uid&&!String(u).startsWith('m_')&&isActive(u)).map(([u])=>({u,t:''}))}
   const span=t=>{const m=String(t||'').match(/(\d{1,2}:\d{2})\D+(\d{1,2}:\d{2})/);return m?[hhmmMin(m[1]),hhmmMin(m[2])]:null};
   for(const c of crewOf(h,today,all).on){if(c.u===S.uid)continue;const s=span(c.t);if(scope==='today'||!s||(s[1]>s[0]?nm>=s[0]-15&&nm<s[1]:nm>=s[0]-15))out[c.u]=c.t}
   if(scope==='now')for(const c of crewOf(h,addDays(today,-1),all).on){if(c.u===S.uid)continue;const s=span(c.t);if(s&&s[1]<=s[0]&&nm<s[1])out[c.u]=c.t}
@@ -4407,7 +4420,7 @@ function vBrief(){const hs=modHs('brief',scopeHs());if(!hs.length)return wrap(em
    photos barImgs/{id}_z (Z report) and barImgs/{id}_c (clean bar) {data, hotel, kind, by, at}. Bosses = owner / shifts / gm / bar dept managers of the hotel. ---------- */
 const barBoss=h=>S.isOwner||((S.can.shifts||S.can.gm)&&scopeHs().includes(h))||(S.deptOnly&&S.myDepts.includes('bar')&&scopeHs().includes(h));
 function barHs(){const all=hotelIds();if(S.isOwner)return all;const hs=new Set();if(S.can.shifts||S.can.gm||(S.deptOnly&&S.myDepts.includes('bar')))scopeHs().forEach(h=>hs.add(h));if(S.myBarDept&&S.myHotel)hs.add(S.myHotel);return all.filter(h=>hs.has(h))}
-function barStaff(h){const all=Object.keys(S.emps||{}).filter(u=>(S.emps[u].hotel||'main')===h&&isActive(u)),bar=all.filter(u=>(S.emps[u].depts||[]).includes('bar'));return (bar.length?bar:all).sort((a,b)=>empName(a).localeCompare(empName(b),'he'))}
+function barStaff(h){const all=Object.keys(S.emps||{}).filter(u=>inHotel(u,h)&&isActive(u)),bar=all.filter(u=>(S.emps[u].depts||[]).includes('bar'));return (bar.length?bar:all).sort((a,b)=>empName(a).localeCompare(empName(b),'he'))}
 function barSub(h,m){const k='bar:'+h+'|'+m;S.barR=S.barR||{};if(!S.live[k]){S.live[k]=true;S.db.collection('barReports').where('hotel','==',h).where('month','==',m).onSnapshot(q=>{S.barR[h+'|'+m]=docsMap(q);render()},()=>{S.barR[h+'|'+m]=null;render()})}return S.barR[h+'|'+m]}
 function barMineSub(m){const k='barme:'+m;S.barMe=S.barMe||{};if(!S.live[k]){S.live[k]=true;S.db.collection('barReports').where('by','==',S.uid).where('month','==',m).onSnapshot(q=>{S.barMe[m]=docsMap(q);render()},()=>{S.barMe[m]=null;render()})}return S.barMe[m]}
 function barImgSub(id){S.barImgs=S.barImgs||{};if(S.barImgs[id]===undefined){S.barImgs[id]=null;fdb.doc('barImgs/'+id).get().then(d=>{S.barImgs[id]=d.exists?d.data().data:'';render()},()=>{S.barImgs[id]='';render()})}return S.barImgs[id]}
@@ -4739,7 +4752,7 @@ function srDefShift(){const hr=new Date().getHours();return hr>=5&&hr<11?'night'
 // rows of rooms (out of order / open faults): [{room, note}]
 function srRowsHTML(l,title,ph){const a=dv('sr',l,[]);return `<div class="f"><span>${title}</span>${a.map((r,i)=>`<div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="f" style="max-width:90px">מספר חדר<input type="text" inputmode="numeric" data-srrow="${l}|${i}|room" value="${esc(r.room||'')}"></label><label class="f" style="flex:3">פירוט<input type="text" data-srrow="${l}|${i}|note" value="${esc(r.note||'')}" placeholder="${ph}"></label><button type="button" class="btn sm ghost" data-act="sr-rm" data-l="${l}" data-i="${i}" aria-label="הסרה">×</button></div>`).join('')}<div><button type="button" class="btn sm" data-act="sr-add" data-l="${l}">+ הוספת חדר</button></div></div>`}
 // who can file a report: the hotel's active reception / duty staff (all active hotel staff if none)
-function srStaff(h){const all=Object.keys(S.emps).filter(u=>(S.emps[u].hotel||'main')===h&&isActive(u)&&!S.emps[u].manual);
+function srStaff(h){const all=Object.keys(S.emps).filter(u=>inHotel(u,h)&&isActive(u)&&!S.emps[u].manual);
   const rec=all.filter(u=>(S.emps[u].depts||[]).some(d=>d==='reception'||d==='ops'));return (rec.length?rec:all).sort((a,b)=>empName(a).localeCompare(empName(b),'he'))}
 // gap between the 420 report and the cash deposited (null when one of them is missing)
 // a cash gap paid out against an invoice: scan it, say how much was paid; it goes to expenses as an open invoice for approval
@@ -4961,7 +4974,7 @@ function crewOf(h,d,depts){const B=briefLoad(h,d),sched=B.sched||{},rq=B.reqs||[
   for(const [id,s] of Object.entries(B.shifts||{})){if(!depts.includes(s.dept)||!(+s.need))continue;let a=((sched.assign||{})[id]||[]).filter(u=>!rq.some(r=>r.type!=='extend'&&((r.from===id&&r.uid===u)||(r.type==='swap'&&r.to&&r.to===id&&r.peer===u))));
     for(const r of rq)if(r.type!=='extend'){if(r.to===id&&!a.includes(r.uid))a=[...a,r.uid];if(r.type==='swap'&&r.from===id&&r.peer&&!a.includes(r.peer))a=[...a,r.peer]}
     a.forEach(u=>{if(!on[u])on[u]=`${KMAP[s.kind]?.n||''} ${s.start}–${(sched.ext||{})[id]?.[u]||s.end}`})}
-  const others=Object.entries(S.emps||{}).filter(([u,e])=>!on[u]&&(e.hotel||'main')===h&&(e.depts||[]).some(x=>depts.includes(x))&&!e.mgmt).map(([u])=>u);
+  const others=Object.entries(S.emps||{}).filter(([u,e])=>!on[u]&&inH(e,h)&&(e.depts||[]).some(x=>depts.includes(x))&&!e.mgmt).map(([u])=>u);
   const by=a=>a.sort((x,y)=>empName(x).localeCompare(empName(y),'he'));
   return {on:by(Object.keys(on)).map(u=>({u,t:on[u]})),others:by(others)}}
 // occupancy may hold several marks at once (e.g. OD + RES), stored comma-joined: occ:{room:'oc,res'}; 'empty' stands alone
@@ -5060,7 +5073,7 @@ function vHk(){const hs=modHs('hk',hkHotels());if(!hs.length)return wrap(emptyBo
   const grid=Object.entries(floors).sort((a,b)=>+a[0]-+b[0]).map(([fl,rs])=>{const t=rs.map(r=>hkTile(h,r,D)).join('');return t?`<div class="hk-floor"><h4>קומה ${esc(fl)}</h4><div class="hk-grid">${t}</div></div>`:''}).join('');
   const dg=R.dorms.map(r=>{const t=R.bedsOf[r].map(b=>hkTile(h,b,D)).join('');return t?`<div class="hk-floor"><h4>${p&&R.beds?`<button class="btn sm ghost" data-act="hk-droom" data-r="${esc(r)}" data-h="${h}">חדר ${esc(r)} · סימון כל המיטות</button>`:`חדר ${esc(r)}`}</h4><div class="hk-grid">${t}</div></div>`:''}).join('');
   const rooms=`<div class="card">${R.dorms.length?'<h3>חדרים פרטיים</h3>':''}${grid||'<p class="muted">אין חדרים בסינון הזה.</p>'}${R.dorms.length?`<h3 style="margin-top:14px">חדרי דורמס${R.beds?` · ${R.beds} מיטות בחדר, כל מיטה בנפרד`:''}</h3>${dg||'<p class="muted">אין חדרים בסינון הזה.</p>'}`:''}</div>`;
-  const staff=Object.entries(S.emps||{}).filter(([,e])=>(e.hotel||'main')===h&&(e.depts||[]).includes('housekeeping')&&!e.mgmt).map(([,e])=>esc(e.name||'')).filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+  const staff=Object.entries(S.emps||{}).filter(([,e])=>inH(e,h)&&(e.depts||[]).includes('housekeeping')&&!e.mgmt).map(([,e])=>esc(e.name||'')).filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
   const staffCard=!lead&&staff.length?`<div class="card"><h3>צוות משק</h3><p style="margin:0">${staff.join(' · ')}</p></div>`:'';
   const legend=`<p class="muted" style="font-size:.82rem">${HK_CLEAN.map(([,c,n])=>`<b>${c}</b> ${n}`).join(' · ')} · ${HK_OCC.map(([v,c,n])=>v==='empty'?'<b>ריק</b> אין הזמנה':`<b>${c}</b> ${n}`).join(' · ')} · כל יום חדש מתחיל עם מצב הניקיון של אתמול, וחדר שהיה VC עובר לבד ל-VI · <b>VIP</b> אורח חשוב · <b>B</b> אורח Booking · <b>G</b> קבוצה (Group) · <b>3</b>/<b>4</b> אורחים · <b>SB</b> Split bed · <b>👶</b> Baby cot${full?'':' · מצב ההזמנה מתעדכן על ידי הקבלה'}</p>`;
   const back=!lead?'<div class="actions"><button class="btn" data-act="hk-board">חזרה לחדרים שלי</button></div>':'';
@@ -5283,14 +5296,14 @@ async function faultsFromReport(h,rows,name){if(!rows.length)return;let open=[];
     const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save('faults/'+id,{hotel:h,room:r.room,desc:r.note||'תקלה',status:'open',openedAt:Date.now(),openedBy:S.uid,openedByName:name||'',due:'',source:'report'})}}
 function vCosts(){
   const c=cfg(),w=S.week,cost=computeCost(w),max=Math.max(1,...Object.values(cost.dept));
-  const noPay=Object.keys(S.emps).filter(u=>hotelOf(u)===S.hotel&&isActive(u)&&!payLabel(u));
+  const noPay=Object.keys(S.emps).filter(u=>isHome(u)&&isActive(u)&&!payLabel(u));
   const head=`<section class="head"><div class="head-t"><h1>עלויות · ${weekLabel(w)}</h1>${S.sched.published?'<span class="pill ok">לפי סידור שפורסם</span>':'<span class="pill">לפי הטיוטה</span>'}</div>
     <div class="kpis">${kpi('עלות השבוע',ils(cost.total),`${fmtH(cost.hours)} שעות לתשלום`)}${kpi('הערכה חודשית',ils(cost.total*52/12),'השבוע × 4.33')}${kpi('עובדים שעתיים',ils(cost.hourlyT),'לפי שעות בפועל בסידור')}${kpi('עובדים גלובליים',ils(cost.globalT),'חלק שבועי מהשכר החודשי')}${kpi('עובדי מזומן',ils(cost.cashT),'שעות × סכום, בלי תוספות')}${kpi('מתנדבים',ils(cost.volT),`${cost.volFree} משמרות בחינם השבוע`)}${cost.housingT?kpi('הורדות מגורים',ils(-cost.housingT),'יורד מהנטו, מקוזז מהעלות'):''}</div>
     ${noPay.length?`<div class="notice">ל-${noPay.length} עובדים עוד לא הוגדר שכר, ולכן הם לא נכנסים לחישוב: ${noPay.slice(0,6).map(u=>esc(empName(u))).join(', ')}${noPay.length>6?'…':''}</div>`:''}</section>`;
   const bars=`<div class="card"><h3>לפי מחלקה</h3><div class="bars">${DEPTS.map(d=>`<div class="bar" style="--h:${d.h}"><span>${d.n}</span><div class="track"><div class="fill" style="width:${(Math.max(0,cost.dept[d.k])/max*100).toFixed(1)}%"></div></div><span class="val">${ils(cost.dept[d.k])}</span></div>`).join('')}</div>${cost.housingT?'<p class="muted" style="font-size:.82rem">הפילוח לפי מחלקה לפני הורדות מגורים.</p>':''}</div>`;
   const ids=Object.keys(cost.per).sort((a,b)=>cost.per[b].cost-cost.per[a].cost);
   const table=`<div class="card"><h3>לפי עובד</h3>${ids.length?`<div class="scroll-x"><table class="plain"><thead><tr><th>עובד</th><th>שכר</th><th class="num">משמרות</th><th class="num">שעות לתשלום</th><th class="num">מתוכן שבת</th><th class="num">מגורים</th><th class="num">עלות</th></tr></thead><tbody>
-    ${ids.map(u=>{const p=cost.per[u];return `<tr><td>${esc(empName(u))}${isHome(u)?'':` <span class="pill brass">מ${esc(hotelName(hotelOf(u)))}</span>`}</td><td class="muted">${esc(payLabel(u)||'לא הוגדר')}</td><td class="num">${p.shifts}${p.free?` <span class="muted">(${p.free} בחינם)</span>`:''}</td><td class="num">${fmtH(p.hours)}</td><td class="num">${fmtH(p.shab)}</td><td class="num">${p.housing?ils(-p.housing):'—'}</td><td class="num">${ils(p.cost)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">עוד אין שיבוצים או עובדים עם שכר לשבוע הזה.</p>'}</div>`;
+    ${ids.map(u=>{const p=cost.per[u];return `<tr><td>${esc(empName(u))}${hotelOf(u)===S.hotel?'':` <span class="pill brass">${isHome(u)?'משני · ':''}מ${esc(hotelName(hotelOf(u)))}</span>`}</td><td class="muted">${esc(payLabel(u)||'לא הוגדר')}</td><td class="num">${p.shifts}${p.free?` <span class="muted">(${p.free} בחינם)</span>`:''}</td><td class="num">${fmtH(p.hours)}</td><td class="num">${fmtH(p.shab)}</td><td class="num">${p.housing?ils(-p.housing):'—'}</td><td class="num">${ils(p.cost)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">עוד אין שיבוצים או עובדים עם שכר לשבוע הזה.</p>'}</div>`;
   const set=`<div class="card"><h3>הנחות החישוב</h3>
     <div class="row"><label class="f">תוספת עלות מעסיק (%)<input type="number" id="c_oh" min="0" max="100" data-f="cost.overhead" value="${esc(dv('cost','overhead',c.overhead))}"></label>
     <label class="f">תוספת שבת לשעתיים (%)<input type="number" id="c_sp" min="0" max="200" data-f="cost.shabbatPct" value="${esc(dv('cost','shabbatPct',c.shabbatPct))}"></label></div>
@@ -5303,18 +5316,21 @@ function vCosts(){
 /* ---------- employee: availability ---------- */
 // availability: every shift the employee could work (their departments × the shift kinds set for each department),
 // whether or not the manager has opened it — employees don't see which shifts are open
-function myShiftsFor(u,w){const e=S.emps[u];if(!e)return [];const h=isChain(u)?S.hotel:hotelOf(u),out=[],mgrView=u!==S.uid&&S.deptOnly;
-  for(const d of weekDates(w))for(const dept of (e.depts||[]))if(DMAP[dept]&&(!mgrView||deptOk(dept)))for(const k of KINDS)if(kindsFor(dept).includes(k.k)){
+function myShiftsFor(u,w){const e=S.emps[u];if(!e)return [];const out=[],mgrView=u!==S.uid&&S.deptOnly;
+  // the employee sees the opened shifts of every hotel they work in; a manager sees only the hotels they manage
+  let hs=isChain(u)?[S.hotel]:empHs(u);if(u!==S.uid&&S.admin&&!S.isOwner){const vis=visibleHotels();hs=hs.filter(h=>vis.includes(h))}
+  for(const h of hs)for(const d of weekDates(w))for(const dept of (e.depts||[]))if(DMAP[dept]&&(!mgrView||deptOk(dept)))for(const k of KINDS){
     const id=sid(d,dept,k.k,h),x=S.shifts[id];if(!x||!(+x.need>0))continue;const t=timesFor(dept,k.k);out.push([id,{date:d,dept,kind:k.k,start:x.start||t.s,end:x.end||t.e,hotel:h}])}
   return out.sort(([,a],[,b])=>a.date.localeCompare(b.date)||KORD[a.kind]-KORD[b.kind]||String(a.dept).localeCompare(b.dept))}
 function slotsHTML(u,w,locked,act){
-  const sh=myShiftsFor(u,w),slots=S.avail[u]?.slots||{};
+  const sh=myShiftsFor(u,w),slots=S.avail[u]?.slots||{},multiH=new Set(sh.map(([,s])=>s.hotel)).size>1;
   if(!sh.length)return (S.emps[u]?.depts||[]).some(k=>DMAP[k])?emptyBox('עוד לא נפתחו משמרות לשבוע הזה','כשהמנהל יפתח את המשמרות של השבוע, הן יופיעו כאן ואפשר יהיה לסמן זמינות.'):emptyBox('עוד לא נבחרו מחלקות','בוחרים מחלקות בלשונית הפרופיל, ואז אפשר לסמן זמינות.');
   return `<div class="days">${weekDates(w).map(d=>{const list=sh.filter(([,s])=>s.date===d);if(!list.length)return '';
     const full=list.every(([id])=>slots[id]);
     return `<div class="day"><div class="day-h"><span><b>יום ${DAYS[dow(d)]}</b> <span class="muted mono">${dm(d)}</span></span><button class="dayall" data-act="day-all" data-u="${u}" data-d="${d}" aria-pressed="${full}" ${locked?'disabled':''}>${full?'✓ ':''}כל היום</button></div>
       ${list.map(([id,s])=>{const on=!!slots[id],dp=DMAP[s.dept];return `<button class="slot ${on?'on':''}" style="--h:${dp.h}" data-act="${act}" data-u="${u}" data-id="${id}" aria-pressed="${on}" ${locked?'disabled':''}>
-        <span class="t"><b>${KMAP[s.kind].n} <span class="mono">${s.start}–${s.end}</span></b><small>${dp.n}</small></span><span class="box">${on?'✓':''}</span></button>`}).join('')}</div>`}).join('')}</div>`}
+        <span class="t"><b>${KMAP[s.kind].n} <span class="mono">${s.start}–${s.end}</span></b><small>${dp.n}${multiH?' · '+esc(hotelName(s.hotel)):''}</small></span><span class="box">${on?'✓':''}</span></button>`}).join('')}
+      <input type="text" class="av-alt" maxlength="60" data-avalt="${u}|${d}" value="${esc((S.avail[u]?.alt||{})[d]||'')}" placeholder="🕘 שעות אחרות שאפשר (למשל 10:00–14:00)" ${locked?'disabled':''}></div>`}).join('')}</div>`}
 function toggleAvail(u,id){
   const w=S.week,cur=S.avail[u]||{};const slots={...(cur.slots||{})};
   if(slots[id])delete slots[id];else slots[id]=true;
@@ -5325,7 +5341,8 @@ function writeAvail(u,slots,note,w){
   const maxw={...(cur.maxw||{})};for(const k of Object.keys(maxw))if(k<min)delete maxw[k];
   if(u===S.uid&&S.drafts.myav&&'maxw' in S.drafts.myav){const v=String(S.drafts.myav.maxw).trim();if(v==='')delete maxw[w];else maxw[w]=Math.max(0,Math.min(7,Math.round(+v)||0))}
   const subBy={...(cur.subBy||{})};for(const k of Object.keys(subBy))if(k<min)delete subBy[k];if(u!==S.uid)subBy[w]={uid:S.uid,name:S.meName||S.emps[S.uid]?.name||''};else delete subBy[w];
-  const doc={slots,note,sub,maxw,subBy,hotel:S.emps[u]?.hotel||S.hotel,updatedAt:Date.now()};S.avail[u]=doc;save('avail/'+u,doc);render()}
+  const alt={...(cur.alt||{})};for(const k of Object.keys(alt))if(k<min||!alt[k])delete alt[k];
+  const doc={slots,note,sub,maxw,subBy,alt,hotel:S.emps[u]?.hotel||S.hotel,updatedAt:Date.now()};S.avail[u]=doc;save('avail/'+u,doc);render()}
 function vAvail(){
   const me=S.emps[S.uid],w=S.week,c=cfg(),a=S.avail[S.uid]||{},locked=availLocked(),pub=!!S.sched.published,sub=a.sub?.[w];
   const cnt=Object.keys(a.slots||{}).filter(k=>k>=w&&k<=addDays(w,6)+'~').length;
@@ -5390,10 +5407,10 @@ function sheetCell(){
   return sheetHead(`${dp.n} · ${KMAP[s.kind].n}`,`יום ${DAYS[dow(s.date)]} ${dm(s.date)} · <span class="mono">${s.start}–${s.end}</span>`)+
   `<div class="actions" style="align-items:center"><span class="muted">צריך</span><div class="step on" style="--h:${dp.h}"><button data-act="need" data-id="${id}" data-dept="${s.dept}" data-date="${s.date}" data-kind="${s.kind}" data-n="-1" aria-label="פחות">−</button><b>${s.need}</b><button data-act="need" data-id="${id}" data-dept="${s.dept}" data-date="${s.date}" data-kind="${s.kind}" data-n="1" aria-label="יותר">+</button></div><span class="muted">עובדים · משובצים ${as.length}</span></div>
   <div class="actions" style="align-items:flex-end"><label class="f" style="width:auto">התחלה<input type="time" id="sh_s" data-f="sht.s" value="${esc(dv('sht','s',s.start))}"></label><label class="f" style="width:auto">סיום<input type="time" id="sh_e" data-f="sht.e" value="${esc(dv('sht','e',s.end))}"></label><button class="btn sm" data-act="sh-times" data-id="${id}">שינוי השעות של המשמרת הזו</button>${s.start!==timesFor(s.dept,s.kind).s||s.end!==timesFor(s.dept,s.kind).e?`<span class="pill brass">שעות מיוחדות</span>`:''}</div>
-  <div class="plist">${as.length?as.map(u=>`<div class="prow"><span class="who"><b>${esc(empName(u))}${isHome(u)?'':` <span class="pill brass">מ${esc(hotelName(hotelOf(u)))}</span>`}</b><small>${S.avail[u]?.slots?.[id]?'סימן/ה זמינות':isHome(u)?'שובץ/ה בלי שסימן/ה זמינות':'שיבוץ חריג ממלון אחר'}</small></span><button class="btn sm danger" data-act="as-rm" data-id="${id}" data-u="${u}">הסרה</button></div>`).join(''):'<p class="muted">עוד אין משובצים.</p>'}</div>
+  <div class="plist">${as.length?as.map(u=>`<div class="prow"><span class="who"><b>${esc(empName(u))}${hotelOf(u)===S.hotel?'':` <span class="pill brass">${isHome(u)?'משני · ':''}מ${esc(hotelName(hotelOf(u)))}</span>`}</b><small>${S.avail[u]?.slots?.[id]?'סימן/ה זמינות':isHome(u)?'שובץ/ה בלי שסימן/ה זמינות':'שיבוץ חריג ממלון אחר'}</small></span><button class="btn sm danger" data-act="as-rm" data-id="${id}" data-u="${u}">הסרה</button></div>`).join(''):'<p class="muted">עוד אין משובצים.</p>'}</div>
   <div class="sep"></div>
   <div class="panel-h"><h3>להוספה</h3><div class="actions"><label class="check"><input type="checkbox" id="sh_all" data-act="sh-all" ${S.sheet.all?'checked':''}> גם ממחלקות אחרות</label>${hotelIds().length>1?`<label class="check"><input type="checkbox" id="sh_other" data-act="sh-other" ${S.sheet.other?'checked':''}> גם ממלונות אחרים (חריג)</label>`:''}</div></div>
-  <div class="plist">${pool.length?pool.map(p=>`<div class="prow" style="flex-wrap:wrap"><span class="who"><b>${esc(empName(p.u))}${p.home?'':` <span class="pill brass">${esc(hotelName(hotelOf(p.u)))}</span>`}</b><small>${p.cf?`<span style="color:var(--warn)">${p.cf}</span>`:p.av?'<span style="color:var(--ok)">זמין/ה</span>':(!p.home&&p.day?'סימן/ה זמינות באותו יום במלון שלו':'לא סימן/ה זמינות')} · ${p.ld} משמרות השבוע${empMaxW(p.u)!==null?` · ביקש/ה עד ${empMaxW(p.u)}`:''}${minFor(p.u)?` · מינימום ${minFor(p.u)}`:''}</small></span><button class="btn sm ${p.av&&!p.cf?'pri':''}" data-act="as-add" data-id="${id}" data-u="${p.u}" ${pendingFor(id).some(([,r])=>r.uid===p.u)?'disabled':''}>${pendingFor(id).some(([,r])=>r.uid===p.u)?'ממתין לאישור':'שיבוץ'}</button>
+  <div class="plist">${pool.length?pool.map(p=>`<div class="prow" style="flex-wrap:wrap"><span class="who"><b>${esc(empName(p.u))}${p.home?'':` <span class="pill brass">${esc(hotelName(hotelOf(p.u)))}</span>`}</b><small>${p.cf?`<span style="color:var(--warn)">${p.cf}</span>`:p.av?'<span style="color:var(--ok)">זמין/ה</span>':(!p.home&&p.day?'סימן/ה זמינות באותו יום במלון שלו':'לא סימן/ה זמינות')} · ${p.ld} משמרות השבוע${empMaxW(p.u)!==null?` · ביקש/ה עד ${empMaxW(p.u)}`:''}${minFor(p.u)?` · מינימום ${minFor(p.u)}`:''}${(S.avail[p.u]?.alt||{})[s.date]?`<br><span style="color:var(--brass)">🕘 שעות אחרות ביום הזה: ${esc(S.avail[p.u].alt[s.date])}</span>`:''}</small></span><button class="btn sm ${p.av&&!p.cf?'pri':''}" data-act="as-add" data-id="${id}" data-u="${p.u}" ${pendingFor(id).some(([,r])=>r.uid===p.u)?'disabled':''}>${pendingFor(id).some(([,r])=>r.uid===p.u)?'ממתין לאישור':'שיבוץ'}</button>
     ${S.sheet.warn===p.u?`<div style="flex-basis:100%;margin-top:8px" class="notice">${esc(empName(p.u))} הגיש/ה זמינות ולא סימן/ה את המשמרת הזו.<div class="actions" style="margin-top:8px"><button class="btn sm pri" data-act="as-ask" data-id="${id}" data-u="${p.u}">שליחה לאישור העובד</button><button class="btn sm" data-act="as-add" data-id="${id}" data-u="${p.u}" data-force="1">שיבוץ בכל זאת</button></div></div>`:''}</div>`).join(''):'<p class="muted">אין עובדים נוספים במחלקה.</p>'}</div>`;
 }
 function sheetCellPublished(id,s,dp,as,pool){
@@ -5421,7 +5438,7 @@ function swapCardHTML(){const inc=swapIn(),mine=swapMine();if(!inc.length&&!mine
   ${mine.map(([rid,r])=>`<div class="prow" style="flex-wrap:wrap"><span class="who"><b>${esc(r.fromDesc)} ${st[r.status]||''}</b><small>${r.to?`בתמורה ל: ${esc(r.toDesc)} של ${esc(empName(r.peer))}`:`ל${esc(empName(r.peer))}`}${r.reply?` · "${esc(r.reply)}"`:''}</small></span>${['peer','mgr'].includes(r.status)?`<span class="actions"><button class="btn sm ghost" data-act="sw-cancel" data-r="${rid}">ביטול</button></span>`:''}</div>`).join('')}</div>
   <p class="muted" style="font-size:.82rem;margin:6px 0 0">החלפה נכנסת לסידור אחרי שהעובד השני מסכים והמנהל מאשר.</p></div>`}
 function sheetSwap(){const id=S.sheet.id,s=S.shifts[id];if(!s)return '';const h=hotelOfShift(s),d=S.drafts.sw||(S.drafts.sw={});
-  const peers=Object.keys(S.emps).filter(u=>u!==S.uid&&(S.emps[u].hotel||'main')===h&&(S.emps[u].depts||[]).includes(s.dept)&&isActive(u)&&!isMgmt(u)).sort((a,b)=>empName(a).localeCompare(empName(b),'he'));
+  const peers=Object.keys(S.emps).filter(u=>u!==S.uid&&inHotel(u,h)&&(S.emps[u].depts||[]).includes(s.dept)&&isActive(u)&&!isMgmt(u)).sort((a,b)=>empName(a).localeCompare(empName(b),'he'));
   const myD=S.emps[S.uid]?.depts||[];
   const theirs=d.peer?allWeekShifts().filter(([x,z])=>x!==id&&hotelOfShift(z)===h&&myD.includes(z.dept)&&z.date>=todayISO()&&asg(x).includes(d.peer)&&!asg(x).includes(S.uid)).sort(([,a],[,b])=>a.date.localeCompare(b.date)||KORD[a.kind]-KORD[b.kind]):[];
   return sheetHead('בקשת החלפה',esc(shiftDesc(id)))+`
@@ -5458,6 +5475,8 @@ function sheetEmp(){
   `<div class="row"><label class="f">שם מלא<input type="text" id="e_name" data-f="emp.name" value="${esc(dv('emp','name',e.name||''))}"></label><label class="f">טלפון<input type="tel" id="e_phone" dir="ltr" data-f="emp.phone" value="${esc(dv('emp','phone',e.phone||''))}"></label></div>
   <div class="row"><label class="f">תפקיד בסידור (טקסט חופשי)<input type="text" id="e_title" data-f="emp.title" value="${esc(dv('emp','title',e.title||''))}"></label>${(()=>{const J=jobList(),cur=dv('emp','job',((S.roles||{})[S.sheet.id]||{}).job||'');return isChain(S.sheet.id)&&!allHotelsP()?'':`<label class="f">תפקיד והרשאות<select id="e_job"><option value="">בלי תפקיד</option>${J.map(([id,j])=>`<option value="${id}" ${cur===id?'selected':''}>${esc(j.name||'')}</option>`).join('')}</select></label>`})()}${!S.emps[S.sheet.id]&&(hrHotels().length>1||allHotelsP())?`<label class="f">מלון בית<select id="e_hotel" data-f="emp.hotel">${hrHotels().concat(allHotelsP()?[CHAIN]:[]).map(h=>`<option value="${h}" ${h===dv('emp','hotel',e.hotel||S.hrH||S.hotel)?'selected':''}>${esc(hotelName(h))}</option>`).join('')}</select></label>`:''}</div>
   <div class="f"><span>מחלקות</span><div class="chips" style="gap:6px">${DEPTS.map(d=>`<button class="dchip ${depts.includes(d.k)?'':'off'}" style="--h:${d.h};cursor:pointer" data-act="emp-dept" data-k="${d.k}" aria-pressed="${depts.includes(d.k)}">${d.n}</button>`).join('')}</div></div>
+  ${(()=>{const home=S.emps[u]?(e.hotel||'main'):dv('emp','hotel',e.hotel||S.hrH||S.hotel);if(home===CHAIN||hotelIds().length<2)return '';const h2=dv('emp','hotels2',e.hotels2||[]),can=allHotelsP()?hotelIds():hrHotels(),opts=hotelIds().filter(h=>h!==home&&(can.includes(h)||h2.includes(h)));if(!opts.length)return '';
+    return `<div class="f"><span>מלונות משניים <small class="muted">· מלון ראשי: ${esc(hotelName(home))}. העובד יופיע גם בסידור ובהגשת המשמרות של המלונות שמסמנים כאן</small></span><div class="chips" style="gap:6px">${opts.map(h=>`<button class="dchip ${h2.includes(h)?'':'off'}" style="--h:var(--brass);cursor:pointer" data-act="emp-h2" data-h="${h}" aria-pressed="${h2.includes(h)}" ${can.includes(h)?'':'disabled'}>${esc(hotelName(h))}</button>`).join('')}</div></div>`})()}
   <label class="f">סוג עובד<select id="e_mgmt" data-f="emp.mgmt"><option value="" ${!dv('emp','mgmt',e.mgmt||'')?'selected':''}>עובד במשמרות (מגיש זמינות)</option>${Object.entries(MGMT).map(([k,n])=>`<option value="${k}" ${dv('emp','mgmt',e.mgmt||'')===k?'selected':''}>${n}${k==='noshift'?' (לא רואה הגשה וסידור)':' · לא נספר בהגשת משמרות'}</option>`).join('')}</select></label>
   ${e.want?`<p class="muted" style="font-size:.85rem">העובד ביקש כ-${esc(e.want)} משמרות בשבוע.</p>`:''}
   <div class="sep"></div><h3>שכר ועלות <span class="muted" style="font-weight:400;font-size:.85rem">· גלוי למנהלים בלבד</span></h3>
@@ -6051,11 +6070,11 @@ function setWeek(w){if(w===S.week){render();return}S.week=w;S.shifts={};S.scheds
 function subWeek(){S.unsub.forEach(f=>f());S.unsub=[];const w=S.week;
   S.unsub.push(S.db.collection('shifts').where('date','>=',w).where('date','<=',addDays(w,6)).onSnapshot(q=>{S.shifts=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},onErr));
   for(const h of subHotels())S.unsub.push(S.db.doc(schedPath(w,h)).onSnapshot(s=>{S.scheds[h]=s.exists?{assign:{},...s.data()}:{assign:{},published:false};render()},onErr));
-  S.subKey=hotelIds().join(',')}
+  S.subKey=hotelIds().join(',');S.h2Key=hotels2Of(S.uid).join(',')}
 // hotels whose schedules this person may read: managers by their hotels, hotel-scoped apps by role.hotels, an employee only their own hotel
 function subHotels(){if(S.isOwner)return hotelIds();const s=new Set();if(S.admin)visibleHotels().forEach(h=>s.add(h));
   if(S.can.gm||S.can.brief||S.can.front)scopeHs().forEach(h=>s.add(h));
-  if(!S.admin&&S.myHotel&&S.myHotel!==CHAIN)s.add(S.myHotel);return hotelIds().filter(h=>s.has(h))}
+  if(!S.admin&&S.myHotel&&S.myHotel!==CHAIN){s.add(S.myHotel);hotels2Of(S.uid).forEach(h=>s.add(h))}return hotelIds().filter(h=>s.has(h))}
 // events of the hotels this person sees: by settings.venues (a hotel without venues = all venues)
 async function quotesQ(){const db=S.db,all=db.collection('quotes');if(S.isOwner||S.can.ceo)return all;
   const hs=(S.role&&S.role.hotels)||[];if(!hs.length)return all;const vs=new Set();
@@ -6151,6 +6170,8 @@ const ACT={
     const emp={...e,name,phone:String(d.phone??e.phone??'').trim(),title:String(d.title??e.title??'').trim(),depts:d.depts??e.depts??[],mgmt:d.mgmt??e.mgmt??'',hotel:S.emps[u]?(e.hotel||'main'):(d.hotel??S.hrH??S.hotel),manual:e.manual??!S.emps[u],createdAt:e.createdAt||Date.now()};
     const mg={...m,payType:d.payType??m.payType??'hourly',rate:+(d.rate??m.rate??0)||0,monthly:+(d.monthly??m.monthly??0)||0,maxShifts:+(d.maxShifts??m.maxShifts??6)||0,minShifts:Math.max(0,+(d.minShifts??m.minShifts??0)||0),freeShifts:+(d.freeShifts??m.freeShifts??3)||0,volUnit:d.volUnit??m.volUnit??'shift',housing:+(d.housing??m.housing??0)||0,brk:String(d.brk??m.brk??'auto'),active:!!(d.active??(m.active!==false))};
     mg.hotel=emp.hotel||'main';
+    {const h2=(d.hotels2??e.hotels2??[]).filter(x=>x&&x!==emp.hotel&&x!==CHAIN&&hotelIds().includes(x));if(emp.hotel===CHAIN||!h2.length)delete emp.hotels2;else emp.hotels2=h2;
+      const was=e.hotels2||[],can=allHotelsP()?hotelIds():hrHotels();if((emp.hotels2||[]).some(x=>!was.includes(x)&&!can.includes(x))){toast('אפשר להוסיף רק מלונות שיש לך עליהם הרשאת עובדים');return}}
     if(emp.hotel===CHAIN&&!allHotelsP()){toast('רק מי שמנהל את כל המלונות יכול להעביר לרשת');return}
     if(emp.hotel!==CHAIN&&!hrHotels().includes(emp.hotel)){toast('אין לך הרשאת עובדים למלון הזה');return}
     const movedH=S.emps[u]&&(e.hotel||'main')!==emp.hotel;
@@ -6163,6 +6184,7 @@ const ACT={
   'emp-del':()=>{if(!S.can.hr)return;if(S.confirm!=='del'){S.confirm='del';render();return}const u=S.sheet.id;S.confirm=null;S.sheet=null;
     delete S.emps[u];delete S.avail[u];save('employees/'+u,null);if(!S.empLite){delete S.mgr[u];save('mgr/'+u,null)}save('avail/'+u,null);render();toast('העובד נמחק')},
   'av-t':D=>toggleAvail(D.u,D.id),
+  'emp-h2':D=>{const e=S.emps[S.sheet.id]||{},d=S.drafts.emp=S.drafts.emp||{},cur=d.hotels2??(e.hotels2||[]);d.hotels2=cur.includes(D.h)?cur.filter(x=>x!==D.h):[...cur,D.h];renderSheet()},
   'day-all':D=>{const u=D.u;if(u===S.uid&&!S.admin&&availLocked())return;
     const cur=S.avail[u]||{},slots={...(cur.slots||{})},ids=myShiftsFor(u,S.week).filter(([,s])=>s.date===D.d).map(([id])=>id);
     const full=ids.every(id=>slots[id]);ids.forEach(id=>{if(full)delete slots[id];else slots[id]=true});
@@ -7550,12 +7572,19 @@ async function start(u){
   const afterSettings=()=>{if(!S.admin&&S.tab==='avail'&&S.week!==openWeek())setWeek(openWeek());else render()};
   if(setIds()===null)db.collection('settings').onSnapshot(q=>{S.settingsAll=docsMap(q);afterSettings()},onErr);
   else for(const h of setIds())db.doc('settings/'+h).onSnapshot(d=>{if(d.exists)S.settingsAll[h]=d.data();afterSettings()},onErr);
-  ((S.admin||S.can.perms||S.can.hr)?(S.scoped?db.collection('employees').where('hotel','in',S.role.hotels.concat(S.can.hr&&!S.role.hotels.includes(CHAIN)?[CHAIN]:[]).slice(0,30)):db.collection('employees')):db.collection('employees').where('hotel','==',S.myHotel||S.hotel)).onSnapshot(q=>{S.emps=docsMap(q);S.empsLoaded=true;
+  // scoped managers also load employees of other hotels who work here as a secondary hotel (hotels2), with their availability and pay
+  if((S.admin||S.can.hr)&&S.scoped&&S.role.hotels.length){const hs=S.role.hotels.filter(h=>h!==CHAIN).slice(0,10);if(hs.length)db.collection('employees').where('hotels2','array-contains-any',hs).onSnapshot(q=>{S.emps2=docsMap(q);S.emps={...S.emps2,...(S.empsA||{})};
+    for(const u of Object.keys(S.emps2)){if(!S.live['av2:'+u]){S.live['av2:'+u]=true;db.doc('avail/'+u).onSnapshot(x=>{if(x.exists){S.avail[u]=x.data();render()}},()=>{})}
+      if(!S.deptOnly&&!S.live['mg2:'+u]){S.live['mg2:'+u]=true;db.doc('mgr/'+u).onSnapshot(x=>{if(x.exists){S.mgr[u]=x.data();render()}},()=>{})}}
+    render()},()=>{})}
+  ((S.admin||S.can.perms||S.can.hr)?(S.scoped?db.collection('employees').where('hotel','in',S.role.hotels.concat(S.can.hr&&!S.role.hotels.includes(CHAIN)?[CHAIN]:[]).slice(0,30)):db.collection('employees')):db.collection('employees').where('hotel','==',S.myHotel||S.hotel)).onSnapshot(q=>{S.empsA=docsMap(q);S.emps={...(S.emps2||{}),...S.empsA};S.empsLoaded=true;
+    if(!S.admin&&S.emps[S.uid]&&S.ready&&hotels2Of(S.uid).join(',')!==(S.h2Key||''))subWeek();
     if(!S.admin&&S.emps[S.uid]&&!isChain(S.uid)){const h=hotelOf(S.uid);if(h!==S.hotel){S.hotel=h;if(S.tab==='avail'&&S.week!==openWeek()){setWeek(openWeek());return}}}
     render()},onErr);
+  const keep2=o=>Object.fromEntries(Object.entries(o||{}).filter(([u])=>S.emps2&&S.emps2[u]));
   const scopedQ=c=>S.scoped?db.collection(c).where('hotel','in',S.role.hotels):db.collection(c);
   const availQ=()=>S.scoped?db.collection('avail').where('hotel','in',S.role.hotels.concat([CHAIN]).slice(0,30)):db.collection('avail');
-  if(S.admin||S.can.hr){if(!S.deptOnly||S.can.hr)scopedQ('mgr').onSnapshot(q=>{S.mgr=docsMap(q);render()},onErr);availQ().onSnapshot(q=>{S.avail=docsMap(q);render()},onErr)}
+  if(S.admin||S.can.hr){if(!S.deptOnly||S.can.hr)scopedQ('mgr').onSnapshot(q=>{S.mgr={...keep2(S.mgr),...docsMap(q)};render()},onErr);availQ().onSnapshot(q=>{S.avail={...keep2(S.avail),...docsMap(q)};render()},onErr)}
   if(!S.admin){db.doc('avail/'+S.uid).onSnapshot(s=>{if(s.exists)S.avail[S.uid]=s.data();render()},onErr)}
   if(S.can.perms||S.can.hr)db.collection('roles').onSnapshot(q=>{S.roles=docsMap(q);render()},onErr);
   if(S.isOwner){migrateHotelFields();setTimeout(srPubBackfill,4000)}

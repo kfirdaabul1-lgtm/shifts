@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=a7b17aea12"></script>
+<script src="lang.js?v=099f4f5e2f"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4592,9 +4592,14 @@ function vFront(){const hs=modHs('front',scopeHs());if(!hs.length)return wrap(em
   const G=Object.values(grpFrSub(h)||{}).filter(g=>['confirmed','option'].includes(g.status));
   const arr=bkL.filter(b=>b.ci===t).reduce((a,b)=>a+nRooms(b),0)+G.filter(g=>grpSegs(g).some(z=>z.ci===t)).reduce((a,g)=>a+(+g.rooms||0),0);
   const dep=bkL.filter(b=>b.co===t).reduce((a,b)=>a+nRooms(b),0)+G.filter(g=>grpSegs(g).some(z=>z.co===t)).reduce((a,g)=>a+(+g.rooms||0),0);
+  // owner, Dec 10: with a fresh Optima 220 file (last 24 h) arrivals/departures of today come from it; else computed from bookings
+  if(optLinked(h))o220Sub(h);
+  const O2=(S.o220||{})[h],o2At=O2&&(typeof O2.fcAt==='number'?O2.fcAt:O2.fcAt&&O2.fcAt.toMillis?O2.fcAt.toMillis():0),o2D=O2&&O2.days&&O2.days[t];
+  const o2ok=o2At&&Date.now()-o2At<864e5&&o2D,o2v=k=>o2D&&o2D[k]&&o2D[k].o!=null&&o2D[k].o!==''?o2D[k].o:null;
+  const arrO=o2ok?o2v('arr'):null,depO=o2ok?o2v('dep'):null;
   const HKD=hkSub(h,hkToday(h)),trtLeft=k=>{if(!HKD||HKD.__err)return '—';const T=HKD.trt||{},dn=HKD.trtDone||{},all=Object.keys(T).filter(r=>T[r]===k);return all.length?`${all.filter(r=>!dn[r]).length} / ${all.length}`:'0'};
   const miss=frontBkList(h).filter(([,b])=>bkMiss(b)).length,HK=briefHk(h,t),ready=HK&&HK.res?`${HK.ready.length} / ${HK.res.length}`:'—';
-  const kp=`<div class="kpis fr-kpis">${kpi('הגעות היום',arr)}${kpi('עזיבות היום',dep)}${kpi('הזמנות בלי חדר',miss,'','')}${kpi('חדרים מוכנים לצ׳ק אין',ready)}${kpi('Deep refresh שנשארו',trtLeft('full'))}${kpi('Refresh שנשארו',trtLeft('ref'))}${kpi('קריאות פתוחות',nHk+nPub)}${kpi('תקלות פתוחות',openF.length)}</div>`;
+  const kp=`<div class="kpis fr-kpis">${arrO!=null?kpi('הגעות היום',arrO,'לפי Optima'):kpi('הגעות היום',arr)}${depO!=null?kpi('עזיבות היום',depO,'לפי Optima'):kpi('עזיבות היום',dep)}${kpi('הזמנות בלי חדר',miss,'','')}${kpi('חדרים מוכנים לצ׳ק אין',ready)}${kpi('Deep refresh שנשארו',trtLeft('full'))}${kpi('Refresh שנשארו',trtLeft('ref'))}${kpi('קריאות פתוחות',nHk+nPub)}${kpi('תקלות פתוחות',openF.length)}</div>`;
   const tab=S.frTab||'hk',TABS=[['hk','קריאת משק',nHk],['pub','שטח ציבורי',nPub],['flt','תקלה',openF.length],['cmp','תלונת אורח',cmps.length]];
   const quick=`<div class="card fr-quick"><h3>פתיחה מהירה</h3><div class="fr-tabs" role="tablist">${TABS.map(([k,n,c])=>`<button type="button" role="tab" aria-selected="${k===tab}" class="fr-tab ${k===tab?'on':''}" data-act="fr-tab" data-v="${k}">${n}${c?` <span class="pill warn">${c}</span>`:''}</button>`).join('')}</div></div>`+
     ({hk:callsCardHTML,pub:pubCardHTML,flt:frontFaultsHTML,cmp:frontCmpHTML}[tab])(h);

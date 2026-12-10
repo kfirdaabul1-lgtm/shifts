@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=840dd041db"></script>
+<script src="lang.js?v=9afea215fd"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5299,11 +5299,11 @@ function vCosts(){
 // whether or not the manager has opened it — employees don't see which shifts are open
 function myShiftsFor(u,w){const e=S.emps[u];if(!e)return [];const h=isChain(u)?S.hotel:hotelOf(u),out=[];
   for(const d of weekDates(w))for(const dept of (e.depts||[]))if(DMAP[dept])for(const k of KINDS)if(kindsFor(dept).includes(k.k)){
-    const id=sid(d,dept,k.k,h),t=timesFor(dept,k.k);out.push([id,{date:d,dept,kind:k.k,start:t.s,end:t.e,hotel:h}])}
+    const id=sid(d,dept,k.k,h),x=S.shifts[id];if(!x||!(+x.need>0))continue;const t=timesFor(dept,k.k);out.push([id,{date:d,dept,kind:k.k,start:x.start||t.s,end:x.end||t.e,hotel:h}])}
   return out.sort(([,a],[,b])=>a.date.localeCompare(b.date)||KORD[a.kind]-KORD[b.kind]||String(a.dept).localeCompare(b.dept))}
 function slotsHTML(u,w,locked,act){
   const sh=myShiftsFor(u,w),slots=S.avail[u]?.slots||{};
-  if(!sh.length)return emptyBox('עוד לא נבחרו מחלקות','בוחרים מחלקות בלשונית הפרופיל, ואז אפשר לסמן זמינות.');
+  if(!sh.length)return (S.emps[u]?.depts||[]).some(k=>DMAP[k])?emptyBox('עוד לא נפתחו משמרות לשבוע הזה','כשהמנהל יפתח את המשמרות של השבוע, הן יופיעו כאן ואפשר יהיה לסמן זמינות.'):emptyBox('עוד לא נבחרו מחלקות','בוחרים מחלקות בלשונית הפרופיל, ואז אפשר לסמן זמינות.');
   return `<div class="days">${weekDates(w).map(d=>{const list=sh.filter(([,s])=>s.date===d);if(!list.length)return '';
     const full=list.every(([id])=>slots[id]);
     return `<div class="day"><div class="day-h"><span><b>יום ${DAYS[dow(d)]}</b> <span class="muted mono">${dm(d)}</span></span><button class="dayall" data-act="day-all" data-u="${u}" data-d="${d}" aria-pressed="${full}" ${locked?'disabled':''}>${full?'✓ ':''}כל היום</button></div>

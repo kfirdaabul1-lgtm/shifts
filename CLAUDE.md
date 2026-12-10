@@ -27,7 +27,7 @@ Chain staff: employees with `hotel:'chain'` (management/office; join code made i
 ## Roles added later
 - `ceo`: the CEO tab in index.html (`#ceo`, `vCeo`/`ceoCompute`): monthly labor cost per hotel from all schedules + `mgr`, next to approved-quote revenue (net of VAT). Read-only access to `mgr`, `settings`, `quotes`, `config`.
 - `dept` (department manager): `S.deptOnly`; sees only Schedule + Open shifts tabs for `role.depts` (`deptOk`, `myDEPTS`), never pay/costs, cannot publish. Rules: `deptManages`/`hotelStaff`; needs at least one hotel. Mutually exclusive with `shifts`.
-- Employees see every shift of their departments in availability (not only open ones). After publishing, the Schedule tab has "PDF להדפסה" / "תמונה" (`printSchedule`, one landscape A4 page).
+- Employees see only the shifts the manager OPENED for that week in availability (Dec 10, owner; was every shift of their departments): `myShiftsFor` keeps only kinds whose `shifts/{id}` exists with need > 0 (times from the doc); no opened shift → "עוד לא נפתחו משמרות לשבוע הזה". After publishing, the Schedule tab has "PDF להדפסה" / "תמונה" (`printSchedule`, one landscape A4 page).
 
 ## Added Oct 2026
 - Requests also have `type:'extend'` ({shift, hours, newEnd}); approved ones overlay via `endFor(id,u)`/`withEnd`, and `bakeApproved` writes them to the schedule doc's `ext` map ({shiftId:{uid:end}}). Costs (computeCost, ceoCompute) use the per-person end.

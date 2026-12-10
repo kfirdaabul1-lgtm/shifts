@@ -446,6 +446,7 @@ body.nx .card,body.nx .kpi,body.nx .prow{background:rgba(10,20,40,.82)}body.nx .
 .fr-repb{margin-inline-start:auto}
 .wa-hum{display:inline-block;background:#E23022;color:#fff;font-weight:700;border-radius:999px;padding:1px 8px;font-size:.78rem;margin-inline-end:4px}
 tr.hrow{cursor:pointer}tr.hrow:hover td{background:color-mix(in srgb,var(--gold,#B08D57) 10%,transparent)}.hfix{font-size:.8rem}
+.o220w{overflow:auto;max-height:calc(100dvh - 230px);-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:6px}.o220t{border-collapse:separate;border-spacing:0;min-width:100%}.o220t th,.o220t td{white-space:nowrap;background:var(--surface,#FFFDF8)}.o220t thead th{position:sticky;top:0;z-index:2}.o220t th:first-child,.o220t td:first-child{position:sticky;inset-inline-start:0;z-index:1;box-shadow:inset -1px 0 0 var(--line)}.o220t thead th:first-child{z-index:3}
 </style>
 </head>
 <body>
@@ -4291,7 +4292,7 @@ function sheetO220(){const h=S.sheet.h;o220Sub(h);const c=S.o220[h];const head=s
   if(c==null)return head+'<p class="muted">טוען…</p>';if(c.err)return head+'<p class="muted">אין הרשאה או שלא הצלחתי לטעון.</p>';if(!c.days)return head+'<div class="notice">עוד לא הגיע דוח 220 מ-Optima למלון הזה.</div>';
   const t=todayISO(),ds=Object.keys(c.days).sort();
   return head+`<p class="muted" style="margin:0 0 8px">הדוח מ-Optima נוצר ב-${c.fcAt?dm(new Date(c.fcAt).toISOString().slice(0,10))+' '+hmOf(c.fcAt):''}, והמספרים כאן הם של Optima.</p>
-  <div class="scroll-x"><table class="plain"><thead><tr><th>יום</th>${O220C.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${ds.map(d=>{const r=c.days[d]||{};return `<tr style="${d<t?'opacity:.55':''}"><td><b>${DAYS[dow(d)]} ${dm(d)}</b>${d===t?' <small>היום</small>':''}</td>${O220C.map(([k])=>{const x=r[k];if(!x)return '<td class="muted">—</td>';return `<td>${x.o}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+  <div class="o220w"><table class="plain o220t"><thead><tr><th>יום</th>${O220C.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${ds.map(d=>{const r=c.days[d]||{};return `<tr style="${d<t?'opacity:.55':''}"><td><b>${DAYS[dow(d)]} ${dm(d)}</b>${d===t?' <small>היום</small>':''}</td>${O220C.map(([k])=>{const x=r[k];if(!x)return '<td class="muted">—</td>';return `<td>${x.o}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
   `}
 function sheetFrSched(){const w=S.week,sh=weekShifts(),depts=DEPTS.filter(d=>sh.some(([,s])=>s.dept===d.k));
   const nav=`<div class="actions" style="align-items:center;margin-bottom:8px"><button class="btn sm" data-act="week" data-d="-7" aria-label="שבוע קודם">›</button><b class="mono">${weekLabel(w)}</b><button class="btn sm" data-act="week" data-d="7" aria-label="שבוע הבא">‹</button></div>`;

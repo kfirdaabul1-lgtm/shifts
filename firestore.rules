@@ -297,7 +297,7 @@ service cloud.firestore {
       allow update: if (signedIn() && request.auth.uid == uid && isEmployee() && request.resource.data.hotel == myHotel())
         || (manages(hotelOf(resource.data)) && manages(hotelOf(request.resource.data)))
         || (hrIn(hotelOf(resource.data)) && hrIn(hotelOf(request.resource.data)))
-        || (uid.matches('m_.*') && deptMgr(hotelOf(resource.data)) && deptMgr(hotelOf(request.resource.data))
+        || (uid.matches('m_.*') && deptMgr(hotelOf(resource.data)) && deptMgr(hotelOf(request.resource.data)))
         || (deptMgr(hotelOf(resource.data)) && hotelOf(request.resource.data) == hotelOf(resource.data) && deptOfMine(uid));
       allow delete: if (signedIn() && request.auth.uid == uid) || manages(hotelOf(resource.data)) || hrIn(hotelOf(resource.data))
         || (uid.matches('m_.*') && (deptMgr(hotelOf(resource.data)) || gmIn(hotelOf(resource.data))));

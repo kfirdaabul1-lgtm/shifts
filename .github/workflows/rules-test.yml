@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: cd tests && npm install --no-audit --no-fund
-      - run: npx -y firebase-tools@latest emulators:exec --only firestore --project demo-rules "node tests/h2.rules.test.js"
+      - run: npx -y firebase-tools@latest emulators:exec --config tests/firebase.json --only firestore --project demo-rules "node tests/h2.rules.test.js"

@@ -4589,7 +4589,9 @@ function vFront(){const hs=modHs('front',scopeHs());if(!hs.length)return wrap(em
   const t=todayISO(),fCalls=Object.values(callsSub(h)||{}),openCalls=fCalls.filter(c=>c.status==='open'),nHk=openCalls.filter(c=>c.kind!=='pub').length,nPub=openCalls.filter(c=>c.kind==='pub').length;
   const openF=faultsOf(h).filter(([,f])=>f.status!=='done'),cmps=Object.entries(frontCmpSub(h)||{});
   const BK=bkHotelSub(h)||{},bkL=Object.values(BK).filter(b=>b.status!=='cancelled'),nRooms=b=>Math.max(1,(b.rooms||[]).length);
-  const G=Object.values(grpFrSub(h)||{}).filter(g=>['confirmed','option'].includes(g.status));
+  const gN=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),oG={};bkL.forEach(b=>{if(b.src==='optima'&&b.group&&b.ci)(oG[gN(b.group)]=oG[gN(b.group)]||[]).push([b.ci,b.co||addDays(b.ci,1)])});
+  const oHas=g=>[g.optimaGroup,g.name].filter(Boolean).some(n=>(oG[gN(n)]||[]).some(([a,z])=>a<(g.co||addDays(g.ci,1))&&g.ci<z)); // Dec 10: Optima already holds this group's rooms
+  const G=Object.values(grpFrSub(h)||{}).filter(g=>['confirmed','option'].includes(g.status)&&g.ci&&!oHas(g));
   const arr=bkL.filter(b=>b.ci===t).reduce((a,b)=>a+nRooms(b),0)+G.filter(g=>grpSegs(g).some(z=>z.ci===t)).reduce((a,g)=>a+(+g.rooms||0),0);
   const dep=bkL.filter(b=>b.co===t).reduce((a,b)=>a+nRooms(b),0)+G.filter(g=>grpSegs(g).some(z=>z.co===t)).reduce((a,g)=>a+(+g.rooms||0),0);
   // owner, Dec 10: with a fresh Optima 220 file (last 24 h) arrivals/departures of today come from it; else computed from bookings

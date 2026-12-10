@@ -2331,8 +2331,10 @@ async function tenDaysCalc(h, hotelName, today, len) {
   const stays = (ci, co, d) => ci && ci <= d && d < (co || isoAdd(ci, 1));
   const bq = await db.collection('bookings').where('hotel', '==', h).get();
   // Optima group names present in the bookings: a group linked to one of them is already counted line by line (Dec 9, double count fix)
-  const gN = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), optGrp = new Set();
-  bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled') optGrp.add(gN(b.group)); });
+  const gN = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), optGrp = new Map();
+  bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled' && b.ci) { const k = gN(b.group); if (!optGrp.has(k)) optGrp.set(k, []); optGrp.get(k).push([b.ci, b.co || isoAdd(b.ci, 1)]); } });
+  // Dec 10 (owner): a group whose Optima code OR name matches Optima group bookings with overlapping dates is skipped (Optima already holds its rooms)
+  const optHas = (g) => [g.optimaGroup, g.name].filter(Boolean).some((n) => (optGrp.get(gN(n)) || []).some(([a, z]) => a < (g.co || isoAdd(g.ci, 1)) && g.ci < z));
   bq.forEach((x) => {
     const b = x.data() || {}; if (b.status === 'cancelled' || !b.ci) return;
     const co = b.co || isoAdd(b.ci, 1); if (co <= from || b.ci > days[days.length - 1]) return;
@@ -2353,7 +2355,7 @@ async function tenDaysCalc(h, hotelName, today, len) {
   const gq = await db.collection('groups').where('hotel', '==', h).get();
   gq.forEach((x) => {
     const g = x.data() || {}; if (!['confirmed', 'option'].includes(g.status) || !g.ci) return;
-    if (g.optimaGroup && optGrp.has(gN(g.optimaGroup))) return; // its rooms come from the Optima bookings
+    if (optHas(g)) return; // its rooms come from the Optima bookings
     const rooms = +g.rooms || 0, pax = +g.pax || 0, DB = {};
     (g.dayBoards || []).forEach((y) => { if (y && y.d) DB[y.d] = tdBoard(y.b); });
     const bOf = (night) => DB[night] || tdBoard(g.board);

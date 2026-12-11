@@ -40,4 +40,15 @@ const n = (t, m) => console.log(`${t}: ${m}`);
     const b = j.builds || []; const sec = b.reduce((a, x) => a + (x.startTime && x.finishTime ? (Date.parse(x.finishTime) - Date.parse(x.startTime)) / 1000 : 0), 0);
     n('Cloud Build ' + loc, b.length + ' builds' + (j.nextPageToken ? '+' : '') + ', ' + Math.round(sec / 60) + ' build-minutes');
   }
-})().then(() => process.exit(0), (e) => { n('ERROR', String(e.message || e).slice(0, 200)); process.exit(1); });
+})().then(() => setTimeout(() => process.exit(0), 15000), (e) => { n('ERROR', String(e.message || e).slice(0, 200)); process.exit(1); });
+// collection sizes (count aggregation, cheap)
+(async () => {
+  const db = admin.firestore();
+  for (const c of ['bookings', 'groups', 'hk', 'waChats', 'leads', 'quotes', 'employees', 'optimaHkQueue', 'campaigns', 'agentLog', 'shifts']) {
+    try { const r = await db.collection(c).count().get(); n('Docs ' + c, r.data().count); } catch (e) { n('Docs ' + c, 'err'); }
+  }
+  for (const h of ['main', 'hezj3h4cj', 'h9xtmhzkm', 'hq4tapo0a']) {
+    const r = await db.collection('bookings').where('hotel', '==', h).count().get(); const g = await db.collection('groups').where('hotel', '==', h).count().get();
+    n('Hotel ' + h, 'bookings ' + r.data().count + ' groups ' + g.data().count);
+  }
+})();

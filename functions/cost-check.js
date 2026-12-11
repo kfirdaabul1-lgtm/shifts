@@ -1,5 +1,5 @@
 // Read-only: what uses the Google Cloud budget (Dec 11). Monitoring metrics + Artifact Registry size + Cloud Build count. Prints numbers/names of services only.
-const admin = require('firebase-admin');
+const admin = require('firebase-admin'); admin.initializeApp();
 const P = 'hotel-shifts';
 const n = (t, m) => console.log(`${t}: ${m}`);
 (async () => {

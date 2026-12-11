@@ -168,7 +168,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       const raw = Array.isArray(b.items) ? b.items : [];
       if (raw.length > 300) { res.status(400).json({ error: 'too many items' }); return; }
       const win = b.window && iso(b.window.from) && iso(b.window.to) ? { from: b.window.from, to: b.window.to } : null;
-      let saved = 0, skipped = 0; const bad = [], outRooms = [], planDays = new Set();
+      let saved = 0, skipped = 0, grpTouched = false; const bad = [], outRooms = [], planDays = new Set();
       const td = ilDate(new Date(now)), tm = new Date(Date.parse(td + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
       // which board days (today / tomorrow) a booking's room assignment touches — rid:room of live lines staying that day
       const asg = (rooms, d) => (rooms || []).filter((r) => r.stay !== 'cancelled' && (r.ci || '') <= d && (r.co || '') >= d).map((r) => (r.rid || '') + ':' + (r.room || '')).sort().join(',');
@@ -180,14 +180,15 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
           if (m.skip) return m;
           if (!cur.exists && m.up.status === 'cancelled') return { skip: 'new-cancelled' }; // cancelled before the app ever saw it
           const seenOnly = { optSnap: snap, ...(b.full ? { optSeenAt: now } : {}) };
-          if (m.same && !m.firstTime) { tx.set(ref, seenOnly, { merge: true }); return { skip: 'same' }; }
+          // cost (Dec 11): an unchanged booking is stamped at most once an hour (optSnap keeps xUnsure's 2-hour check right; optSeenAt every 12 h on full exports)
+          if (m.same && !m.firstTime) { if (snap - (+cd.optSnap || 0) > 36e5 || (b.full && now - (+cd.optSeenAt || 0) > 12 * 36e5)) tx.set(ref, seenOnly, { merge: true }); return { skip: 'same' }; }
           tx.set(ref, { ...m.up, hotel: hid, conf: it.conf, src: 'optima', by: 'optima', updatedAt: now, ...seenOnly, optSeenAt: now, ...(cur.exists ? {} : { createdAt: now }),
             hist: admin.firestore.FieldValue.arrayUnion({ at: now, mt: snap, action: 'optima', ...(m.gone.length ? { gone: m.gone } : {}) }) }, { merge: true });
-          const after = m.up.rooms || cd.rooms || [];
+          const after = m.up.rooms || cd.rooms || []; if (cd.group) m.grp = true;
           for (const d of [td, tm]) if (asg(cd.rooms, d) !== asg(after, d)) planDays.add(d);
           return m;
         });
-        if (r.skip) skipped++; else { saved++; outRooms.push(...(r.out || [])); }
+        if (r.skip) skipped++; else { saved++; outRooms.push(...(r.out || [])); if (it.group || r.grp) grpTouched = true; }
       }
       await db.doc('optimaState/' + hotel).set({ hotelId: hid, lastAt: now, lastSnap: snap, lastItems: raw.length, lastSaved: saved, lastBad: bad.length, ...(b.full ? { fullAt: now } : {}) }, { merge: true });
       try { await checkoutPush(hid, [...new Set(outRooms)]); } catch (e) { console.warn('optima checkout push', e.message); }
@@ -195,7 +196,9 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       // room assignment for today/tomorrow changed → Aliana rebuilds the housekeeping plan (opsHkPlanConfirm reacts to optReq)
       for (const d of planDays) { try { await db.doc('hkPlan/' + hid + '__' + d).set({ hotel: hid, date: d, optReq: now }, { merge: true }); } catch (e) { console.warn('hkPlan optReq', e.message); } }
       // Optima group bookings → groups (rooms + rooming lines), owner Nov 28
-      if (saved) { try { await require('./grpopt.js')(db, { write: true, today: td, hotel: hid }); } catch (e) { console.warn('grpopt', e.message); } }
+      // cost (Dec 11): only when a saved booking is (or was) a group booking, at most every 10 minutes per hotel (grpOptSync catches the rest)
+      if (saved && grpTouched) { try { const st = (await db.doc('optimaState/' + hotel).get()).data() || {};
+        if (now - (+st.grpAt || 0) > 6e5) { await db.doc('optimaState/' + hotel).set({ grpAt: now }, { merge: true }); await require('./grpopt.js')(db, { write: true, today: td, hotel: hid }); } } catch (e) { console.warn('grpopt', e.message); } }
       res.json({ ok: true, saved, skipped, bad });
     } catch (e) { console.error('optimaIngest', e); res.status(500).json({ error: 'server' }); }
   });

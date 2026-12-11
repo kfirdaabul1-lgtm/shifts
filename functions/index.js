@@ -2391,8 +2391,17 @@ async function tenDaysWrite(h, N, days) {
   }
   return n;
 }
-async function tenDaysAll() {
-  const today = ilDate(new Date()), hs = await db.collection('hotels').get(); let n = 0;
+// cost (Dec 11, owner: the Google budget alert): skip a run when no booking/group changed since the last full run (2 cheap reads);
+// a full run still happens when the day changes and at least every 2 hours.
+async function bkChangedSince(at) {
+  const [b, g] = await Promise.all([db.collection('bookings').where('updatedAt', '>', at).limit(1).get(), db.collection('groups').where('updatedAt', '>', at).limit(1).get()]);
+  return !b.empty || !g.empty;
+}
+async function tenDaysAll(force) {
+  const today = ilDate(new Date()), sref = db.doc('optimaState/tdAuto'), st = (await sref.get()).data() || {}, t0 = Date.now();
+  if (!force && st.day === today && t0 - (+st.at || 0) < 2 * 36e5 && !(await bkChangedSince(+st.at || 0))) return 0;
+  await sref.set({ at: t0, day: today });
+  const hs = await db.collection('hotels').get(); let n = 0;
   for (const d of hs.docs) { try { n += await tenDaysOne(d.id, (d.data() || {}).name || '', today); } catch (e) { console.error('tenDays', d.id, e); } }
   return n;
 }
@@ -2434,7 +2443,11 @@ exports.optima220Morning = functions.region(REGION).pubsub.schedule('30 7 * * *'
   return null;
 });
 exports.tenDaysAuto = functions.region(REGION).pubsub.schedule('every 15 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await tenDaysAll(); return null; });
-exports.grpOptSync = functions.region(REGION).pubsub.schedule('every 30 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await require('./grpopt.js')(db, { write: true, today: ilDate(new Date()) }); return null; }); // group rooming lines from Optima group bookings (owner, Nov 28)
+exports.grpOptSync = functions.region(REGION).pubsub.schedule('every 30 minutes').timeZone('Asia/Jerusalem').onRun(async () => {
+  // cost (Dec 11): only when a booking/group changed since the last run, else at least every 3 hours
+  const sref = db.doc('optimaState/grpSync'), st = (await sref.get()).data() || {}, t0 = Date.now();
+  if (t0 - (+st.at || 0) < 3 * 36e5 && !(await bkChangedSince(+st.at || 0))) return null;
+  await sref.set({ at: t0 }); await require('./grpopt.js')(db, { write: true, today: ilDate(new Date()) }); return null; }); // group rooming lines from Optima group bookings (owner, Nov 28)
 // a person set/changed the group's Optima group code (group sheet or "קישור לקבוצה…") → link that hotel's Optima bookings now
 exports.onGroupOptLink = trig('groups/{id}').onUpdate(async (ch) => {
   const a = ch.after.data() || {}, b = ch.before.data() || {};

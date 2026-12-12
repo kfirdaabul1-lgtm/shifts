@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=14f252073e"></script>
+<script src="lang.js?v=21b97d7df4"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1445,8 +1445,23 @@ function vGrp(){liveColl('grps','groups');liveColl('agents','agents');liveColl('
   const head=`<section class="head"><div class="head-t"><h1>קבוצות</h1><div class="actions">${btn}</div></div><p class="lede">כל הקבוצות לפי תאריכים, עם ההצעה של כל קבוצה, המחירונים, הסוכנים ומתי כל סוכן צריך לשלם.</p></section>
   <div class="seg" role="group" style="margin-bottom:12px;flex-wrap:wrap">${seg('list','קבוצות')}${seg('pl','מחירונים')}${seg('agents','סוכנים')}${seg('pay','תזמוני תשלום')}</div>`;
   if(S.grpsErr)return wrap(head+`<div class="notice bad">אין גישה לקבוצות: ${esc(S.grpsErr)}</div>`);
-  return wrap(head+(view==='agents'?agentsHTML():view==='pl'?plListHTML():view==='pay'?grpPayHTML():optUnlinkedHTML()+grpListHTML()))}
+  return wrap(head+(view==='agents'?agentsHTML():view==='pl'?plListHTML():view==='pay'?grpPayHTML():grpDupHTML()+optUnlinkedHTML()+grpListHTML()))}
 // Optima group bookings that matched no group (server grpopt.js → optimaUnlinked/{hotel}); link one by setting the group's optimaGroup
+// likely duplicate groups (Dec 12, owner): same hotel, overlapping stay (≥ half of the shorter), and same agent + same dates, or one name inside the other
+const gNm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const grpNts=(a,b)=>Math.max(1,Math.round((Date.parse(b)-Date.parse(a))/864e5));
+function grpIsDup(a,b){if(!a||!b||a.hotel!==b.hotel||!a.ci||!b.ci)return false;const ac=a.co||a.ci,bc=b.co||b.ci,s=a.ci>b.ci?a.ci:b.ci,e=ac<bc?ac:bc;if(s>=e)return false;
+  if(grpNts(s,e)*2<Math.min(grpNts(a.ci,ac),grpNts(b.ci,bc)))return false;const na=gNm(a.name),nb=gNm(b.name);
+  return (na.length>=4&&nb.length>=4&&(na.includes(nb)||nb.includes(na)))||(!!a.agentId&&a.agentId===b.agentId&&a.ci===b.ci&&ac===bc)}
+function grpDupPairs(only){const T=todayISO(),L=Object.entries(S.grps||{}).filter(([,g])=>g.status!=='cancelled'&&g.ci&&(g.co||g.ci)>=T&&grpHs().includes(g.hotel)),P=[];
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const[ia,a]=L[i],[ib,b]=L[j];if(only&&ia!==only&&ib!==only)continue;if((a.dupOk||[]).includes(ib)||(b.dupOk||[]).includes(ia))continue;if(grpIsDup(a,b))P.push([ia,a,ib,b])}
+  return P.sort((x,y)=>x[1].ci<y[1].ci?-1:1)}
+function grpDupHTML(){const P=grpDupPairs();if(!P.length)return '';
+  const side=(id,g,oid)=>`<div style="flex:1;min-width:200px"><b dir="auto">${esc(g.name||'קבוצה')}</b> ${g.optimaGroup?'<span class="pill ok">🔗 מקושרת ל-Optima</span>':''}<br><small class="muted">${esc(g.agentName||'בלי סוכן')} · ${dm(g.ci)}–${dm(g.co||g.ci)} · ${+g.rooms||0} חדרים · ${+g.pax||0} אנשים</small>
+    <div class="actions" style="margin-top:4px"><button class="btn sm ghost" data-act="grp-open" data-id="${esc(id)}">פתיחה</button><button class="btn sm ${S.confirm==='gdx:'+id?'danger':'ghost'}" data-act="grp-dupx" data-id="${esc(id)}" data-o="${esc(oid)}">${S.confirm==='gdx:'+id?'לחיצה נוספת תבטל אותה':'ביטול הקבוצה הזו'}</button></div></div>`;
+  return `<details class="card fold" ${foldOpen('grpdup')?'open':''} data-fold="grpdup"><summary><b>⚠️ קבוצות שנראות כפולות</b> <span class="pill warn">${P.length}</span></summary>
+    <p class="muted" style="font-size:.85rem">שתי קבוצות באותו מלון ובאותם תאריכים, עם אותו סוכן או שם דומה. אם זו אותה קבוצה, מבטלים את זו שלא מקושרת ל-Optima. אם אלה באמת שתי קבוצות, לוחצים "אלה שתי קבוצות שונות" והן לא יופיעו כאן שוב.</p>
+    <div class="plist">${P.map(([ia,a,ib,b])=>`<div class="prow" style="flex-wrap:wrap;gap:10px;align-items:flex-start">${side(ia,a,ib)}${side(ib,b,ia)}<button class="btn sm ghost" data-act="grp-dupok" data-a="${esc(ia)}" data-b="${esc(ib)}">✓ אלה שתי קבוצות שונות</button></div>`).join('')}</div></details>`}
 function optUnlinkedHTML(){const hs=grpHs();S.optUn=S.optUn||{};hs.forEach(h=>{if(S.live['optun:'+h])return;S.live['optun:'+h]=true;fdb.doc('optimaUnlinked/'+h).onSnapshot(x=>{S.optUn[h]=x.exists?(x.data().items||[]):[];render()},()=>{S.optUn[h]=[]})});
   const L=[];hs.forEach(h=>(S.optUn[h]||[]).forEach(u=>L.push({h,u})));if(!L.length)return '';
   const cands=(h,u)=>Object.entries(S.grps||{}).filter(([,g])=>g.hotel===h&&g.status!=='cancelled'&&g.ci&&g.ci<=(u.co||u.ci)&&(g.co||g.ci)>=u.ci).sort(([,a],[,b])=>a.ci<b.ci?-1:1);
@@ -4612,7 +4627,7 @@ function vFront(){const hs=modHs('front',scopeHs());if(!hs.length)return wrap(em
   const BK=bkHotelSub(h)||{},bkL=Object.values(BK).filter(b=>b.status!=='cancelled'),nRooms=b=>Math.max(1,(b.rooms||[]).length);
   const gN=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),oG={};bkL.forEach(b=>{if(b.src==='optima'&&b.group&&b.ci)(oG[gN(b.group)]=oG[gN(b.group)]||[]).push([b.ci,b.co||addDays(b.ci,1)])});
   const oHas=g=>[g.optimaGroup,g.name].filter(Boolean).some(n=>(oG[gN(n)]||[]).some(([a,z])=>a<(g.co||addDays(g.ci,1))&&g.ci<z)); // Dec 10: Optima already holds this group's rooms
-  const G=Object.values(grpFrSub(h)||{}).filter(g=>['confirmed','option'].includes(g.status)&&g.ci&&!oHas(g));
+  const GM=grpFrSub(h)||{},held=Object.entries(GM).filter(([,g])=>g.status!=='cancelled'&&g.ci&&oHas(g)),G=Object.entries(GM).filter(([gid,g])=>['confirmed','option'].includes(g.status)&&g.ci&&!oHas(g)&&!held.some(([oid,o])=>oid!==gid&&!(g.dupOk||[]).includes(oid)&&grpIsDup(g,o))).map(([,g])=>g);
   const arr=bkL.filter(b=>b.ci===t).reduce((a,b)=>a+nRooms(b),0)+G.filter(g=>grpSegs(g).some(z=>z.ci===t)).reduce((a,g)=>a+(+g.rooms||0),0);
   const dep=bkL.filter(b=>b.co===t).reduce((a,b)=>a+nRooms(b),0)+G.filter(g=>grpSegs(g).some(z=>z.co===t)).reduce((a,g)=>a+(+g.rooms||0),0);
   // owner, Dec 10: with a fresh Optima 220 file (last 24 h) arrivals/departures of today come from it; else computed from bookings
@@ -6487,6 +6502,8 @@ const ACT={
       lines:cp(grpLines(x)),cur:x.cur||'ils',board:x.board||'',boardPrice:x.boardPrice??'',dayBoards:cp(x.dayBoards||[]),ext:cp(grpExt(x)),
       plId:x.plId||'',noPl:!x.plId&&!!x.noPl,priceBy:x.priceBy||'',freeEvery:x.freeEvery??'',ilDisc:x.ilDisc??'',vat:x.vat??'',notes:x.notes||'',optUntil:x.optUntil||'',status:'offer'};
     if(x.plId)grpApplyPl('dates');render();toast('הקבוצה שוכפלה עם כל הפרטים. משנים מה שצריך (למשל תאריכים) ושומרים',6000)},
+  'grp-dupx':async D=>{if(S.confirm!=='gdx:'+D.id){S.confirm='gdx:'+D.id;render();return}S.confirm=null;try{await fdb.doc('groups/'+D.id).update({status:'cancelled',dupOf:D.o||'',dupCancelAt:Date.now(),dupCancelBy:S.uid,updatedAt:Date.now(),updatedBy:S.uid});toast('הקבוצה בוטלה (כפולה)')}catch(e){toast('לא הצלחתי: '+(e.code||e.message))}render()},
+  'grp-dupok':async D=>{try{const FV=firebase.firestore.FieldValue;await fdb.doc('groups/'+D.a).update({dupOk:FV.arrayUnion(D.b)});await fdb.doc('groups/'+D.b).update({dupOk:FV.arrayUnion(D.a)});toast('סומן: שתי קבוצות שונות')}catch(e){toast('לא הצלחתי: '+(e.code||e.message))}},
   'grp-open':D=>{S.drafts.grp=null;S.drafts.gpr=null;S.gprPdf=null;S.gprOpen=false;S.confirm=null;S.sheet={type:'grp',id:D.id};const x=(S.grps||{})[D.id]||{};if(!x.plId&&!x.noPl&&grpMode(x)==='pl'){const p=plPick(x);if(p){S.drafts.grp={plId:p};grpApplyPl('plId')}}render()},
   'grp-save':()=>{const id=S.sheet.id,x=(S.grps||{})[id]||{},isNew=!(S.grps||{})[id],g=k=>dv('grp',k,x[k]??''),num=k=>{const v=+g(k);return isFinite(v)&&v>0?v:0},now=Date.now();
     const name=String(g('name')).trim(),ci=String(g('ci')),co=String(g('co')),hotel=String(g('hotel')||grpHs()[0]||''),agentId=String(g('agentId')||'');
@@ -6498,6 +6515,7 @@ const ACT={
     const og=String(g('optimaGroup')||'').trim().slice(0,80);
     const doc={...x,optimaGroup:og,...(og!==(x.optimaGroup||'')?{optimaGroupBy:S.uid}:{}),name,hotel,agentId,agentName:ag?ag.name||'':'',contact:String(g('contact')).trim(),ci:segs.length?segs[0].ci:ci,co:segs.length?segs[segs.length-1].co:co,segs,lines:grpLines({...x,...(S.drafts.grp||{})}).map(l=>({cat:l.cat||'guest',ppr:Math.max(0,+l.ppr||0),rooms:Math.max(0,+l.rooms||0),price:Math.max(0,+l.price||0)})).filter(l=>l.rooms>0),cur:String(g('cur')||'ils'),board:String(g('board')||''),boardPrice:num('boardPrice'),...(()=>{const n0=grpNights({ci,co,segs}),E=grpExt({...x,...(S.drafts.grp||{})}).map(e=>({n:String(e.n||'').trim().slice(0,80),a:Math.max(0,+e.a||0),per:e.per==='day'?'day':'total',...(e.per==='day'&&e.d!==''&&e.d!=null?{d:Math.max(0,Math.round(+e.d||0))}:{})})).filter(e=>e.a>0);return {ext:E,extras:E.reduce((a,e)=>a+grpExtV(e,n0),0),extrasNote:E.map(e=>e.n).filter(Boolean).join(', ')}})(),comm:0,plId,plName:pl?pl.name||'':'',noPl:!plId&&!!dv('grp','noPl',x.noPl||false),priceBy:pl?(pl.priceBy==='room'?'room':'pp'):(String(dv('grp','priceBy',x.priceBy||'pp'))==='room'?'room':'pp'),dayBoards:(dv('grp','dayBoards',x.dayBoards||[])||[]).filter(z=>z&&z.d&&z.b&&z.d>=ci&&z.d<co&&segIn(segs,z.d)).filter((z,i,a)=>a.findIndex(w=>w.d===z.d)===i).sort((a,b)=>a.d<b.d?-1:1).map(z=>({d:z.d,b:z.b,adj:!plId&&isFinite(+z.adj)&&+z.adj?+z.adj:0})),dueDate:String(g('dueDate')||''),deposit:num('deposit'),...(num('deposit')!==(+x.deposit||0)?{payLog:[...(x.payLog||[]),{from:+x.deposit||0,to:num('deposit'),at:now,by:S.uid,byName:S.meName||''}].slice(-50)}:{}),origin:String(g('origin')||''),freeEvery:num('freeEvery'),ilDisc:Math.min(100,num('ilDisc')),vat:(()=>{const v=dv('grp','vat',x.vat??18);return v===''||v==null?18:Math.max(0,+v||0)})(),status:String(g('status')||'offer'),optUntil:String(g('optUntil')||''),notes:String(g('notes')).trim(),updatedAt:now,updatedBy:S.uid};
     if(plId&&!pl){toast('המחירון שנבחר לא נמצא – צריך לבחור מחירון אחר');return}
+    if(doc.status!=='cancelled'&&(isNew||doc.ci!==x.ci||doc.co!==x.co||doc.name!==x.name||doc.agentId!==x.agentId)){const dup=Object.entries(S.grps||{}).find(([oid,o])=>oid!==id&&o.status!=='cancelled'&&!(x.dupOk||[]).includes(oid)&&grpIsDup(doc,o));if(dup&&!confirm('נראה שהקבוצה הזו כבר קיימת במערכת:\n'+(dup[1].name||'קבוצה')+' · '+dm(dup[1].ci)+'–'+dm(dup[1].co||dup[1].ci)+' · '+(dup[1].agentName||'')+'\n\nלשמור בכל זאת כקבוצה נוספת?'))return}
     if(pl){const miss=grpPlMissing(pl,doc);if(miss.length){toast('אי אפשר לשמור: אין מחיר במחירון "'+(pl.name||'')+'" עבור '+miss.join(', ')+'. צריך להוסיף את המחיר במחירון או לעבור להצעה מיוחדת.',7000);return}
       doc.lines=doc.lines.map(l=>({...l,price:plRate(pl,l,doc.board,doc.ci,doc.co,doc.dayBoards,doc.segs)}));if(plHasGrid0(pl))doc.boardPrice=0;else if(doc.board){const bp=plBoardAvg(pl,doc.board,doc.ci,doc.co,doc.dayBoards,doc.segs);if(bp!=null)doc.boardPrice=bp}}
     {const cc=grpCalc(doc);if(pl&&cc.rooms>0&&!(cc.total>0)){toast('אי אפשר לשמור: הסכום של הקבוצה יוצא 0 לפי המחירון. צריך לבדוק את המחירים במחירון.',7000);return}doc.rooms=cc.rooms;doc.pax=cc.pax;delete doc.rate;delete doc.roomType}

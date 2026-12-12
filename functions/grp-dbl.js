@@ -12,7 +12,7 @@ const today = new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10);
     const s = a.ci > b.ci ? a.ci : b.ci, e = a.co < b.co ? a.co : b.co; if (s >= e) continue;
     if (nights(s, e) * 2 < Math.min(nights(a.ci, a.co), nights(b.ci, b.co))) continue;
     const na = N(a.name), nb = N(b.name), nm = na.length >= 4 && nb.length >= 4 && (na.includes(nb) || nb.includes(na));
-    const ag = a.agentId && a.agentId === b.agentId; if (!nm && !ag) continue;
+    const ag = a.agentId && a.agentId === b.agentId && a.ci === b.ci && a.co === b.co; if (!nm && !ag) continue; if (a.co < today) continue;
     const k = 'H' + a.hotel.slice(0, 3) + (a.co >= today ? ' future' : ' past'); R[k] = R[k] || { pairs: 0, sameName: 0, sameAgentOnly: 0, sameDates: 0, oneLinked: 0 };
     const r = R[k]; r.pairs++; const src = [a.id.split('_')[0], b.id.split('_')[0]].sort().join('+'); r['src:' + src] = (r['src:' + src] || 0) + 1; if (a.ci === b.ci && a.co === b.co && ag) r.sameDatesAgent = (r.sameDatesAgent || 0) + 1; if (nm) r.sameName++; else r.sameAgentOnly++; if (a.ci === b.ci && a.co === b.co) r.sameDates++; if (!!a.optimaGroup !== !!b.optimaGroup) r.oneLinked++; }
   note('groups', G.length); for (const [k, v] of Object.entries(R)) note(k, JSON.stringify(v));

@@ -2353,9 +2353,16 @@ async function tenDaysCalc(h, hotelName, today, len) {
     }
   });
   const gq = await db.collection('groups').where('hotel', '==', h).get();
+  // Dec 12 (owner): an unlinked group that looks like a duplicate of a group Optima already holds (same agent + same dates, or one name inside the other) is not counted
+  const gNts = (a, b) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
+  const isDup = (a, b) => { const ac = a.co || a.ci, bc = b.co || b.ci, s = a.ci > b.ci ? a.ci : b.ci, e = ac < bc ? ac : bc; if (s >= e) return false;
+    if (gNts(s, e) * 2 < Math.min(gNts(a.ci, ac), gNts(b.ci, bc))) return false; const na = gN(a.name), nb = gN(b.name);
+    return (na.length >= 4 && nb.length >= 4 && (na.includes(nb) || nb.includes(na))) || (!!a.agentId && a.agentId === b.agentId && a.ci === b.ci && ac === bc); };
+  const held = []; gq.forEach((x) => { const g = x.data() || {}; if (g.status !== 'cancelled' && g.ci && optHas(g)) held.push({ id: x.id, g }); });
   gq.forEach((x) => {
     const g = x.data() || {}; if (!['confirmed', 'option'].includes(g.status) || !g.ci) return;
     if (optHas(g)) return; // its rooms come from the Optima bookings
+    if (held.some((o) => o.id !== x.id && !(g.dupOk || []).includes(o.id) && !((o.g.dupOk || []).includes(x.id)) && isDup(g, o.g))) return; // likely duplicate of a group Optima holds
     const rooms = +g.rooms || 0, pax = +g.pax || 0, DB = {};
     (g.dayBoards || []).forEach((y) => { if (y && y.d) DB[y.d] = tdBoard(y.b); });
     const bOf = (night) => DB[night] || tdBoard(g.board);

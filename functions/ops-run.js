@@ -65,6 +65,19 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
   if (kind === 'adamkb') { const t = String(((await db.doc('agentKB/reply').get()).data() || {}).text || '');
     const T = { venues: /גג|סולה|גוטמן|7EVEN|סבן|חלל|אולם/i, capacity: /\d+\s*(איש|אורחים|מוזמנים)|קיבולת|עד \d+/, prices: /₪|ש"ח|שקל|מחיר/, menus: /תפריט|מנה|קייטרינג|בופה/, kosher: /כשר|כשרות/, weddings: /חתונ/, barmitzva: /בר.?מצו|בת.?מצו/, business: /כנס|עסקי|חברה|צוות|ישיב/, birthdays: /יום הולדת/, payment: /מקדמה|תשלום|מקדמ/, cancel: /ביטול/, tour: /סיור/, alcohol: /אלכוהול|בר |יין|שתייה/, music: /DJ|די.?ג|מוזיקה|רעש/, parking: /חניה|חנייה/, access: /נגיש/, hoursLimits: /עד השעה|שעת סיום|\d{1,2}:\d{2}/, decor: /עיצוב|פרחים|קישוט/, rooms: /לינה|חדרים לאורחים/ };
     const r = {}; for (const [k, re] of Object.entries(T)) r[k] = re.test(t); note('Adam KB', 'chars=' + t.length + ' dated=' + (t.match(/\(\d{1,2}\/\d{1,2}\)/g) || []).length + ' ' + JSON.stringify(r)); return; }
+  if (kind === 'adamkb2') { const ref = db.doc('agentKB/reply'), cur = (await ref.get()).data() || {}, old = String(cur.text || ''); if (old.includes('(הבעלים, 13/12)')) { note('Adam KB', 'already'); return; }
+    const add = `(הבעלים, 13/12)
+- כשרות: בגוטמן ובסבן סיז האוכל כשר, בהשגחת רבנות תל אביב. בסבן (7EVEN): לא לענות על כשרות — להגיד שאין לך את המידע ושנציג יחזור עם תשובה.
+- בר מצווה ובת מצווה: אפשר בגוטמן ובסבן. בסבן סיז לא.
+- ימי הולדת: אפשר בגוטמן, בסבן ובסבן סיז.
+- מינימום לאירועים כאלה (בר/בת מצווה, ימי הולדת): בערך 25 אורחים ומעלה.
+- תשלום: מקדמה תלויה בלקוח, בדרך כלל 20%. את מלוא הסכום משלמים לכל המאוחר ביום האירוע.
+- מוזיקה: אפשר להביא DJ או להקה. המוזיקה צריכה להיגמר עד 23:00. שאר הפרטים (ציוד, ווליום וכו') — מול נציג.
+- חניה: בסבן סיז יש חניון מאחורי המלון, ברחוב יונה הנביא 3. בסבן יש חניה בתוך הבניין, אבל היא לא שייכת למלון. ליד הגוטמן יש חניה ברחוב אברבנאל 5.
+- נגישות: כל המלונות נגישים.
+- עיצוב ופרחים: הלקוח יכול להביא מעצב ופרחים משלו.`;
+    const nt = (old ? old.trim() + '\n\n' : '') + add; if (old) await ref.collection('versions').doc(String(Date.now())).set({ text: old, at: Date.now(), by: 'owner-voice' });
+    await ref.set({ text: nt, updatedAt: Date.now(), updatedBy: 'owner', updatedByName: 'הבעלים', via: 'claude' }, { merge: true }); note('Adam KB', 'saved ' + nt.length); return; }
   if (kind === 'guykb') { const ref = db.doc('agentKB/yield'), cur = (await ref.get()).data() || {}, old = String(cur.text || ''); if (old.includes('(הבעלים, 12/12)')) { note('Guy KB', 'already'); return; }
     const add = `(הבעלים, 12/12)
 - אתר המלון (ההזמנה הישירה) חייב להיות תמיד הכי זול מכל הערוצים: עמלת האתר כ-5%, בוקינג כ-18%, שאר הערוצים 15–17%. כל יום שבו ערוץ אחר זול מהאתר = חריגה להתריע עליה.

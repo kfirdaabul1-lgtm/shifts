@@ -1,18 +1,19 @@
-// Read-only (Dec 12): which app groups overlap Optima group bookings at a hotel on a day. Ids/counts/hashes only.
+// Read-only (Dec 12): count likely duplicate groups (same hotel, overlapping stay, same agent or one name inside the other). Counts only.
 const admin = require('firebase-admin'); admin.initializeApp({ projectId: 'hotel-shifts' }); const db = admin.firestore();
-const crypto = require('crypto'); const hs = (s) => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 6);
 const note = (t, m) => console.log(`::notice title=${t}::${String(m).slice(0, 1800)}`);
-const gN = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const H = process.env.HID || 'hezj3h4cj', D = process.env.DAY || '2026-12-13';
+const N = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const nights = (a, b) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
+const today = new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10);
 (async () => {
-  const bq = await db.collection('bookings').where('hotel', '==', H).get(), codes = {};
-  bq.forEach((x) => { const b = x.data() || {}; if (b.src !== 'optima' || !b.group || b.status === 'cancelled') return;
-    const n = (b.rooms || []).filter((l) => (l.ci || b.ci) <= D && D < (l.co || b.co)).length; if (!n) return;
-    const k = hs(gN(b.group)); codes[k] = codes[k] || { lines: 0, ci: b.ci, co: b.co }; codes[k].lines += n; });
-  note('optima group codes on ' + D, JSON.stringify(codes));
-  const gq = await db.collection('groups').where('hotel', '==', H).get();
-  gq.forEach((x) => { const g = x.data() || {}; if (!g.ci || !(g.ci <= D && D < (g.co || g.ci))) return;
-    note('group ' + x.id, JSON.stringify({ status: g.status, ci: g.ci, co: g.co, rooms: g.rooms, pax: g.pax, segs: (g.segs || []).length,
-      optimaGroup: g.optimaGroup ? hs(gN(g.optimaGroup)) : '', by: g.optimaGroupBy ? (g.optimaGroupBy === 'auto' ? 'auto' : 'person') : '',
-      name: hs(gN(g.name)), roomsSrc: g.roomsSrc || '', optRooms: (g.optRooms && g.optRooms.rooms || []).length, optSync: g.optSync || null, src: g.source || '' })); });
+  const gq = await db.collection('groups').get(), G = [];
+  gq.forEach((x) => { const g = x.data() || {}; if (g.status === 'cancelled' || !g.ci) return; G.push({ id: x.id, ...g, co: g.co || g.ci }); });
+  const R = {};
+  for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const a = G[i], b = G[j]; if (a.hotel !== b.hotel) continue;
+    const s = a.ci > b.ci ? a.ci : b.ci, e = a.co < b.co ? a.co : b.co; if (s >= e) continue;
+    if (nights(s, e) * 2 < Math.min(nights(a.ci, a.co), nights(b.ci, b.co))) continue;
+    const na = N(a.name), nb = N(b.name), nm = na.length >= 4 && nb.length >= 4 && (na.includes(nb) || nb.includes(na));
+    const ag = a.agentId && a.agentId === b.agentId; if (!nm && !ag) continue;
+    const k = a.hotel + (a.co >= today ? ' future' : ' past'); R[k] = R[k] || { pairs: 0, sameName: 0, sameAgentOnly: 0, sameDates: 0, oneLinked: 0 };
+    const r = R[k]; r.pairs++; if (nm) r.sameName++; else r.sameAgentOnly++; if (a.ci === b.ci && a.co === b.co) r.sameDates++; if (!!a.optimaGroup !== !!b.optimaGroup) r.oneLinked++; }
+  note('groups', G.length); for (const [k, v] of Object.entries(R)) note(k, JSON.stringify(v));
 })().catch((e) => { console.log('::error title=x::' + e.message); process.exit(1); });

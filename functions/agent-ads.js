@@ -106,6 +106,20 @@ function readTools(scope) {
         const rows = Object.entries(g).map(([k, x]) => { const sp = spend[k] || 0; return { group: k, leads: x.n, open: x.open, won: x.won, lost: x.lost, junk: x.junk, winRatePct: x.won + x.lost ? Math.round(x.won / (x.won + x.lost) * 100) : null, revenue: Math.round(x.revenue), avgDaysToClose: x.won ? r2(x.days / x.won) : null, ...(grp === 'campaign' ? { spend: r2(sp), costPerLead: div(sp, x.n), costPerWon: div(sp, x.won), roi: sp ? r2(x.revenue / sp) : null } : {}) }; }).sort((x, y) => y.revenue - x.revenue || y.leads - x.leads);
         return { scope: scope.name, from, to, group: grp, note: 'Leads are counted by creation date; revenue is booked on the lead (stage won). Thin samples (<10 leads or <3 won) prove nothing.', rows: rows.slice(0, 60), lostReasons: lost }; } },
 
+    { name: 'meta_bookings', description: 'ROOM bookings that came from Meta (Facebook/Instagram) according to Optima (booking channel "face"), with their price ₪ from Optima, per week and hotel, next to the Meta ad spend of the same week → revenue per ₪1 spend (ROAS). Weeks are Sunday–Saturday by the BOOKING date (taken); bookings without a booking date use the arrival date. Cancelled bookings are counted apart, not in revenue. Owner target: spend ≤ 10% of revenue (ROAS ≥ 10). Optional "weeks" 1–12 (default 4).',
+      input_schema: { type: 'object', properties: { weeks: { type: 'number' } } },
+      run: async (a) => {
+        const n = Math.min(12, Math.max(1, +a.weeks || 4)), to = C.ilDate(new Date()), from = C.addDays(C.weekOf(to), -7 * (n - 1));
+        const bs = (await db.collection('bookings').where('channel', '==', 'face').get()).docs.map((d) => d.data() || {}).filter((b) => !scope.hotel || b.hotel === scope.hotel);
+        const W = {}, row = (w) => W[w] = W[w] || { week: w, bookings: 0, revenue: 0, noPrice: 0, cancelled: 0, cancelledValue: 0, otherCurrency: 0, metaSpend: 0 };
+        for (const b of bs) { const d = b.taken || b.ci; if (!d || d < from || d > to) continue; const x = row(C.weekOf(d));
+          if (b.status === 'cancelled') { x.cancelled++; x.cancelledValue += +b.optPrice || 0; continue; }
+          if (b.optCur && !/^(NIS|ILS)$/i.test(b.optCur)) { x.otherCurrency++; continue; }
+          x.bookings++; if (+b.optPrice > 0) x.revenue += +b.optPrice; else x.noPrice++; }
+        for (const c of await campRows(scope, from, to)) { if (c.platform === 'google' || c.auto === 'google') continue; row(c.week).metaSpend += +c.spend || 0; }
+        const rows = Object.values(W).sort((p, q) => q.week.localeCompare(p.week)).map((x) => ({ ...x, revenue: Math.round(x.revenue), cancelledValue: Math.round(x.cancelledValue), metaSpend: r2(x.metaSpend), roas: x.metaSpend ? r2(x.revenue / x.metaSpend) : null, spendPctOfRevenue: x.revenue ? r2(x.metaSpend / x.revenue * 100) : null }));
+        return { scope: scope.name, from, to, note: 'Room revenue only (Optima, prices as in Optima). Event/spa revenue from Meta leads is in leads_funnel (won leads). Prices arrive from Optima since Dec 2026; older bookings may have noPrice.', weeks: rows }; } },
+
     { name: 'google_search_terms', description: 'Google Ads keywords (text + match type) and the actual search terms people typed, per Google campaign, with impressions, clicks, cost ₪ and conversions. Default: the last 2 weeks of every Google campaign in this scope. Optional "campaign" = part of the campaign name, "weeks" = 1–8.',
       input_schema: { type: 'object', properties: { campaign: { type: 'string' }, weeks: { type: 'number' } } },
       run: async (a) => {

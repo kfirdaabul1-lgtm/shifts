@@ -25,9 +25,10 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       type: s(r.type, 60), ci: iso(r.ci), co: iso(r.co), adults: int(r.adults), children: int(r.children), babies: int(r.babies),
       people: int(r.people) || int(r.adults) + int(r.children) + int(r.babies), board: ['RO', 'BB', 'HB', 'FB'].includes(r.board) ? r.board : '',
       stay: STAYS.includes(r.stay) ? r.stay : '', ...(r.guest ? { guest: s(r.guest, 100) } : {}), ...(r.vip ? { vip: true } : {}),
-      ...(['can', 'nosho', 'del'].includes(r.cx) ? { cx: r.cx } : {}) }));
+      ...(['can', 'nosho', 'del'].includes(r.cx) ? { cx: r.cx } : {}),
+      ...(+r.price > 0 && +r.price < 1e7 ? { price: Math.round(+r.price * 100) / 100, ...(r.cur ? { cur: s(r.cur, 4) } : {}) } : {}) }));
     if (!conf || !rooms.length || rooms.some((r) => !r.rid || !r.ci || !r.co || !r.stay)) return null;
-    return { conf, rooms, guest: s(x.guest, 100), comment: s(x.comment, 600).replace(/\s+/g, ' ').trim(), channel: s(x.channel, 60), group: s(x.group, 80) };
+    return { conf, rooms, guest: s(x.guest, 100), comment: s(x.comment, 600).replace(/\s+/g, ' ').trim(), channel: s(x.channel, 60), group: s(x.group, 80), taken: iso(x.taken), seg: s(x.seg, 30) };
   }
 
   // pure: the new booking fields from the current doc + one item of one export. Returns null when there is nothing to write.
@@ -59,7 +60,8 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       ci: use.map((r) => r.ci).sort()[0], co: use.map((r) => r.co).sort().slice(-1)[0],
       people: use.reduce((a, r) => a + (+r.people || 0), 0), board: [...new Set(use.map((r) => r.board).filter(Boolean))].join('/'),
     };
-    if (it.guest) up.guest = it.guest; if (it.comment) up.comment = it.comment; if (it.channel) up.channel = it.channel; if (it.group) up.group = it.group;
+    if (it.guest) up.guest = it.guest; if (it.comment) up.comment = it.comment; if (it.channel) up.channel = it.channel; if (it.group) up.group = it.group; if (it.taken) up.taken = it.taken; if (it.seg) up.seg = it.seg;
+    if (use.some((r) => +r.price > 0)) { up.optPrice = Math.round(use.reduce((a, r) => a + (+r.price || 0), 0) * 100) / 100; up.optCur = (use.find((r) => r.cur) || {}).cur || ''; }
     const cx = all.filter((r) => r.stay === 'cancelled');
     if (!act.length && cx.length) { up.cancelWhy = cx[0].cx || ''; up.cancelSeenAt = Math.min(...cx.map((r) => r.xAt || now)); up.cancelSrc = 'optima'; }
     const keys = Object.keys(up), same = keys.every((k) => JSON.stringify(cd[k] === undefined ? (Array.isArray(up[k]) ? [] : '') : cd[k]) === JSON.stringify(up[k]));

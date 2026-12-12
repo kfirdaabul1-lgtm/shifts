@@ -61,6 +61,7 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     const C = (await db.collection('candidates').get()).docs.map((d) => d.data() || {}); const cst = {}; C.forEach((c) => { cst[c.status || '-'] = (cst[c.status || '-'] || 0) + 1; });
     note('Jobs', `leads=${L.length} stages=${JSON.stringify(st)} nextAt=${next} notesIv=${ivWord} actsIv=${actsIv} tasks=${tasks} candidates=${C.length} cstatus=${JSON.stringify(cst)} candKeys=${[...new Set(C.flatMap((c) => Object.keys(c)))].join(',').slice(0, 300)}`);
     return; }
+  if (kind === 'adibudget') { const ex = (await db.collection('adNotes').where('src', '==', 'owner-budget').get()).size; if (!ex) await db.collection('adNotes').add({ hotel: '', text: 'תקציב הקידום הממומן של הרשת: 12,000 ₪ לחודש (לכל הפלטפורמות והמלונות יחד). כל המלצה על תקציב צריכה להתאים לסכום הזה.', by: 'owner', byName: 'הבעלים', src: 'owner-budget', at: Date.now() }); note('Adi budget', ex ? 'already' : 'saved'); return; }
   if (kind === 'kb') { const out = {}; for (const d of (await db.collection('agentKB').get()).docs) out[d.id] = String((d.data() || {}).text || '').length; const cf = {}; for (const d of (await db.collection('agentcfg').get()).docs) cf[d.id] = (d.data() || {}).enabled === true; note('KB', JSON.stringify(out)); note('CFG', JSON.stringify(cf)); return; }
   if (kind === 'blog') { // Gili's readiness: booleans/counts only
     const a = (await db.doc('agentcfg/blog').get()).data() || {}, b = (await db.doc('blogcfg/main').get()).data() || {}, st = (b.sites || {}).chain || {};

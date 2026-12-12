@@ -61,6 +61,9 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     const C = (await db.collection('candidates').get()).docs.map((d) => d.data() || {}); const cst = {}; C.forEach((c) => { cst[c.status || '-'] = (cst[c.status || '-'] || 0) + 1; });
     note('Jobs', `leads=${L.length} stages=${JSON.stringify(st)} nextAt=${next} notesIv=${ivWord} actsIv=${actsIv} tasks=${tasks} candidates=${C.length} cstatus=${JSON.stringify(cst)} candKeys=${[...new Set(C.flatMap((c) => Object.keys(c)))].join(',').slice(0, 300)}`);
     return; }
+  if (kind === 'adamkb') { const t = String(((await db.doc('agentKB/reply').get()).data() || {}).text || '');
+    const T = { venues: /גג|סולה|גוטמן|7EVEN|סבן|חלל|אולם/i, capacity: /\d+\s*(איש|אורחים|מוזמנים)|קיבולת|עד \d+/, prices: /₪|ש"ח|שקל|מחיר/, menus: /תפריט|מנה|קייטרינג|בופה/, kosher: /כשר|כשרות/, weddings: /חתונ/, barmitzva: /בר.?מצו|בת.?מצו/, business: /כנס|עסקי|חברה|צוות|ישיב/, birthdays: /יום הולדת/, payment: /מקדמה|תשלום|מקדמ/, cancel: /ביטול/, tour: /סיור/, alcohol: /אלכוהול|בר |יין|שתייה/, music: /DJ|די.?ג|מוזיקה|רעש/, parking: /חניה|חנייה/, access: /נגיש/, hoursLimits: /עד השעה|שעת סיום|\d{1,2}:\d{2}/, decor: /עיצוב|פרחים|קישוט/, rooms: /לינה|חדרים לאורחים/ };
+    const r = {}; for (const [k, re] of Object.entries(T)) r[k] = re.test(t); note('Adam KB', 'chars=' + t.length + ' dated=' + (t.match(/\(\d{1,2}\/\d{1,2}\)/g) || []).length + ' ' + JSON.stringify(r)); return; }
   if (kind === 'guykb') { const ref = db.doc('agentKB/yield'), cur = (await ref.get()).data() || {}, old = String(cur.text || ''); if (old.includes('(הבעלים, 12/12)')) { note('Guy KB', 'already'); return; }
     const add = `(הבעלים, 12/12)
 - אתר המלון (ההזמנה הישירה) חייב להיות תמיד הכי זול מכל הערוצים: עמלת האתר כ-5%, בוקינג כ-18%, שאר הערוצים 15–17%. כל יום שבו ערוץ אחר זול מהאתר = חריגה להתריע עליה.

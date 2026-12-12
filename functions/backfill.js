@@ -25,6 +25,7 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
     }
     const rc = db.doc('agentcfg/recruit'); // recruiting agent: created OFF (owner, Nov 18)
     if (!(await rc.get()).exists) { await rc.set({ enabled: false, name: '', openTemplate: { tpl: 'job_screening_start', lang: 'he' }, match: { forms: [], campaigns: [], words: '' }, notify: false, createdAt: Date.now(), createdBy: 'setup' }); console.log('::notice title=Recruit::agentcfg/recruit created (off)'); }
+    { const rr = db.doc('agentcfg/reviews'); if (!(await rr.get()).exists) { await rr.set({ enabled: false, name: 'דניאל', contactEmail: '', createdAt: Date.now(), createdBy: 'setup' }); console.log('::notice title=Reviews::agentcfg/reviews created (off)'); } } // Daniel, Google reviews agent: OFF until the owner says (Dec 12)
     const blr = db.doc('agentcfg/blog'); // blog / SEO agent: created OFF with the real hotel ids — owner, Nov 21
     if (!(await blr.get()).exists) { await blr.set({ enabled: false, postsPerHotel: 1, langs: ['he'], wpStatus: 'publish', hotels: [
       { id: 'h9xtmhzkm', name: 'The Gutman', site: 'gutman', book: 'https://www.simplebooking.it/ibe2/hotel/11482' },

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=21b97d7df4"></script>
+<script src="lang.js?v=4e040c6db6"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2910,7 +2910,7 @@ function vMkt(){liveColl('camps','campaigns');leadsSub();
   if(S.campsErr)return wrap(head+`<div class="notice">לא הצלחתי לטעון: ${esc(S.campsErr)}</div>`);
   if(!S.campsReady)return wrap(head+'<p class="muted">טוען…</p>');
   if(f.view==='meta'&&S.isOwner)return wrap(head+metaCfgHTML());
-  if(f.view==='gads'&&S.isOwner)return wrap(head+gadsCfgHTML());
+  if(f.view==='gads'&&S.isOwner)return wrap(head+gadsCfgHTML()+gbpCfgHTML());
   if(f.view==='blog'&&S.isOwner)return wrap(head+blogHTML());
   if(f.view==='leads')return wrap(head+mktLeadsHTML());
   if(f.view==='dash')return wrap(head+mktDashHTML());
@@ -5738,6 +5738,25 @@ function sheetBlog(){const id=S.sheet.id,d=(S.blogs||{})[id];if(!d)return '';con
     :d.status==='rejected'?`<div class="notice">נדחה${d.note?': '+esc(d.note):''}</div>`:d.status==='approved'?'<div class="notice">נשלח לוורדפרס…</div>':'';
   const acts=wait&&!ed&&!rj?`<div class="actions"><button class="btn ok" data-act="blog-ok">${S.confirm==='blog-ok:'+id?'לחיצה נוספת תפרסם באתר':'✓ לאשר ולפרסם'}</button><button class="btn" data-act="blog-edit" data-v="1">✎ לתקן</button><button class="btn ghost" style="color:#A32D2D" data-act="blog-rej" data-v="1">✕ לדחות עם הערה</button></div>`:'';
   return sheetHead(esc(d.hotelName||'')+' · '+blogPill(d.status),esc(d.keyword?'מילת מפתח: '+d.keyword:''))+st+iss+acts+rejF+editF+g+(ed?'':view)+src}
+/* ---------- Google reviews connection (Daniel, the reviews agent, Dec 12): gbpcfg/main, owner only ---------- */
+function gbpCfgLoad(){if(!S.isOwner||S.gbpLive)return;S.gbpLive=true;
+  fdb.doc('gbpcfg/main').onSnapshot(d=>{S.gbpCfg=d.exists?d.data():null;render()},()=>{S.gbpCfg=null;render()});
+  fdb.doc('agentcfg/reviews').onSnapshot(d=>{S.revA=d.exists?d.data():{};render()},()=>{S.revA={}})}
+function gbpCfgHTML(){gbpCfgLoad();const c=S.gbpCfg;if(c===undefined)return `<div class="card"><h3>ביקורות גוגל</h3><p class="muted">טוען…</p></div>`;
+  const when=t=>t?new Date(t).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'';
+  const x=c||{},st=x.status||{},has=!!x.refreshToken,g=(k,d='')=>dv('gbp',k,d),on=(S.revA||{}).enabled===true,L=x.locations||[];
+  const stat=!has?'':!st.at?'<div class="notice">נשמר. מחפש את העסקים בגוגל… (עד דקה)</div>'
+    :st.ok?`<p style="font-size:.88rem;line-height:1.8;margin:6px 0">✅ ${esc(st.msg||'מחובר')} · בדיקה אחרונה ${when(st.at)}</p>`
+    :`<div class="notice bad">החיבור נכשל: ${esc(st.msg||'')}</div>`;
+  const hs=hotelIds().map(h=>[h,hotelName(h)]);
+  const locs=L.length?`<h4 style="margin:12px 0 6px">העסקים שנמצאו בגוגל</h4>${L.map(l=>`<div class="row" style="align-items:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:6px"><div style="flex:1;min-width:160px"><b>${esc(l.title||'')}</b><div class="muted" style="font-size:.8rem">${esc(l.address||'')}</div></div><label class="f" style="min-width:160px">מלון<select data-f="gbp.h_${esc(l.id)}"><option value="">— לא לשייך —</option>${hs.map(([h,n])=>`<option value="${esc(h)}" ${g('h_'+l.id,l.hotel||'')===h?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>`).join('')}<div class="actions"><button class="btn" data-act="gbp-hotels">שמירת השיוך למלונות</button></div>`:'';
+  return `<div class="card"><h3>ביקורות גוגל <span class="pill" style="font-size:.75rem;${on?'background:#E1F5EE;color:#085041':''}">${on?'דניאל פעיל':'דניאל כבוי'}</span></h3><p class="muted" style="font-size:.85rem">דניאל, סוכן הביקורות, יענה לביקורות של המלונות בגוגל. כרגע הוא כבוי ולא עונה לאף ביקורת עד שתגיד. לפני החיבור גוגל צריכה לאשר את הגישה ל-Business Profile API (טופס בגוגל קלאוד), והמלונות צריכים להיות מאומתים בגוגל.</p>${stat}
+  <label class="f">Refresh token (עם ההרשאה business.manage, מהחשבון שמנהל את פרופילי המלונות)<input type="password" dir="ltr" autocomplete="off" data-f="gbp.refreshToken" value="${esc(g('refreshToken',''))}" placeholder="${has?'שמור. מדביקים רק כדי להחליף':'1//…'}"></label>
+  <details><summary class="muted" style="font-size:.85rem;cursor:pointer">Client ID ו-Client secret (לא חובה: ריק = אותם של Google Ads)</summary>
+  <label class="f">Client ID<input type="text" dir="ltr" data-f="gbp.clientId" value="${esc(g('clientId',x.clientId||''))}" placeholder="….apps.googleusercontent.com"></label>
+  <label class="f">Client secret<input type="password" dir="ltr" autocomplete="off" data-f="gbp.clientSecret" value="${esc(g('clientSecret',''))}" placeholder="${x.clientSecret?'שמור. מדביקים רק כדי להחליף':'GOCSPX-…'}"></label></details>
+  <div class="actions"><button class="btn pri" data-act="gbp-save">${has?'שמירה':'שמירה וחיבור'}</button>${has?'<button class="btn" data-act="gbp-sync">סנכרון</button>':''}</div>${locs}
+  <p class="muted" style="font-size:.82rem">המפתחות נשמרים רק אצלך (רק בעל המערכת רואה אותם). לא שולחים אותם לאף אחד.</p></div>`}
 function gadsCfgHTML(){gadsCfgLoad();const c=S.gadsCfg;if(c===undefined)return `<div class="card"><h3>חיבור Google Ads</h3><p class="muted">טוען…</p></div>`;
   const when=t=>t?new Date(t).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'';
   const x=c||{},st=x.status||{},has=!!x.refreshToken,g=(k,d='')=>dv('gads',k,d);
@@ -7016,6 +7035,15 @@ const ACT={
   'backup-now':()=>backupNow(),
   'meta-help':()=>{S.sheet={type:'metahelp'};render()},
   'meta-new':()=>{S.metaNew='c'+Date.now().toString(36);render()},
+  'gbp-save':async()=>{const d=S.drafts.gbp||{},x=S.gbpCfg||{},v=k=>String(d[k]??'').trim();
+    const o={refreshToken:v('refreshToken')||x.refreshToken||'',clientId:v('clientId')||x.clientId||'',clientSecret:v('clientSecret')||x.clientSecret||'',syncReq:Date.now(),by:S.uid};
+    if(!/^1\/\//.test(o.refreshToken)){toast('ה-Refresh token אמור להתחיל ב-1//');return}
+    if(o.clientId&&!/\.apps\.googleusercontent\.com$/.test(o.clientId)){toast('ה-Client ID אמור להסתיים ב-.apps.googleusercontent.com');return}
+    if(o.clientSecret&&!/^GOCSPX-/.test(o.clientSecret)){toast('ה-Client secret אמור להתחיל ב-GOCSPX-');return}
+    try{await fdb.doc('gbpcfg/main').set(o,{merge:true});S.drafts.gbp={};toast('נשמר. מחפש את העסקים בגוגל');render()}catch(e){toast('לא הצלחתי: '+errMsg(mapErr(e)))}},
+  'gbp-sync':async()=>{try{await fdb.doc('gbpcfg/main').set({syncReq:Date.now()},{merge:true});toast('הסנכרון התחיל, עד דקה')}catch(e){toast('לא הצלחתי: '+errMsg(mapErr(e)))}},
+  'gbp-hotels':async()=>{const d=S.drafts.gbp||{},L=((S.gbpCfg||{}).locations||[]).map(l=>({...l,hotel:('h_'+l.id) in d?String(d['h_'+l.id]||''):(l.hotel||'')}));
+    try{await fdb.doc('gbpcfg/main').update({locations:L});toast('השיוך נשמר')}catch(e){toast('לא הצלחתי: '+errMsg(mapErr(e)))}},
   'gads-save':async()=>{const d=S.drafts.gads||{},x=S.gadsCfg||{},v=k=>String(d[k]??'').trim(),dig=s=>String(s||'').replace(/\D/g,'');
     const o={loginId:dig(v('loginId')||x.loginId),clientId:v('clientId')||x.clientId||'',clientSecret:v('clientSecret')||x.clientSecret||'',refreshToken:v('refreshToken')||x.refreshToken||'',
       customers:String(d.customers??x.customers??'').split(/[,;\s]+/).map(dig).filter(s=>s.length===10).join(','),syncReq:Date.now(),by:S.uid};

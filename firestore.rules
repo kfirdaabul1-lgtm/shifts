@@ -1090,6 +1090,26 @@ service cloud.firestore {
     match /gadscfg/{id} {
       allow read, write: if isOwner();
     }
+    // Google reviews agent "Daniel" (Dec 12): connection owner only; reviews read by owner + the hotel's GM; server-only writes
+    match /gbpcfg/{id} {
+      allow read, write: if isOwner();
+    }
+    match /gReviews/{id} {
+      allow read: if isOwner() || gmIn(resource.data.hotel);
+      allow write: if false;
+    }
+    match /gbpState/{id} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+    match /reviewExamples/{id} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+    match /reviewReports/{id} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
     match /metacfg/{id} {
       allow read, write: if isOwner();
     }

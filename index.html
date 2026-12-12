@@ -1454,7 +1454,7 @@ function grpIsDup(a,b){if(!a||!b||a.hotel!==b.hotel||!a.ci||!b.ci)return false;c
   if(grpNts(s,e)*2<Math.min(grpNts(a.ci,ac),grpNts(b.ci,bc)))return false;const na=gNm(a.name),nb=gNm(b.name);
   return (na.length>=4&&nb.length>=4&&(na.includes(nb)||nb.includes(na)))||(!!a.agentId&&a.agentId===b.agentId&&a.ci===b.ci&&ac===bc)}
 function grpDupPairs(only){const T=todayISO(),L=Object.entries(S.grps||{}).filter(([,g])=>g.status!=='cancelled'&&g.ci&&(g.co||g.ci)>=T&&grpHs().includes(g.hotel)),P=[];
-  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const[ia,a]=L[i],[ib,b]=L[j];if(only&&ia!==only&&ib!==only)continue;if((a.dupOk||[]).includes(ib)||(b.dupOk||[]).includes(ia))continue;if(grpIsDup(a,b))P.push([ia,a,ib,b])}
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const[ia,a]=L[i],[ib,b]=L[j];if(only&&ia!==only&&ib!==only)continue;if((a.dupOk||[]).includes(ib)||(b.dupOk||[]).includes(ia))continue;if(!grpIsDup(a,b))continue;const pa=ia.split('_')[0],na=gNm(a.name),nb=gNm(b.name);if(pa===ib.split('_')[0]&&(pa==='imp'||pa==='imp7')&&!(na.includes(nb)||nb.includes(na)))continue;P.push([ia,a,ib,b])}
   return P.sort((x,y)=>x[1].ci<y[1].ci?-1:1)}
 function grpDupHTML(){const P=grpDupPairs();if(!P.length)return '';
   const side=(id,g,oid)=>`<div style="flex:1;min-width:200px"><b dir="auto">${esc(g.name||'קבוצה')}</b> ${g.optimaGroup?'<span class="pill ok">🔗 מקושרת ל-Optima</span>':''}<br><small class="muted">${esc(g.agentName||'בלי סוכן')} · ${dm(g.ci)}–${dm(g.co||g.ci)} · ${+g.rooms||0} חדרים · ${+g.pax||0} אנשים</small>

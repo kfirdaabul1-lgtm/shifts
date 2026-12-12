@@ -61,6 +61,15 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     const C = (await db.collection('candidates').get()).docs.map((d) => d.data() || {}); const cst = {}; C.forEach((c) => { cst[c.status || '-'] = (cst[c.status || '-'] || 0) + 1; });
     note('Jobs', `leads=${L.length} stages=${JSON.stringify(st)} nextAt=${next} notesIv=${ivWord} actsIv=${actsIv} tasks=${tasks} candidates=${C.length} cstatus=${JSON.stringify(cst)} candKeys=${[...new Set(C.flatMap((c) => Object.keys(c)))].join(',').slice(0, 300)}`);
     return; }
+  if (kind === 'guykb') { const ref = db.doc('agentKB/yield'), cur = (await ref.get()).data() || {}, old = String(cur.text || ''); if (old.includes('(הבעלים, 12/12)')) { note('Guy KB', 'already'); return; }
+    const add = `(הבעלים, 12/12)
+- אתר המלון (ההזמנה הישירה) חייב להיות תמיד הכי זול מכל הערוצים: עמלת האתר כ-5%, בוקינג כ-18%, שאר הערוצים 15–17%. כל יום שבו ערוץ אחר זול מהאתר = חריגה להתריע עליה.
+- עונה גבוהה: החגים, יולי ואוגוסט. עונה נמוכה: נובמבר וינואר. בשאר החודשים השנה צפויה תפוסה של כ-60% בגלל המלחמה.
+- המחירים כרגע נמוכים מאוד בגלל המלחמה בישראל. להביא את זה בחשבון לפני שממליצים להוריד מחיר.
+- ימים בשבוע: שישי הכי חזק, אחריו חמישי. שאר הימים חלשים, ושבת חלשה מאוד.
+- מחירי קבוצות לא קשורים לתשואה: יש עובדת שמטפלת בקבוצות. לא להמליץ על מחירי קבוצות.`;
+    const nt = (old ? old.trim() + '\n\n' : '') + add; if (old) await ref.collection('versions').doc(String(Date.now())).set({ text: old, at: Date.now(), by: 'owner-voice' });
+    await ref.set({ text: nt, updatedAt: Date.now(), updatedBy: 'owner', updatedByName: 'הבעלים', via: 'claude' }, { merge: true }); note('Guy KB', 'saved ' + nt.length); return; }
   if (kind === 'adibudget') { const ex = (await db.collection('adNotes').where('src', '==', 'owner-budget').get()).size; if (!ex) await db.collection('adNotes').add({ hotel: '', text: 'תקציב הקידום הממומן של הרשת: 12,000 ₪ לחודש (לכל הפלטפורמות והמלונות יחד). כל המלצה על תקציב צריכה להתאים לסכום הזה.', by: 'owner', byName: 'הבעלים', src: 'owner-budget', at: Date.now() }); const ex2 = (await db.collection('adNotes').where('src', '==', 'owner-roas').get()).size; if (!ex2) await db.collection('adNotes').add({ hotel: '', text: 'יעד החזר: הוצאה על קמפיינים מותרת עד 10% מההכנסה שהיא מביאה. כלומר על כל 100 ₪ פרסום צריך לפחות 1,000 ₪ הכנסה (ROAS של 10 לפחות), בכל קמפיין ובכל מלון. קמפיין מתחת לזה — להמליץ לתקן או לעצור.', by: 'owner', byName: 'הבעלים', src: 'owner-roas', at: Date.now() }); note('Adi budget', (ex ? 'budget already' : 'budget saved') + ' / ' + (ex2 ? 'roas already' : 'roas saved')); return; }
   if (kind === 'kb') { const out = {}; for (const d of (await db.collection('agentKB').get()).docs) out[d.id] = String((d.data() || {}).text || '').length; const cf = {}; for (const d of (await db.collection('agentcfg').get()).docs) cf[d.id] = (d.data() || {}).enabled === true; note('KB', JSON.stringify(out)); note('CFG', JSON.stringify(cf)); return; }
   if (kind === 'blog') { // Gili's readiness: booleans/counts only

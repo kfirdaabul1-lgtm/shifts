@@ -2458,7 +2458,7 @@ exports.grpOptSync = functions.region(REGION).pubsub.schedule('every 30 minutes'
 // a person set/changed the group's Optima group code (group sheet or "קישור לקבוצה…") → link that hotel's Optima bookings now
 exports.onGroupOptLink = trig('groups/{id}').onUpdate(async (ch) => {
   const a = ch.after.data() || {}, b = ch.before.data() || {};
-  if ((a.optimaGroup || '') === (b.optimaGroup || '') || a.optimaGroupBy === 'auto' || !a.hotel) return;
+  if ((a.optimaGroup || '') === (b.optimaGroup || '') || String(a.optimaGroupBy || '').startsWith('auto') || !a.hotel) return;
   await require('./grpopt.js')(db, { write: true, today: ilDate(new Date()), hotel: a.hotel });
 });
 exports.onGroupRooms = trig('groups/{id}').onUpdate(async (ch) => {

@@ -615,6 +615,7 @@ service cloud.firestore {
     }
     match /designPhotos/{id} { allow read, write: if canMkt(); }
     match /designcfg/{id}    { allow read, write: if canMkt(); }
+    match /galdrive/{id}     { allow read, write: if isOwner(); } // Gal's Drive connection (Dec 13): Apps Script url + key
     match /agentcfg/{id} { allow read, write: if isOwner(); }
     match /agentKB/{id}  { allow read, write: if isOwner(); }
     // blog / SEO agent (Nov 21): drafts the owner approves / edits / rejects; topics + reports server only; WordPress keys owner only

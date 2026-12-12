@@ -2843,5 +2843,6 @@ exports.designJob = designAgent.designJob;
 exports.designPhotoTag = designAgent.designPhotoTag;
 exports.designChat = designAgent.designChat;
 exports.designWeekly = designAgent.designWeekly;
+exports.galDriveTest = designAgent.galDriveTest;
 // Daniel, the Google reviews agent (Dec 12): OFF until agentcfg/reviews.enabled === true (owner's word).
 Object.assign(exports, (({ reviewsPoll, gbpCfg, reviewsAct, reviewsWeekly }) => ({ reviewsPoll, gbpCfg, reviewsAct, reviewsWeekly }))(require('./agent-reviews.js')));

@@ -81,7 +81,23 @@ let imagen = async (prompt, px, cfg) => {
   if (!r.ok || !b64) throw new Error('imagen: ' + clip((j.error && j.error.message) || ((j.predictions || [])[0] || {}).raiFilteredReason || r.status, 200));
   return Buffer.from(b64, 'base64');
 };
-async function saveFile(path, buf, type) { // Storage + a download token (works without signBlob permissions)
+// Google Drive (Dec 13, owner: "save in my Drive, I have more space there"): when galdrive/main {url, key} is set, every file goes to the
+// owner's Drive through his own Apps Script web app (it runs as him, so his storage quota is used); folder "Seven Collection עיצובים/<path>",
+// shared view-only by link. Without it: Firebase Storage as before.
+let driveCfg = null, driveAt = 0;
+async function driveOf() { if (Date.now() - driveAt > 60e3) { driveAt = Date.now(); try { driveCfg = (await db.doc('galdrive/main').get()).data() || null; } catch (e) { driveCfg = null; } } return driveCfg; }
+const DRIVE_URL = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+async function driveSave(dc, path, buf, type) {
+  const r = await fetch(dc.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
+    body: JSON.stringify({ key: dc.key, path, name: path.split('/').pop(), mime: type, data: Buffer.from(buf).toString('base64') }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok || !/^[\w-]{10,}$/.test(String(j.id || ''))) throw new Error('drive: ' + clip(j.err || r.status, 160));
+  return /^image\//.test(type) ? 'https://lh3.googleusercontent.com/d/' + j.id : 'https://drive.google.com/file/d/' + j.id + '/view';
+}
+async function saveFile(path, buf, type) {
+  const dc = await driveOf();
+  if (dc && dc.on !== false && DRIVE_URL.test(String(dc.url || '')) && String(dc.key || '').length >= 24) return driveSave(dc, path, buf, type);
+  // Storage + a download token (works without signBlob permissions)
   const token = crypto.randomUUID(), b = admin.storage().bucket(), f = b.file(path);
   await f.save(buf, { contentType: type, metadata: { metadata: { firebaseStorageDownloadTokens: token } } });
   return `https://firebasestorage.googleapis.com/v0/b/${b.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
@@ -310,3 +326,17 @@ exports.designWeekly = functions.region(REGION).pubsub.schedule('0 10 * * 4').ti
 });
 
 exports._t = { cleanHtml, pxOf, SIZES, KIND_SIZES, runJob, design, designCore, designOk, bgOk, ratioOf, setRenderer: (fn) => { renderer = fn; }, setImagen: (fn) => { imagen = fn; }, DEFAULTS };
+
+// owner's Drive connection test (galdrive/main onWrite when url/key/testReq change): saves a small test file and writes the status
+exports.galDriveTest = functions.region(REGION).firestore.document('galdrive/main').onWrite(async (ch) => {
+  const a = ch.before.exists ? ch.before.data() : {}, b = ch.after.exists ? ch.after.data() : null;
+  if (!b || (a.url === b.url && a.key === b.key && a.testReq === b.testReq)) return null;
+  let st;
+  try {
+    if (!DRIVE_URL.test(String(b.url || ''))) throw new Error('הכתובת צריכה להיות כתובת של Web app מ-Apps Script (מסתיימת ב-/exec)');
+    const u = await driveSave(b, 'בדיקה/test.txt', Buffer.from('Seven Collection · ' + new Date().toISOString()), 'text/plain');
+    st = { ok: true, at: Date.now(), url: u };
+  } catch (e) { st = { ok: false, at: Date.now(), err: clip(e.message || e, 200) }; }
+  driveAt = 0;
+  return ch.after.ref.set({ status: st }, { merge: true });
+});

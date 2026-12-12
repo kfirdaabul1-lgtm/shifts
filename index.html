@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=4e040c6db6"></script>
+<script src="lang.js?v=27ed069f2d"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2532,7 +2532,7 @@ function vGreq(){greqSub();const F=S.greqF||(S.greqF={st:'act',t:'all',h:'all'})
     return `<div class="prow" style="flex-direction:column;align-items:stretch;gap:4px;border-inline-start:5px solid ${col};padding-inline-start:10px">
       <div class="actions" style="justify-content:space-between;align-items:center"><b style="color:${col}">${tl}</b><small class="muted">${esc(r.hotel?hotelName(r.hotel):r.hotelTxt||'')} · לפני ${ageText(r.at||r.createdAt||Date.now())}</small></div>
       <b style="font-size:1.05rem">${esc(r.guest||'אורח')}</b>
-      <small class="muted">${[r.conf&&'הזמנה '+r.conf,r.room&&'חדר '+r.room,r.channel&&'ערוץ '+r.channel,r.kind].filter(Boolean).map(esc).join(' · ')}</small>
+      <small class="muted">${[r.conf&&'הזמנה '+r.conf,r.room&&'חדר '+r.room+(r.roomFrom?' (מההזמנות)':''),r.channel&&'ערוץ '+r.channel,r.kind].filter(Boolean).map(esc).join(' · ')}</small>
       ${txt?`<div style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap">${esc(txt)}</div>`:''}
       ${r.summary&&r.reason?`<small class="muted" style="white-space:pre-wrap">💡 ${esc(r.summary)}</small>`:''}
       ${S.isOwner&&r.ai?greqAiHTML(id,r):''}

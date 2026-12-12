@@ -1081,7 +1081,7 @@ async function arsonaIn(m, mail) {
 // bkcfg/main (owner only) {on, key (≥24 chars), aiModel, stats:{tpl, ai, err}, lastAt}. An Apps Script in the PMS Gmail box posts each mail here.
 // Kept per booking ONLY: hotel, guest name, dates, number of people, room type, meals RO/BB/HB/FB (+ conf/action/status to update or cancel it). No prices, phones or e-mails.
 const BK_SCHEMA = { type: 'OBJECT', properties: {
-  action: { type: 'STRING', description: 'new | modify | cancel' }, conf: { type: 'STRING', description: 'booking / confirmation number' },
+  action: { type: 'STRING', description: 'new | modify | cancel' }, conf: { type: 'STRING', description: 'booking / confirmation number' }, voucher: { type: 'STRING', description: 'the channel / OTA reservation number (Voucher, Booking.com / Expedia number), if written apart from the PMS number' },
   hotel: { type: 'STRING' }, guest: { type: 'STRING' }, comment: { type: 'STRING', description: 'the guest comments / special requests of the booking, as written' }, channel: { type: 'STRING', description: 'where the booking came from: Booking.com, Expedia, Airbnb, Agoda, the hotel website / booking engine, phone, travel agent name…' },
   ci: { type: 'STRING', description: 'YYYY-MM-DD' }, co: { type: 'STRING', description: 'YYYY-MM-DD' },
   nights: { type: 'NUMBER', description: 'number of nights, if written' },
@@ -1137,7 +1137,7 @@ function bkTpl(subject, text) {
   if (action !== 'cancel' && !(R0.arrival_date && R0.departure_date)) return null;
   const chan = ((ttl.match(/Reservation\s+from\s+([^\n.|]+?)(?:\.|\s+Hotel:|$)/i) || [])[1] || H.agent || H.channel || H.source || '').trim();
   const comment = String(H.guest_comments || H.comments || '').trim();
-  return { action, conf: conf[0], hotel: hotel.trim(), channel: chan, comment, guest: R0.guest_name || H.booking_contact || '', ci: R0.arrival_date || '', co: R0.departure_date || '', rooms: rooms.map(({ R, ...x }) => x) };
+  return { action, conf: conf[0], voucher: (H.voucher || '').split(/\s/)[0] || '', hotel: hotel.trim(), channel: chan, comment, guest: R0.guest_name || H.booking_contact || '', ci: R0.arrival_date || '', co: R0.departure_date || '', rooms: rooms.map(({ R, ...x }) => x) };
 }
 async function bkAi(cfg, subject, text) {
   if (cfg.aiModel && !aiModelOk) aiModelOk = String(cfg.aiModel);
@@ -1172,12 +1172,13 @@ exports.bookingsIngest = functions.region(REGION).runWith({ timeoutSeconds: 120 
     const mt = Date.parse(String(b.date || '')) || now, cd = cur.exists ? cur.data() : {};
     const chan = bkChan(p.channel);
     const cmt = String(p.comment || '').replace(/\s+/g, ' ').trim().slice(0, 600); // guest comments (owner, Nov 17)
+    const vch = String(p.voucher || '').replace(/[^\w-]/g, '').slice(0, 40); // channel reservation number (Dec 12: Arsona requests quote the Booking number, not Optima's)
     // a booking the Optima Agent manages (src 'optima', Nov 27): Optima is the source of rooms / dates / status; the mail adds only channel + guest comments
     if (cd.src === 'optima' && act !== 'cancel') {
-      await ref.set({ updatedAt: now, ...(chan ? { channel: chan } : {}), ...(cmt ? { comment: cmt } : {}), hist: admin.firestore.FieldValue.arrayUnion({ at: now, mt, action: act, src: 'mail-optima' }) }, { merge: true });
+      await ref.set({ updatedAt: now, ...(chan ? { channel: chan } : {}), ...(cmt ? { comment: cmt } : {}), ...(vch ? { voucher: vch } : {}), hist: admin.firestore.FieldValue.arrayUnion({ at: now, mt, action: act, src: 'mail-optima' }) }, { merge: true });
       await mref.set({ full: true, v: 2 }, { merge: true }); res.json({ ok: true, id: ref.id, action: act, by, optima: true }); return;
     }
-    const up = { hotel, conf, updatedAt: now, by, ...(chan ? { channel: chan } : {}), ...(cmt ? { comment: cmt } : {}), hist: admin.firestore.FieldValue.arrayUnion({ at: now, mt, action: act }) };
+    const up = { hotel, conf, updatedAt: now, by, ...(chan ? { channel: chan } : {}), ...(cmt ? { comment: cmt } : {}), ...(vch ? { voucher: vch } : {}), hist: admin.firestore.FieldValue.arrayUnion({ at: now, mt, action: act }) };
     if (act === 'cancel') { up.status = 'cancelled'; up.cancelMt = Math.max(mt, +cd.cancelMt || 0); }
     else {
       const rooms = (p.rooms || []).slice(0, 20).map((r) => ({ type: String(r.type || '').slice(0, 60), people: Math.max(0, Math.min(99, (+r.people || 0) || ((+r.adults || 0) + (+r.children || 0) + (+r.infants || 0)))), board: ['RO', 'BB', 'HB', 'FB'].includes(String(r.board || '').toUpperCase()) ? String(r.board).toUpperCase() : bkBoard(r.board) }));

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=e170a9e4fc"></script>
+<script src="lang.js?v=b2bf1b9485"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5149,7 +5149,7 @@ function hkWorkerHTML(h,D,R){const d=hkToday(h),mine=R.units.filter(r=>(D.asg||{
       <div class="actions">${fin?'<span class="pill ok">נוקה ✓</span>':st?`<span class="pill warn">בניקיון</span><button class="btn pri" data-act="hk-done" data-h="${h}" data-r="${esc(r)}">סיימתי, החדר נקי</button>`:`<button class="btn pri" data-act="hk-start" data-h="${h}" data-r="${esc(r)}">התחלתי לנקות</button><button class="btn ghost" data-act="hk-done" data-h="${h}" data-r="${esc(r)}">החדר כבר נקי</button>`}
       ${fin?'':`<button class="btn sm ghost" data-act="hk-ooo" data-h="${h}" data-r="${esc(r)}">יש תקלה (OOO)</button>${dnd?`<button class="btn sm" data-act="hk-dnd" data-h="${h}" data-r="${esc(r)}" data-v="0">השלט הוסר</button>`:`<button class="btn sm hk-dndbtn" data-act="hk-dnd" data-h="${h}" data-r="${esc(r)}" data-v="1">🚫 שלט DND על הדלת</button>`}`}</div>
       ${(D.trt||{})[r]?`<div class="actions" style="margin-top:6px">${(D.trtDone||{})[r]?`<span class="pill ok">${HK_TN[D.trt[r]][1]} בוצע ✓</span>`:`<button class="btn brass" data-act="hk-trtdone" data-h="${h}" data-r="${esc(r)}">✓ סיימתי ${HK_TN[D.trt[r]][1]}</button>`}</div>`:''}</div>`};
-  return `<div class="card hk-minecard"><h3>החדרים שלי היום</h3>${mine.length?`<p class="muted" style="margin:0 0 8px">נשארו ${left.length} מתוך ${mine.length}. מתחילים חדר? לוחצים "התחלתי לנקות", ובסוף "סיימתי".</p>
+  return `<div class="card hk-minecard"><h3>החדרים שלי היום</h3>${mine.length?`<p class="muted" style="margin:0 0 8px"><span>נשארו ${left.length} מתוך ${mine.length}.</span> <span>מתחילים חדר? לוחצים "התחלתי לנקות", ובסוף "סיימתי".</span></p>
     <div class="hk-jobs">${left.map(card).join('')}</div>${done.length?`<h4 style="margin:14px 0 6px">נוקו היום · ${done.length}</h4><div class="hk-jobs">${done.map(card).join('')}</div>`:''}`:'<p class="muted">עוד לא שובצו לך חדרים היום. כשישבצו לך חדר תקבל/י התראה.</p>'}</div>`}
 // managers: average cleaning time per worker over this month and last month
 function hkLogSub(h,m){const k='hkl:'+h+'|'+m;S.hkLogs=S.hkLogs||{};if(!S.live[k]){S.live[k]=true;

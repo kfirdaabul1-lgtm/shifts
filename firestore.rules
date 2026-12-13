@@ -911,6 +911,15 @@ service cloud.firestore {
       return n is list && n.size() == o.size() + 1 && n[0:o.size()] == o
         && n[o.size()].by == request.auth.uid && n[o.size()].text is string && n[o.size()].text.size() <= 500;
     }
+    // fault photos (Dec 13): faultImgs/{faultId}__{k}
+    match /faultImgs/{id} {
+      allow read: if maintIn(resource.data.hotel) || frontIn(resource.data.hotel) || briefIn(resource.data.hotel) || gmIn(resource.data.hotel);
+      allow create: if !exists(/databases/$(database)/documents/faultImgs/$(id)) && request.resource.data.by == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000 && request.resource.data.data.matches('^data:image/(jpeg|png|webp);base64,.*')
+        && id.matches('^' + request.resource.data.fault + '__[0-9]+$')
+        && (isOwner() || maintIn(request.resource.data.hotel) || frontIn(request.resource.data.hotel) || hkWorkIn(request.resource.data.hotel));
+      allow delete: if manages(resource.data.hotel) || gmIn(resource.data.hotel) || maintIn(resource.data.hotel);
+    }
     match /faults/{id} {
       allow read: if maintIn(resource.data.hotel) || frontIn(resource.data.hotel) || briefIn(resource.data.hotel);
       allow create: if isOwner() || ((maintIn(request.resource.data.hotel) || frontIn(request.resource.data.hotel)
@@ -918,6 +927,9 @@ service cloud.firestore {
         && request.resource.data.status == 'open' && request.resource.data.openedBy == request.auth.uid);
       allow update: if (maintIn(resource.data.hotel) && maintIn(request.resource.data.hotel))
         || (frontIn(resource.data.hotel) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upd', 'updAt']) && fltUpdOk());
+        || ((frontIn(resource.data.hotel) || (resource.data.get('source', '') == 'hk' && hkWorkIn(resource.data.hotel)))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['imgs', 'updAt'])
+          && request.resource.data.imgs is int && request.resource.data.imgs == resource.data.get('imgs', 0) + 1 && request.resource.data.imgs <= 10);
       allow delete: if manages(resource.data.hotel) || gmIn(resource.data.hotel);
     }
 

@@ -926,7 +926,7 @@ service cloud.firestore {
           || (request.resource.data.get('source', '') == 'hk' && hkWorkIn(request.resource.data.hotel)))
         && request.resource.data.status == 'open' && request.resource.data.openedBy == request.auth.uid);
       allow update: if (maintIn(resource.data.hotel) && maintIn(request.resource.data.hotel))
-        || (frontIn(resource.data.hotel) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upd', 'updAt']) && fltUpdOk());
+        || (frontIn(resource.data.hotel) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upd', 'updAt']) && fltUpdOk())
         || ((frontIn(resource.data.hotel) || (resource.data.get('source', '') == 'hk' && hkWorkIn(resource.data.hotel)))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['imgs', 'updAt'])
           && request.resource.data.imgs is int && request.resource.data.imgs == resource.data.get('imgs', 0) + 1 && request.resource.data.imgs <= 10);

@@ -235,7 +235,7 @@ exports.onHkAssign = trig('hk/{id}').onWrite(async (ch) => {
   }
   // a room note written/changed on a room already assigned → tell its worker (owner, Dec 7: reception notes didn't reach housekeeping)
   const bn = (ch.before.exists && ch.before.data().note) || {}, noteNew = {};
-  for (const [room, v] of Object.entries(a.note || {})) if (v && bn[room] !== v && asg[room] && b[room] === asg[room] && asg[room] !== a.lastBy) (noteNew[asg[room]] = noteNew[asg[room]] || []).push(room);
+  for (const [room, v] of Object.entries(a.note || {})) if (v && bn[room] !== v && asg[room] && b[room] === asg[room] && asg[room] !== a.lastBy && !((a.back || {})[room] && (a.back || {})[room] !== ((ch.before.exists && ch.before.data().back) || {})[room])) (noteNew[asg[room]] = noteNew[asg[room]] || []).push(room);
   if (Object.keys(noteNew).length) {
     const hn2 = await hotelName(a.hotel);
     await Promise.all(Object.entries(noteNew).map(([u, rooms]) => sendTo([u], { title: '📝 הערה לחדר', body: `${hn2 ? hn2 + ': ' : ''}` + rooms.map((r) => `חדר ${r}: ${String(a.note[r]).slice(0, 160)}`).join(' · '), hash: '#hk', tag: 'hknote-' + u + '-' + rooms.join('-') })));
@@ -762,7 +762,7 @@ exports.onHkCheck = trig('hk/{id}').onWrite(async (ch) => {
     if (out.length) jobs.push(sendTo(out, { title: fin.length > 1 ? 'חדרים לבדיקה' : 'חדר לבדיקה', body: `${hn ? hn + ': ' : ''}חדר ${fin.join(', ')} נוקה וממתין לבדיקה`, hash: '#hk', tag: 'hkchk-' + a.hotel + '-' + fin.join('-') }));
   }
   const per = {}; for (const r of back) { const u = (b.doneBy || {})[r] || (a.asg || {})[r]; if (u && u !== a.lastBy) (per[u] = per[u] || []).push(r); }
-  for (const [u, rooms] of Object.entries(per)) jobs.push(sendTo([u], { title: 'חדר הוחזר לניקוי', body: `${hn ? hn + ': ' : ''}חדר ${rooms.join(', ')} לא עבר בדיקה, צריך לנקות שוב`, hash: '#hk', tag: 'hkback-' + rooms.join('-') }));
+  for (const [u, rooms] of Object.entries(per)) jobs.push(sendTo([u], { title: 'חדר הוחזר לניקוי', body: (`${hn ? hn + ': ' : ''}חדר ${rooms.join(', ')} לא עבר בדיקה, צריך לנקות שוב` + rooms.map((r) => (a.note || {})[r] && String(a.note[r]).startsWith('⚠') ? ` · ${r}: ${String(a.note[r]).replace(/^⚠ בבדיקה: /, '')}` : '').join('')).slice(0, 230), hash: '#hk', tag: 'hkback-' + rooms.join('-') }));
   return Promise.all(jobs);
 });
 exports.onCmpNew = trig('hkComplaints/{id}').onCreate(async (snap) => {

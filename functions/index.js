@@ -1026,9 +1026,12 @@ async function arsonaIn(m, mail) {
   const t = arsText(m), head = t.split('\n')[0] || '';
   // Arsona e-mails have their own fixed layout (owner, Nov 17): "<logo> <hotel> <type> <type> <description> <date>"
   if (mail) { const p = require('./arsmail.js').arsMailParse(t); if (p) {
-    const hotel = (p.hotelTxt && await arsHotel(p.hotelTxt.replace(/\d{3,}/g, ' '))) || (await arsHotel(t.replace(/\d{3,}/g, ' '))), type = ARS_T[p.key] || 'agent';
+    let hotel = (p.hotelTxt && await arsHotel(p.hotelTxt.replace(/\d{3,}/g, ' '))) || (await arsHotel(t.replace(/\d{3,}/g, ' ')));
+    const type = ARS_T[p.key] || 'agent', hotelHdr = hotel;
+    // the description names another of our hotels (e.g. the hostel under the 7EVEN header) → the description wins (owner, Dec 13)
+    { const dk = require('./arsmail.js').arsDescHotel(p.summary); if (dk) { const dh = await arsHotel(require('./arsmail.js').DH_NAME[dk]); if (dh && dh !== hotel) hotel = dh; } }
     const at = (+m.timestamp || Date.now() / 1000) * 1000, ref = db.doc('guestReqs/ars_' + String(m.id).replace(/[^A-Za-z0-9_-]/g, '').slice(-60));
-    const doc = { type, hotel, hotelTxt: p.hotelTxt, at, status: 'open', assignee: '', assigneeName: '', leadId: '', from: m.from, raw: t.slice(0, 4000), createdAt: Date.now(), acts: [],
+    const doc = { type, hotel, hotelTxt: p.hotelTxt, ...(hotelHdr !== hotel ? { hotelHdr, hotelFrom: 'desc' } : {}), at, status: 'open', assignee: '', assigneeName: '', leadId: '', from: m.from, raw: t.slice(0, 4000), createdAt: Date.now(), acts: [],
       kind: p.typeTxt, reason: '', guest: p.guest, phone: '', email: '', conf: p.conf, room: p.room, channel: p.channel || 'מייל', when: p.when, summary: p.summary, src: 'mail' };
     try { await ref.create(doc); } catch (e) { return true; }
     const L = { agent: '🔴 נדרש נציג', lead: '🟢 ליד פוטנציאלי', missing: '🟡 חסר מידע' }[type];

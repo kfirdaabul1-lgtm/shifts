@@ -22,7 +22,7 @@
     var g=null;for(var k in LANGS){var o=document.createElement('option');o.value=k;o.textContent=LANGS[k]+(BASE[k]?'':' ⬇');if(k===lang)o.selected=true;if(BASE[k])b.appendChild(o);else{if(!g){g=document.createElement('optgroup');g.label='⬇ More languages · שפות נוספות';b.appendChild(g)}g.appendChild(o)}}
     b.addEventListener('change',function(){window.setAppLang(b.value)});document.body.appendChild(b)});
   if(lang==='he')return;
-  var LV={"en":"fa533ef7c9","ru":"6b497b5ab5","si":"10f01dd679","hi":"c30befc3b2","ar":"a6be55d621","fr":"f7dea2bbf0","es":"f0e18131b5"};
+  var LV={"en":"387b29029a","ru":"bb8f3d3c85","si":"166dd8fdfa","hi":"82be1c2219","ar":"32eec4c9bb","fr":"3b17b8d7ab","es":"e2a19bf440"};
   window.__i18nGo=function(){if(window.__i18nDone||!window.__I18N||!window.__I18N[lang])return;window.__i18nDone=1;go()};
   if(!LV[lang])return;
   var LSRC=(function(){var s=document.currentScript&&document.currentScript.src||"";return s.replace(/lang\.js(\?.*)?$/,"")})()+"lang/"+lang+".js?v="+LV[lang];

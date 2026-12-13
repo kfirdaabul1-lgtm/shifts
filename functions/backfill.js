@@ -183,7 +183,13 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
     const mq = await db.collection('guestReqs').where('kind', '==', 'מייל מארסונה').get(); let mn = 0;
     for (const d of mq.docs) { const x = d.data() || {}, p = arsMailParse(x.raw); if (!p) continue;
       await d.ref.update({ type: T[p.key] || 'agent', kind: p.typeTxt, hotelTxt: p.hotelTxt, guest: p.guest, conf: p.conf, room: p.room, channel: p.channel || 'מייל', when: p.when, summary: p.summary, src: 'mail', hotel: x.hotel || (p.hotelTxt && pick(p.hotelTxt)) || pick(x.raw) }); mn++; }
-    console.log('::notice title=Backfill::Arsona mails re-read ' + mn + ' of ' + mq.size); }
+    console.log('::notice title=Backfill::Arsona mails re-read ' + mn + ' of ' + mq.size);
+    // Arsona mails whose description names another of our hotels (Dec 13: hostel guests under the 7EVEN header)
+    { const { arsDescHotel, DH_NAME } = require('./arsmail.js'), since = Date.now() - 30 * 864e5; let dn = 0;
+      const rq = await db.collection('guestReqs').where('at', '>=', since).get();
+      for (const d of rq.docs) { const x = d.data() || {}; if (x.src !== 'mail' || x.hotelFrom) continue; const dk = arsDescHotel(x.summary); if (!dk) continue;
+        const h = pick(DH_NAME[dk]); if (h && h !== x.hotel) { await d.ref.update({ hotel: h, hotelHdr: x.hotel || '', hotelFrom: 'desc' }); dn++; } }
+      console.log('::notice title=Backfill::Arsona requests moved by their description ' + dn); } }
   // hiring leads (Nov 18): every lead needs a `cat` field (clients now list leads with where('cat','in',…) / cat == 'jobs');
   // leads without one get 'jobs' when their kind is jobs (same words as index.js leadKind), else ''. Prints counts only.
   { const JOBS_RE = /גיוס|דרוש|דרושים|משרה|משרות|קורות חיים|הגשת מועמדות|לעבוד אצלנו|job|jobs|hiring|career|recruit/i;

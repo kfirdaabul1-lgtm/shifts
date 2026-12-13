@@ -15,4 +15,9 @@ function arsMailParse(t) {
   const c = /\breservation\s*(?:no\.?|number|#)?\s*:?\s*([\w-]*\d[\w-]{3,})/i.exec(rest), ch = /(Booking\.com|Expedia|Airbnb|Agoda|Hotels\.com|Trip\.com)/i.exec(rest), r = /\broom\s*#?\s*(\d{2,5})\b/i.exec(rest);
   return { key, typeTxt: m[1], hotelTxt, summary: rest.slice(0, 1500), guest, conf: c ? c[1] : '', channel: ch ? ch[1] : '', room: r ? r[1] : '', when };
 }
-module.exports = { arsMailParse };
+// which of our hotels the DESCRIPTION names (owner, Dec 13: Arsona sends hostel guests under the "7EVEN TLV" header,
+// but the description says "180 Beach Front Boutique Hostel"). Strict words only (no "beach"/"seven"); returns the
+// venue key when exactly one hotel is named, else ''.
+const DH = [['hostel', /hostel|הוסטל/i], ['boheme', /gutman|גוטמן/i], ['sevenseas', /seven\s*seas|7\s*seas|סבן\s*סיז/i], ['sola', /7even|סבן(?!\s*סיז)/i]];
+function arsDescHotel(t) { const s = String(t || ''), hit = DH.filter(([, re]) => re.test(s)).map(([k]) => k); return hit.length === 1 ? hit[0] : ''; }
+module.exports = { arsMailParse, arsDescHotel, DH_NAME: { hostel: 'hostel', boheme: 'gutman', sevenseas: 'seas', sola: '7even' } };

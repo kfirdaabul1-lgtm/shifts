@@ -642,10 +642,10 @@ const isVis=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&iy>=0&
 const isExp=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&iy>=0&&ix<G.W&&iy<G.H&&G.explored[iy*G.W+ix]===1};
 
 /* ================= פקודות ================= */
-function orderMove(us,tx,ty,am){
+function orderMove(us,tx,ty,am,keep){
   const used=new Set();let i=0;
   for(const u of us){
-    const d=U[u.t];if(u.rtb)continue;u.tgt=0;u.force=false;u.cap=0;u.hv=0;u.gtg=null;u.enter=0;
+    const d=U[u.t];if(u.rtb)continue;u.tgt=0;if(!keep){u.patrol=null;if(u.team===0&&(u.t==='scout'||u.t==='kamikaze')){const R=u.t==='scout'?7:5,pp=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2;pp.push([Math.max(1,Math.min(G.W-2,tx+Math.cos(a)*R)),Math.max(1,Math.min(G.H-2,ty+Math.sin(a)*R))])}u.patrol=pp;u.pi=0}}u.force=false;u.cap=0;u.hv=0;u.gtg=null;u.enter=0;
     let gx=tx,gy=ty;
     if(d.fly){u.path=[[tx+((i%4)-1.5)*.8,ty+(((i/4)|0)-1)*.8]];gx=u.path[0][0];gy=u.path[0][1]}
     else{
@@ -763,7 +763,7 @@ function unitUpdate(u,dt){
     }
     stepMove(u,dt);
   }else if(u.patrol&&!u.tgt){
-    const p=u.patrol[u.pi=(u.pi+1)%u.patrol.length];orderMove([u],p[0],p[1],true);
+    const p=u.patrol[u.pi=(u.pi+1)%u.patrol.length];orderMove([u],p[0],p[1],true,true);
   }
 }
 function kill_silent(u){u.dead=true}

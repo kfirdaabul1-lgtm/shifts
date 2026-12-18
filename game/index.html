@@ -129,7 +129,7 @@ const U={
  hum:{n:['האמר','BRDM-2'],hp:130,sp:3.2,r:5.5,sight:9,dmg:6,cd:.35,wp:'bullet',cls:1,cost:200,bt:6,from:'factory',sz:9},
  ifv:{n:['ברדלי M2','BMP-3'],hp:260,sp:2.3,r:6,sight:7,dmg:14,cd:.6,wp:'auto',cls:1,cost:450,bt:10,from:'factory',sz:11},
  tank:{n:['אברמס M1A2','T-90'],hp:480,sp:1.9,r:7,sight:7,dmg:48,cd:1.6,wp:'cannon',cls:2,cost:800,bt:14,from:'factory',sz:13},
- arty:{n:['M270 MLRS','BM-21 קטיושה'],hp:220,sp:1.6,r:13,minr:4,sight:6,dmg:14,cd:5,wp:'shell',splash:1.1,salvo:6,spread:1.8,cls:1,cost:800,bt:14,from:'factory',sz:12},
+ arty:{n:['M270 MLRS','BM-21 קטיושה'],hp:220,sp:1.6,r:13,minr:4,sight:6,dmg:40,cd:3,wp:'shell',splash:1.1,salvo:1,spread:1.2,cls:1,cost:800,bt:14,from:'factory',sz:12},
  aa:{n:['אבנג׳ר נ״מ','טונגוסקה נ״מ'],hp:200,sp:2.2,r:7.5,sight:8,dmg:600,cd:4,wp:'aa',cls:1,cost:500,bt:10,from:'factory',sz:11},
  heli:{n:['אפאצ׳י AH-64','מי-24 האינד'],hp:220,sp:3.6,r:6.5,sight:8,dmg:26,cd:.8,wp:'rocket',cls:3,cost:1000,bt:16,from:'helipad',sz:10,fly:1},
  truck:{n:['משאית אספקה','משאית אספקה'],hp:260,sp:1.5,sight:6,cls:1,sz:11},
@@ -1253,7 +1253,6 @@ function aaIntercept(){
       const q=projPos(p);if(!q)continue;
       const dd=Math.hypot(q[0]-ax,q[1]-ay);if(dd>d.r)continue;
       const tx=p.ms?(()=>{const e=G.ents.get(p.tid);return e?pos(e):[q[0],q[1]]})():[p.tx,p.ty];
-      if(Math.hypot(tx[0]-ax,tx[1]-ay)>d.r+3)continue;
       if(dd<bd){bd=dd;best=[p,q]}
     }
     if(best){const [p,q]=best;p.done=1;a.cd=d.cd*.55;a.tang=Math.atan2(q[1]-ay,q[0]-ax);

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="he">
-<head><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d2a1d">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>קו אש – אסטרטגיה בזמן אמת</title>
@@ -64,7 +64,7 @@ body.ph .t{font-size:13px}
 body.ph #obj{font-size:12px;max-width:min(230px,60vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d2a1d"></head>
 <body>
 <canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
@@ -974,13 +974,23 @@ function unitUpdate(u,dt){
     if(!b||b.dead||!(b.team===2||b.team===u.team)){u.enter=0}
     else{if(bdist(u,b)<=1.3){garEnter(u,b);return}u.rp-=dt;if(u.rp<=0||!u.path.length){u.rp=.8;const bb=B[b.t];u.path=findPathU(u,Math.floor(b.x+bb.bw/2),Math.floor(b.y+bb.bh+.5))||[]}stepMove(u,dt);return}}
   if(d.harv)return harvUpdate(u,dt);
+  if(d.fly&&!u.rtb){u.alt=Math.min(1,(u.alt==null?1:u.alt)+dt*.6)}
   if(u.rtb){
-    let pad=null,bd=1e9;for(const b of G.blds)if(!b.dead&&b.team===u.team&&b.t==='helipad'){const dd=Math.hypot(b.x+B.helipad.bw/2-u.x,b.y+B.helipad.bh/2-u.y);if(dd<bd){bd=dd;pad={x:b.x+B.helipad.bw/2-1,y:b.y+B.helipad.bh/2-1}}}
-    for(const c of G.units)if(!c.dead&&c.team===u.team&&c.t==='carrier'){const dd=Math.hypot(c.x-u.x,c.y-u.y);if(dd<bd){bd=dd;pad={x:c.x-1,y:c.y-1}}}
+    let pad=null,bd=1e9;
+    for(const b of G.blds)if(!b.dead&&b.team===u.team&&b.t==='helipad'){const dd=Math.hypot(b.x+3-u.x,b.y+1.5-u.y);if(dd<bd){bd=dd;pad={id:b.id,n:4,x:b.x,y:b.y,c:0}}}
+    for(const c of G.units)if(!c.dead&&c.team===u.team&&c.t==='carrier'){const dd=Math.hypot(c.x-u.x,c.y-u.y);if(dd<bd){bd=dd;pad={id:c.id,n:3,x:c.x,y:c.y,c:1}}}
     u.tgt=0;u.ord=null;u.gtg=null;
-    if(!pad){u.path=[];if(u.team===0&&!u.noPad){u.noPad=1;toast('אין מנחת – המטוס לא יכול להיטען',1)}return}
-    if(bd<1.3){u.path=[];u.rt=(u.rt||0)+dt;if(u.rt>=d.rearm){u.rt=0;u.ammo=d.ammo;u.rtb=false;u.noPad=0}return}
-    u.rt=0;u.path=[[pad.x+1,pad.y+1]];stepMove(u,dt);return;
+    if(!pad){u.path=[];if(u.team===0&&!u.noPad){u.noPad=1;toast('אין מנחת – המטוס לא יכול לנחות',1)}return}
+    if(u.pk!==pad.id){u.pk=pad.id;const used=new Set();for(const o of G.units)if(o!==u&&!o.dead&&o.pk===pad.id&&o.si!=null)used.add(o.si);let i=0;while(used.has(i))i++;u.si=i%pad.n}
+    const ox=pad.c?(u.si-1)*.9:1.2+u.si*1.1,oy=pad.c?0:2.0;
+    const sx=pad.x+ox,sy=pad.y+oy,dx=sx-u.x,dy=sy-u.y,dd=Math.hypot(dx,dy);
+    u.path=[];
+    if(dd<.12){u.x=sx;u.y=sy;u.alt=0;u.ang=pad.c?0:-Math.PI/2;u.rt=(u.rt||0)+dt;if(u.rt>=d.rearm){u.rt=0;u.ammo=d.ammo;u.rtb=false;u.noPad=0}return}
+    u.rt=0;
+    u.alt=Math.max(0,Math.min(1,(dd-.5)/5));
+    const m=d.sp*dt*Math.max(.25,Math.min(1,dd/4));
+    if(dd<=m){u.x=sx;u.y=sy}else{u.x+=dx/dd*m;u.y+=dy/dd*m;u.ang=Math.atan2(dy,dx)}
+    return;
   }
   if(d.eng&&u.cap){
     const t=G.ents.get(u.cap);
@@ -1230,6 +1240,26 @@ function aiBot(a,dt){
 }
 
 /* ================= לולאת עדכון ================= */
+function projPos(p){if(p.ms)return [p.x,p.y];if(p.t<=0)return null;const k=Math.min(1,p.t/p.dur);return [p.x+(p.tx-p.x)*k,p.y+(p.ty-p.y)*k]}
+function aaIntercept(){
+  if(!G.proj.length)return;
+  const sh=[];for(const u of G.units)if(!u.dead&&!u.hid&&u.team!==2&&U[u.t].wp==='aa')sh.push(u);
+  for(const b of G.blds)if(!b.dead&&b.team!==2&&B[b.t].wp==='aa')sh.push(b);
+  for(const a of sh){
+    if(a.cd>0)continue;const d=DEF(a),[ax,ay]=pos(a);let best=null,bd=1e9;
+    for(const p of G.proj){
+      if(p.done||p.team===a.team||p.team===2)continue;
+      if(p.wp==='aa'||p.wp==='drone')continue;
+      const q=projPos(p);if(!q)continue;
+      const dd=Math.hypot(q[0]-ax,q[1]-ay);if(dd>d.r)continue;
+      const tx=p.ms?(()=>{const e=G.ents.get(p.tid);return e?pos(e):[q[0],q[1]]})():[p.tx,p.ty];
+      if(Math.hypot(tx[0]-ax,tx[1]-ay)>d.r+3)continue;
+      if(dd<bd){bd=dd;best=[p,q]}
+    }
+    if(best){const [p,q]=best;p.done=1;a.cd=d.cd*.55;a.tang=Math.atan2(q[1]-ay,q[0]-ax);
+      G.fx.push({k:'line',x:ax,y:ay,x2:q[0],y2:q[1],t:0,dur:.12,c:'#bfe',w:2});G.fx.push({k:'ring',x:q[0],y:q[1],t:0,dur:.45})}
+  }
+}
 function step(dt){
   G.time+=dt;
   const P0=G.P[0];if(P0.ps&&P0.ps.cd>0)P0.ps.cd=Math.max(0,P0.ps.cd-dt);
@@ -1237,6 +1267,7 @@ function step(dt){
   prodUpdate(dt);
   for(const u of G.units)if(!u.dead)unitUpdate(u,dt);
   for(const b of G.blds)if(!b.dead)bldUpdate(b,dt);
+  aaIntercept();
   // קליעים
   for(const p of G.proj){p.t+=dt;
     if(p.ms){const e=G.ents.get(p.tid);if(!e||e.dead){p.done=1;continue}const [tx,ty]=pos(e),dx=tx-p.x,dy=ty-p.y,dd=Math.hypot(dx,dy),st=11*dt;p.px=p.x;p.py=p.y;
@@ -1515,11 +1546,11 @@ function sync3D(){
     const ud=m.userData;
     if(e.k==='u'){
       const d=U[e.t],fl=d.fly;
-      let y=0;if(fl)y=1.1+Math.sin(tm*3+e.id)*.05;else if(d.cls===0&&e.path.length)y=Math.abs(Math.sin(tm*9+e.id))*.03;
+      let y=0;if(fl){const al=e.alt==null?1:e.alt;y=.08+(1.02+Math.sin(tm*3+e.id)*.05)*al}else if(d.cls===0&&e.path.length)y=Math.abs(Math.sin(tm*9+e.id))*.03;
       m.position.set(e.x,y,e.y);m.rotation.y=-e.ang;
       if(ud.t){const want=e.tgt?e.tang:e.ang;let df=want-e.tvis;df=Math.atan2(Math.sin(df),Math.cos(df));e.tvis+=Math.max(-7*FDT,Math.min(7*FDT,df));ud.t.rotation.y=-(e.tvis-e.ang)}
       if(ud.r)ud.r.rotation.y+=FDT*35;if(ud.r2)ud.r2.rotation.y-=FDT*35;
-      if(fl){m.rotation.z=e.path.length?-.12:0}
+      if(fl){m.rotation.z=(e.path.length||(e.rtb&&(e.alt||0)>.05))?-.12*(e.alt==null?1:e.alt):0}
     }else{
       m.position.set(e.x,0,e.y);
       if(ud.t){const [cx,cy]=pos(e);const want=e.tgt?e.tang:(e.idleA||0);let df=want-(e.tvis||0);df=Math.atan2(Math.sin(df),Math.cos(df));e.tvis=(e.tvis||0)+Math.max(-5*FDT,Math.min(5*FDT,df));ud.t.rotation.y=-e.tvis}

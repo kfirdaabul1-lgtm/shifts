@@ -503,6 +503,204 @@ function hasCY(){return G.blds.some(b=>b.team===0&&b.t==='cy'&&!b.dead)}
 /* ================= משחק ================= */
 const PADS=[[30,22],[0,26],[30,20],[24,18],[26,20],[26,22],[26,22],[28,22]];
 MIS.forEach((m,i)=>{m.W0=m.W;m.H0=m.H;m.W+=PADS[i][0];m.H+=PADS[i][1]});
+MIS.push(null);/* מקום לקרב החופשי */
+/* ================= קמפיינים עם עלילה ================= */
+const mmss=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const FL={
+ gaza:{inf:['rifle','rifle','at'],veh:['hum','ifv'],air:[],def:['mgnest','turret'],hv:'ifv',top:'tank'},
+ ukr:{inf:['rifle','at'],veh:['tank','ifv','arty','aa'],air:['heli'],def:['turret','sam'],hv:'tank',top:'tank'},
+ leb:{inf:['rifle','at','at'],veh:['hum','ifv','arty'],air:[],def:['mgnest','turret'],hv:'ifv',top:'tank'},
+ irn:{inf:['rifle','at'],veh:['tank','arty','aa'],air:['heli'],def:['sam','turret'],hv:'tank',top:'tank'}};
+function army(team,spec,x,y,r,o){spec.split(',').forEach(s=>{const [t,n]=s.split(':');grp(team,t,+n,x,y,r||3,o)})}
+function pbase(x,y,cr,spec){
+  G.P[0].cr=cr;addB(0,'cy',x,y);addB(0,'power',x-4,y-3);addB(0,'power',x-4,y);addB(0,'ref',x+4,y+4);addB(0,'barracks',x+4,y-3);addB(0,'factory',x-1,y+4);addB(0,'radar',x+5,y);
+  army(0,spec,x+6,y-1,3);
+}
+function ebase(ex,ey,d,F,hq){
+  if(hq)G.hq=addB(1,'hq',ex,ey);
+  [['barracks',-5,-4],['power',-2,-5],['factory',-5,1],['ref',-8,-1],['barracks',5,3],['factory',4,-2],['power',2,-5],['helipad',0,10]].slice(0,hq?8:2+Math.min(d,4)).forEach(l=>addB(1,l[0],ex+l[1],ey+l[2]));
+  const T=[[-8,4],[-6,6],[-4,7],[2,7],[4,8],[-10,1],[-2,9],[8,0],[7,-4],[-10,-4],[10,4]];
+  T.slice(0,Math.min(11,2+d*2)).forEach((p,i)=>addB(1,F.def[i%F.def.length],ex+p[0],ey+p[1]));
+  grp(1,'rifle',4+d*2,ex-2,ey+4,5);grp(1,'at',1+d,ex-2,ey+4,5);
+  if(d>=2)grp(1,F.hv,Math.ceil(d/2),ex-2,ey+5,4);
+  if(d>=4)grp(1,F.top,Math.floor(d/2),ex,ey+5,4);
+}
+function mkWaves(fl,T,d,sp,air){
+  const F=FL[fl],ws=[],n=Math.floor(T/42);
+  for(let k=0;k<n;k++){
+    const l={rifle:3+d+(k>>1),at:1+((d+k)/3|0)};
+    if(k>=2)l[F.hv]=(l[F.hv]||0)+1+((k+d)/4|0);
+    if(air&&k%4===3&&F.air.length)l[F.air[0]]=2+(d>>1);
+    if(fl==='irn'&&k%3===2)l.kamikaze=3+d;
+    if(k>=n-2&&d>=2)l[F.top]=(l[F.top]||0)+1+(d>>1);
+    ws.push({t:30+k*42,p:sp[k%sp.length],l});
+  }
+  return ws;
+}
+function Mhold(o){const d=o.d,W=70,H=60,F=FL[o.fl],sp=[[35,2],[8,6],[W-8,6]],T=o.T;
+ return {name:o.n,sub:o.s,W,H,seed:o.seed,
+  map:{clear:[[35,44,13]],paths:[[35,40,35,2,6],[35,40,8,8,6],[35,40,62,8,6]],ore:[[24,50,3],[47,50,3],[35,56,2]]},
+  brief:o.b+'<br><br>אי אפשר לצאת להתקפה – הקימו הגנות, בנו צבא והחזיקו מעמד '+mmss(T)+' דקות.',
+  obj:['שרדו עד שיעברו '+mmss(T),'אל תאבדו את מרכז הבנייה'],
+  setup(){pbase(33,41,3500+d*500,'rifle:6,at:2,tank:2');[[30,34],[35,34],[40,34]].forEach(p=>addB(0,'turret',p[0],p[1]));
+   G.waves=mkWaves(o.fl,T,d,sp,o.air);G.start=[35,42]},
+  tick(){const left=Math.max(0,T-G.time);G.obj[0].x=` (${Math.ceil(left)} ש׳)`;
+   for(const w of G.waves)if(!w.done&&G.time>=w.t){w.done=1;toast(w.l.heli||w.l.kamikaze?'איום אווירי מתקרב!':'גל תקיפה חדש מתקרב',1);
+     for(const t in w.l)grp(1,t,w.l[t],w.p[0],w.p[1],3).forEach(u=>{u.wave=1;u.sent=1})}
+   if(!hasCY())return 'lose';if(G.time>=T){G.obj[0].d=true;return 'win'}}};
+}
+function Mraid(o){const d=o.d,F=FL[o.fl],W=o.W||(66+d*4),H=o.H||(54+d*3),bx=12,by=H-14,ex=W-20,ey=15,key=o.key;
+ const kp=[];if(key)for(let i=0;i<key.n;i++){const t=(i+1)/(key.n+1);kp.push([Math.round(bx+(ex-bx)*(.35+.65*t)+(i%2?5:-5)),Math.round(by+(ey-by)*(.35+.65*t)+(i%2?-4:4))])}
+ return {name:o.n,sub:o.s,W,H,seed:o.seed,
+  map:{lakes:1,clear:[[bx+3,by,12],[ex,ey,14]].concat(kp.map(p=>[p[0],p[1],6])),paths:[[bx,by,ex,ey,6]],ore:[[bx+10,by+6,3],[bx-4,by-10,3],[bx+14,by-12,3],[W>>1,H>>1,3]]},
+  brief:o.b+'<br><br>'+(key?`הקימו בסיס, בנו כוח והשמידו את ${key.n} ${key.lab}.`:o.hq?'הקימו בסיס, בנו כוח והשמידו את המפקדה (★).':'הקימו בסיס, בנו כוח והשמידו את כל מבני האויב.'),
+  obj:key?[`השמידו את ${key.n} ${key.lab}`,'אל תאבדו את מרכז הבנייה']:o.hq?['השמידו את המפקדה','אל תאבדו את מרכז הבנייה']:['השמידו את כל מבני האויב','אל תאבדו את מרכז הבנייה'],
+  setup(){pbase(bx,by,3500+d*500,'rifle:5,at:3,tank:3');
+   if(key){ebase(ex,ey,Math.max(1,d-1),F,false);kp.forEach(p=>{const b=addB(1,key.t,p[0],p[1]);b.key=1;if(key.t==='artbat')b.cd=50;
+     addB(1,F.def[0],p[0]-3,p[1]+1);addB(1,F.def[F.def.length-1],p[0]+3,p[1]+2);grp(1,'rifle',2+d,p[0],p[1]+3,3);grp(1,'at',1+(d>>1),p[0],p[1]+3,3)})}
+   else ebase(ex,ey,d,F,!!o.hq);
+   const mix={inf:F.inf,veh:F.veh};if(d>=3&&F.air.length)mix.air=F.air;
+   G.ai=ai0({cr:800+d*400,inc:4+d*2.5,mix,size:6+d,grow:2,max:14+d*5,delay:28-d*2,slow:1.8});G.start=[bx,by]},
+  tick(){
+   if(key){const n=G.blds.filter(b=>b.key&&b.team===1&&!b.dead).length;G.obj[0].x=` (נותרו ${n})`;if(!n){G.obj[0].d=true;return 'win'}}
+   else if(o.hq){if(G.hq.dead){G.obj[0].d=true;return 'win'}}
+   else{const n=G.blds.filter(b=>b.team===1&&!b.dead).length;G.obj[0].x=` (נותרו ${n})`;if(!n){G.obj[0].d=true;return 'win'}}
+   if(!hasCY())return 'lose'}};
+}
+function Mfield(o){const d=o.d,F=FL[o.fl],W=o.W||(66+d*4),H=o.H||(52+d*3),key=o.key,N=key?key.n:(4+d),pts=[];
+ for(let i=0;i<N;i++){const t=(i+1)/(N+1);pts.push([Math.round(22+(W-34)*t+((i*7)%9)-4),Math.round(H-14-(H-28)*t+((i*5)%11)-5)])}
+ return {name:o.n,sub:o.s,W,H,seed:o.seed,
+  map:{lakes:1,clear:[[8,H-8,7]].concat(pts.map(p=>[p[0],p[1],6])),paths:[[8,H-8,pts[0][0],pts[0][1],4]].concat(pts.slice(1).map((p,i)=>[pts[i][0],pts[i][1],p[0],p[1],4]))},
+  brief:o.b+'<br><br>'+(key?`אין בסיס – רק כוח חדירה. השמידו את ${key.n} ${key.lab}. תגבורת תגיע בעוד 3 דקות.`:'אין בסיס – רק הכוח שבידיכם. חסלו את כל כוחות האויב ומבניו. תגבורת תגיע בעוד 3 דקות.'),
+  obj:key?[`השמידו את ${key.n} ${key.lab}`]:['חסלו את כל כוחות האויב ומבניו'],
+  setup(){army(0,o.u||'tank:3,ifv:2,at:4,rifle:6,arty:1,eng:1,hum:1',9,H-8,3);G.P[0].ps={ch:o.ps||3,cd:0,max:35,lim:1};
+   pts.forEach((p,i)=>{
+     if(key){const b=addB(1,key.t,p[0],p[1]);b.key=1;if(key.t==='artbat')b.cd=50}
+     else if(i%2===0)addB(1,F.def[0],p[0],p[1]);
+     addB(1,F.def[(i+1)%F.def.length],p[0]-3,p[1]+2);if(d>=2)addB(1,F.def[i%F.def.length],p[0]+3,p[1]+3);
+     const g=grp(1,'rifle',2+d,p[0],p[1]+3,3.5);grp(1,'at',1+(d>>1),p[0],p[1]+3,3);
+     if(d>=2)grp(1,i%2?F.hv:F.top,1+(d>>2),p[0]+1,p[1]+4,2.5);
+     if(i%3===1)g.slice(0,3).forEach(u=>{u.patrol=[[p[0],p[1]+3],[p[0]+7,p[1]+8]];u.pi=0});
+   });G.start=[9,H-9]},
+  tick(){
+   if(key){const n=G.blds.filter(b=>b.key&&b.team===1&&!b.dead).length;G.obj[0].x=` (נותרו ${n})`;if(!n){G.obj[0].d=true;return 'win'}}
+   else{const n=G.blds.filter(b=>b.team===1&&!b.dead).length+G.units.filter(u=>u.team===1&&!u.dead).length;G.obj[0].x=` (נותרו ${n})`;if(!n){G.obj[0].d=true;return 'win'}}
+   if(!G.flags.rf&&G.time>=180){G.flags.rf=1;toast('תגבורת הגיעה לנקודת הפתיחה',0);army(0,'tank:2,ifv:2,rifle:3',8,H-9,3)}
+   if(!G.units.some(u=>u.team===0&&!u.dead))return 'lose'}};
+}
+function Mconvoy(o){const d=o.d,F=FL[o.fl],W=96,H=36,xs=[34,54,70,82],need=2;
+ return {name:o.n,sub:o.s,W,H,seed:o.seed,
+  map:{lakes:1,clear:[[6,18,6],[90,18,6]].concat(xs.map((x,i)=>[x,17+(i%2)*2,5])),paths:[[5,18,92,18,6]]},
+  brief:o.b+'<br><br>ארבע משאיות חייבות להגיע לנקודת היעד במזרח – לפחות שתיים חייבות לשרוד. אין בסיס. יש לכם תקיפות אוויריות (🛩). חסלו כל מארב לפני שהמשאיות מתקרבות.',
+  obj:['הביאו לפחות 2 משאיות לאזור היעד במזרח','אל תאבדו יותר מ-2 משאיות'],
+  setup(){for(let i=0;i<4;i++)addU(0,'truck',4+i*.8,16.5+i*.9);
+   army(0,'tank:4,ifv:2,arty:1,rifle:3,at:2,aainf:2,aa:1,hum:1',8,18,2);G.P[0].ps={ch:2,cd:0,max:50,lim:1};
+   xs.forEach((x,i)=>{const y=17+(i%2)*2;grp(1,'rifle',3+d+i,x,y,3.5);grp(1,'at',1+(d>>1)+(i>>1),x,y,3);grp(1,i%2?F.hv:F.top,1+(d>>2),x,y,2.5);addB(1,F.def[i%F.def.length],x-3,y-2);if(d>=2)addB(1,F.def[(i+1)%F.def.length],x+4,y+2)});
+   G.start=[8,18];G.flags.heli=0},
+  tick(){const tr=G.units.filter(u=>u.t==='truck'&&u.team===0&&!u.dead),inz=tr.filter(u=>u.x>=86).length;
+   G.obj[0].d=inz>=2;G.obj[0].x=` (${inz}/2)`;G.obj[1].x=` (נותרו ${tr.length})`;
+   if(inz>=2)return 'win';if(tr.length<2)return 'lose';
+   if(!G.flags.heli&&G.units.some(u=>u.team===0&&u.x>52)){G.flags.heli=1;toast('כוח תגבורת אויב מתקרב!',1);
+     const hs=grp(1,FL[o.fl].air.length?FL[o.fl].air[0]:'rifle',FL[o.fl].air.length?2+(d>>1):4+d,70,0,3);hs.forEach(h=>{h.wave=1;h.sent=1})}}};
+}
+function Mcapture(o){const d=o.d,F=FL[o.fl],T=o.T||240;
+ return {name:o.n,sub:o.s,W:80,H:50,seed:o.seed,
+  map:{river:25,bridges:[40],lakes:0,clear:[[37,44,11],[40,19,6],[40,8,10]],paths:[[40,38,40,10,6]],ore:[[28,44,3],[48,46,3]]},
+  brief:o.b+'<br><br>שלחו מהנדס לכבוש את עמדת הפיקוד, והחזיקו אותה '+mmss(T)+' דקות מול התקפות הנגד. בסיס קדמי כבר הוקם.',
+  obj:['כבשו את עמדת הפיקוד עם מהנדס','החזיקו את העמדה '+mmss(T)+' לאחר הכיבוש'],
+  setup(){pbase(36,42,3000+d*300,'rifle:5,at:2,tank:3,eng:2');
+   G.cp=addB(1,'cpost',39,19);[[36,21],[43,21],[38,17],[41,17]].forEach((p,i)=>addB(1,F.def[i%F.def.length],p[0],p[1]));
+   grp(1,'rifle',4+d,40,17,3);grp(1,'at',1+d,40,17,3);grp(1,F.hv,1+(d>>1),40,16,2);
+   addB(1,'barracks',36,5);addB(1,'factory',42,5);addB(1,'power',33,8);addB(1,'ref',46,8);addB(1,F.def[0],38,11);addB(1,F.def[0],42,11);
+   const mix={inf:F.inf,veh:F.veh};if(F.air.length&&d>=3)mix.air=F.air;
+   G.ai=ai0({cr:900+d*200,inc:5+d*2,mix,size:6+d,grow:2,max:18+d*3,delay:20-d,slow:1.8});G.start=[38,40]},
+  tick(){const cp=G.cp;if(cp.dead)return 'lose';
+   if(cp.team===0&&!G.flags.cap){G.flags.cap=G.time;G.obj[0].d=true;toast('העמדה נכבשה! האויב משיב מלחמה',0);G.ai.inc+=8;G.ai.size=6;G.ai.delay=9}
+   if(G.flags.cap){const left=Math.max(0,T-(G.time-G.flags.cap));G.obj[1].x=` (${Math.ceil(left)} ש׳)`;if(left<=0){G.obj[1].d=true;return 'win'}}
+   if(cp.team===1&&G.flags.cap)return 'lose';if(!hasCY())return 'lose'}};
+}
+function Mrescue(o){const d=o.d,F=FL[o.fl];
+ return {name:o.n,sub:o.s,W:72,H:72,seed:o.seed,
+  map:{lakes:1,clear:[[6,64,6],[6,8,6],[58,14,7],[50,24,5],[22,52,4],[40,32,4]],paths:[[6,64,22,52,4],[22,52,40,32,4],[40,32,50,24,4],[50,24,58,14,4],[6,64,6,8,4],[6,8,58,14,3]]},
+  brief:o.b+'<br><br>חדרו עם צוות קטן, התקרבו למתחם כדי לשחרר אותם, וחזרו עם לפחות 3 מהם לנקודת החילוץ בפינה הצפון-מערבית. כשאחד האויבים מגלה אתכם – כולם מצטרפים.',
+  obj:['שחררו את '+(o.pw||'החטופים')+' (התקרבו למתחם)','החזירו לפחות 3 לנקודת החילוץ (⚑ בפינה הצפון-מערבית)'],
+  setup(){army(0,'rifle:6,at:3,hum:2,eng:1',6,64,2);
+   const pat=(x1,y1,x2,y2,n,t)=>grp(1,t||'rifle',n,x1,y1,2).forEach(u=>{u.patrol=[[x1,y1],[x2,y2]];u.pi=0});
+   pat(20,54,28,48,2+d);pat(38,34,46,28,2+d);pat(14,40,14,22,2+d);pat(30,14,48,10,2+(d>>1),F.hv==='tank'?'hum':'hum');
+   grp(1,'rifle',2+d,50,24,3);grp(1,F.hv,1,51,25,2);addB(1,F.def[0],48,22);addB(1,F.def[0],53,26);
+   G.bk=addB(2,'bunker',57,13);[[54,12],[61,12],[56,17],[60,17]].forEach((p,i)=>addB(1,F.def[i%F.def.length],p[0],p[1]));
+   grp(1,'rifle',3+d,58,16,3);grp(1,'at',1+(d>>1),58,17,3);grp(1,F.hv,1,59,18,2);
+   G.start=[6,64];G.lz=[1,2,12,14]},
+  tick(){const bk=G.bk;
+   if(!G.flags.res&&G.units.some(u=>u.team===0&&Math.hypot(u.x-(bk.x+1),u.y-(bk.y+1))<3.6)){G.flags.res=1;G.obj[0].d=true;toast((o.pw||'החטופים')+' שוחררו! אספו אותם לנקודת החילוץ',0);grp(0,'rifle',4,bk.x+1,bk.y+3,1.5,{pow:1})}
+   const pows=G.units.filter(u=>u.pow&&!u.dead),z=G.lz,inz=pows.filter(u=>u.x>=z[0]&&u.y>=z[1]&&u.x<=z[2]&&u.y<=z[3]).length;
+   if(G.flags.res){G.obj[1].x=` (${inz}/3, ${pows.length} בחיים)`;if(inz>=3){G.obj[1].d=true;return 'win'}if(pows.length<3)return 'lose'}
+   if(!G.units.some(u=>u.team===0&&!u.dead))return 'lose'}};
+}
+const MK={hold:Mhold,raid:Mraid,field:Mfield,convoy:Mconvoy,capture:Mcapture,rescue:Mrescue};
+const CAMPS=[{id:'k',name:'קורוביה (בדיוני)',hero:'',from:0,n:8,intro:'הקואליציה הצפונית נגד הפדרציה הקורובית.',outro:'ניצחון! הפדרציה הקורובית קרסה והמלחמה הסתיימה. כל הכבוד, מפקד!'}];
+function addCamp(c){c.from=MIS.length;c.n=c.ms.length;c.ms.forEach((m,i)=>{const o=Object.assign({fl:c.fl,seed:c.seed+i*13},m);const x=MK[m.k](o);x.sub=`משימה ${i+1} מתוך ${c.ms.length} · ${m.s}`;x.story=1;MIS.push(x)});CAMPS.push(c)}
+
+addCamp({id:'g',name:'שחר שחור',hero:'ארנון',fl:'gaza',seed:900,
+ intro:'ישראל נגד עזה. ארנון, מפקד פלוגה בחטיבה סדירה, מתעורר בבוקר שבת לאזעקות. מהמוצב הקטן שלו בגבול הוא יוצא למסע ארוך – בלימה, חילוץ והכרעה – 15 משימות.',
+ outro:'ארנון מסתכל על הנקודה שבה התחיל הכול. המשימה הושלמה, אבל הדרך עוד ארוכה. ניצחון, מפקד!',
+ ms:[
+ {k:'hold',d:1,T:210,n:'הבוקר הראשון',s:'בלימה במוצב הגבול',b:'שבת בבוקר. אזעקות בכל מקום, ובמוצב של ארנון נשארו קומץ לוחמים. מחבלים פורצים מכמה כיוונים. ארנון חייב להחזיק עד שיגיע סיוע.'},
+ {k:'field',d:1,n:'בית אחר בית',s:'ניקוי הקיבוץ',b:'ארנון מוביל כוח קטן אל הקיבוץ הסמוך. מחבלים התבצרו בבתים. הלוחמים נכנסים בזהירות, בית אחר בית.',u:'rifle:8,at:3,hum:2,eng:1,tank:1'},
+ {k:'field',d:2,n:'הצומת',s:'ניקוי ציר התנועה',b:'הציר המוביל לקיבוצים הסמוכים חסום במארבים. ארנון מקבל פקודה לפתוח את הצומת לפני שיגיעו שיירות הסיוע.'},
+ {k:'convoy',d:1,n:'שיירת הסיוע',s:'ציוד רפואי וחימוש',b:'משאיות ציוד רפואי וחימוש חייבות להגיע לכוחות הנצורים בשטח. ארנון מלווה אותן בנתיב שעוד לא נוקה לחלוטין.'},
+ {k:'hold',d:2,T:300,n:'סגירת הפרצה',s:'הגנה על קו הגדר',b:'הפורצים עדיין מגיעים דרך פרצה בגדר. ארנון מקים קו הגנה חדש ומחזיק מעמד עד שמהנדסים יסגרו את הפרצה.'},
+ {k:'raid',d:1,n:'צעד ראשון פנימה',s:'כניסה לשטח',b:'התמרון הקרקעי מתחיל. ארנון חוצה את הגבול ויוצר נקודת אחיזה, ואז משמיד מוצב ארגון קדמי.'},
+ {k:'field',d:2,n:'משגרי הרקטות',s:'השמדת משגרים',key:{t:'artbat',n:3,lab:'משגרי הרקטות'},b:'משגרים נסתרים ממטרים רקטות על יישובי הדרום. ארנון וכוח קטן חודרים בעומק ומשמידים אותם, בסיוע תקיפות מהאוויר.'},
+ {k:'capture',d:2,T:240,n:'עמדת הפיקוד',s:'כיבוש נקודת מפתח בעיר',b:'ארנון מגיע לפאתי העיר. עמדת פיקוד של הארגון שולטת על כל האזור. שליטה בה תקצר את הדרך להמשך.'},
+ {k:'field',d:3,n:'מתחת לאדמה',s:'פתחי המנהרות',key:{t:'cpost',n:4,lab:'פתחי מנהרות ועמדות פיקוד'},b:'מנהרות תת-קרקעיות מזינות את הלחימה. ארנון מוביל את הכוח לאתר ולהשמיד את פתחי המנהרות.'},
+ {k:'rescue',d:3,n:'חילוץ',s:'חילוץ חטופים',pw:'החטופים',b:'מודיעין מדויק אותר מקום החזקה של חטופים. ארנון עם צוות קטן ומהיר חודר בחשכה כדי להחזיר אותם הביתה.'},
+ {k:'hold',d:3,T:360,n:'מארב בשכונה',s:'בלימת התקפת נגד',b:'הארגון משיב בהתקפת נגד חזקה על העמדה החדשה של ארנון בשכונה. כל העמדה תלויה בהחזקת הקו.'},
+ {k:'raid',d:3,n:'השטח הבנוי',s:'מערך הגנה עירוני',b:'מערך ההגנה של הארגון בלב השטח הבנוי חוסם את ההתקדמות. ארנון בונה כוח משולב ומשמיד אותו.'},
+ {k:'field',d:4,n:'ניקוי העיר',s:'קרב עירוני רחב',W:84,b:'שכונות שלמות עדיין בידי הארגון. ארנון והלוחמים מנקים אותן אחת אחת.',u:'tank:4,ifv:3,at:5,rifle:8,arty:2,eng:1,hum:2'},
+ {k:'convoy',d:4,n:'הדרך הארוכה',s:'שיירה תחת אש',b:'ציר התיקון והאספקה חשוף לירי מכל הצדדים. ארנון מלווה שיירה אחרונה עם דלק וחימוש לקרב האחרון.'},
+ {k:'raid',d:5,hq:1,n:'מפקדת הארגון',s:'הקרב האחרון',b:'מפקדת הארגון בלב העיר – המטרה האחרונה. ארנון מקים בסיס, אוסף כוח גדול ופוגע בארגון בראשו.'}
+ ]});
+addCamp({id:'u',name:'הקו הכחול-צהוב',hero:'סרגיי',fl:'ukr',seed:1700,
+ intro:'אוקראינה נגד הפולש. סרגיי, קצין צעיר בהגנה הטריטוריאלית, נלחם על כל עיר וכפר – מהימים הראשונים ועד לתקיפה נגדית גדולה – 15 משימות.',
+ outro:'הקו שוחרר. סרגיי מניף את הדגל על העיר שעליה נלחם מההתחלה. ניצחון, מפקד!',
+ ms:[
+ {k:'hold',d:1,T:210,n:'שדה התעופה',s:'הגנה בימים הראשונים',b:'עם עלות השחר מגיעים צנחנים ומסוקים לשדה תעופה קטן. סרגיי חייב להחזיק אותו עד שיגיעו תגבורות.'},
+ {k:'convoy',d:1,n:'מסדרון הפינוי',s:'פינוי אספקה',b:'מחסן אספקה בעורף נמצא בסכנה. סרגיי מפנה ממנו ארבע משאיות לאורך כביש שהאויב כבר החל לארוב לו.'},
+ {k:'hold',d:2,T:300,n:'הגשר על הנהר',s:'עיכוב השריון',b:'טורי שריון מתקרבים לגשר על הנהר. סרגיי מקים קו הגנה ומחזיק את הכוחות עד שהגשר יפונה.'},
+ {k:'field',d:2,n:'שחרור הכפר',s:'לילה בחבל',b:'כפר בחבל נתפס. סרגיי והלוחמים נכנסים בשעת לילה ומנקים אותו מכוחות האויב.',u:'rifle:8,at:4,ifv:2,hum:2,tank:1,eng:1'},
+ {k:'capture',d:2,T:240,n:'הצומת על הנהר',s:'כיבוש נקודת מפתח',b:'הצומת על הנהר שולט בכל הכבישים באזור. סרגיי חייב לכבוש עמדת פיקוד ולהחזיק אותה.'},
+ {k:'field',d:3,n:'הארטילריה הפולשת',s:'ירי נגדי',key:{t:'artbat',n:3,lab:'סוללות ארטילריה'},b:'סוללות ארטילריה ממטירות פגזים על הערים. סרגיי יוצא עם כוח חודר קטן לאתר ולהשמיד אותן.'},
+ {k:'hold',d:3,T:360,air:1,n:'השמיים בוערים',s:'הגנה מול מסוקים',b:'מסוקי תקיפה ומל״טים תוקפים את הבסיס שלכם. בנו נ״מ והחזיקו מעמד.'},
+ {k:'raid',d:2,n:'עצירת ההתקדמות',s:'מבצע התנגדות',b:'סרגיי עובר מהגנה להתקפה וממוטט את מוצבי החזית הקדמיים של הפולש.'},
+ {k:'field',d:3,n:'פריצת מערך הנ״מ',s:'פתיחת השמיים',key:{t:'sam',n:4,lab:'סוללות SAM'},b:'האוויר נשלט בידי האויב. סרגיי והכוח שלו משמידים את סוללות הנ״מ כדי לפתוח את הדרך לחיל האוויר.'},
+ {k:'rescue',d:3,n:'חילוץ האזרחים',s:'מרתף העיר',pw:'האזרחים',b:'אזרחים תקועים במרתף בבניין שנתפס. סרגיי חודר כדי להוציא אותם לפני שיתפוס האויב את האזור.'},
+ {k:'raid',d:3,n:'שחרור העיר',s:'הקרב על העיר',b:'העיר הגדולה בחבל עדיין בידי הפולש. סרגיי בונה כוח משולב ומשחרר אותה.'},
+ {k:'convoy',d:4,n:'שיירה תחת אש',s:'תגבורת לחזית',b:'תגבורת וחימוש חייבות להגיע לחזית. השיירה עוברת באזור שהאויב מפגיז ללא הפסקה.'},
+ {k:'capture',d:4,T:300,n:'חציית הנהר',s:'ראש גשר בהתקפה נגדית',b:'ההתקפה הנגדית מתחילה. סרגיי חוצה את הנהר, כובש עמדת מפתח ומחזיק אותה.'},
+ {k:'hold',d:4,T:420,n:'התקפת הנגד',s:'הרחקת הכוחות האחרונים',b:'הפולש מנסה ביאוש לדחוף חזרה. סרגיי מחזיק את הקו החדש מול גלי שריון וחי״ר.'},
+ {k:'raid',d:5,hq:1,n:'הקרב על קו החזית',s:'המכה האחרונה',b:'מפקדת הפולש נמצאת במרחק קצר. סרגיי מכין התקפה אחרונה ואוסף את כל הכוחות כדי לשבור את הקו.'}
+ ]});
+addCamp({id:'l',name:'צפון',hero:'איתן',fl:'leb',seed:2500,
+ intro:'ישראל נגד לבנון, ובסוף נגד איראן. איתן, מפקד גדוד, מגן על יישובי הצפון, חודר ללבנון, ובסוף נלחם גם מול מטח טילים ומל״טים מאיראן – 15 משימות.',
+ outro:'איתן מוריד את הדגל המשוריין מעל הבסיס האחרון. הצפון שקט, והאיום הגדול הוסר. ניצחון, מפקד!',
+ ms:[
+ {k:'hold',d:1,T:210,n:'שיגורים בצפון',s:'הגנה על קו העימות',b:'ירי רקטות וחדירות על יישובי הצפון. איתן מקים קו הגנה ומחזיק את העמדה עד שיגיעו תגבורות.'},
+ {k:'field',d:1,n:'המשגרים בכפר',s:'תקיפת משגרים',key:{t:'artbat',n:3,lab:'משגרי רקטות'},b:'משגרים חבויים בכפרים בדרום לבנון. איתן יוצא עם כוח קטן להשמיד אותם בעזרת תקיפות מהאוויר.'},
+ {k:'field',d:2,n:'קו הגבול',s:'ניקוי המארבים',b:'מחבלים התבצרו ליד הגדר. איתן מנקה את קו הגבול לפני כניסת הכוחות.',u:'rifle:8,at:4,ifv:2,hum:2,tank:2,eng:1'},
+ {k:'raid',d:2,n:'חדירה לדרום לבנון',s:'המוצבים הראשונים',b:'הכוחות חוצים את הגבול. איתן יוצר אחיזה ומשמיד מוצבים קדמיים של ארגון הטרור.'},
+ {k:'convoy',d:2,n:'שיירה בעמק',s:'אספקה לכוחות',b:'משאיות אספקה חייבות לעבור בעמק צר שבו הארגון שם מארבים.'},
+ {k:'field',d:3,n:'יער ההרים',s:'לחימה בשטח קשה',b:'הלחימה עוברת להרים וליערות. איתן מנקה את הציר מנקודות ירי ונ״ט.',u:'rifle:9,at:5,ifv:2,hum:2,tank:2,eng:1,aainf:1'},
+ {k:'capture',d:3,T:240,n:'הגבעה השולטת',s:'כיבוש נקודה גבוהה',b:'גבעה שולטת מעל הצירים כולם. איתן כובש את עמדת הפיקוד שעליה ומחזיק אותה.'},
+ {k:'field',d:3,n:'מנהרות ומחסנים',s:'מערך תת-קרקעי',key:{t:'cpost',n:4,lab:'פתחי מנהרות ומחסני נשק'},b:'מחסני נשק ופתחי מנהרות מזינים את הארגון. איתן מוביל כוח חודר כדי להשמיד אותם.'},
+ {k:'hold',d:3,T:360,n:'מטח רקטות',s:'לחץ בכל החזיתות',b:'הארגון משיב בהתקפה כבדה ומטח רקטות. איתן מחזיק מעמד עד שהמטרה תושלם.'},
+ {k:'raid',d:4,key:{t:'artbat',n:3,lab:'סוללות ארטילריה'},n:'עומק השטח',s:'פגיעה בעומק',b:'איתן חודר לעומק ומשמיד את הסוללות שמאיימות על כל הצפון.'},
+ {k:'field',d:4,n:'עמק הליטני',s:'ניקוי ציר ארוך',W:84,b:'עמק הליטני מלא בעמדות ירי. איתן מנקה אותו קטע אחר קטע.',u:'tank:4,ifv:3,at:5,rifle:8,arty:2,eng:1,hum:2'},
+ {k:'raid',d:4,hq:1,n:'מפקדת הגזרה',s:'סיום המערכה בלבנון',b:'מפקדת הגזרה של הארגון נמצאת במרחק קצר. איתן מכוון את הגדוד להכרעה.'},
+ {k:'hold',d:4,T:360,air:1,fl:'irn',n:'איראן א׳ – מטח הטילים',s:'הגנה אווירית',b:'איראן משגרת מטח של טילים ומל״טים לעבר ישראל. בנו הגנה אווירית והחזיקו מעמד עד שהמטח יסתיים.'},
+ {k:'field',d:4,fl:'irn',key:{t:'sam',n:4,lab:'סוללות נ״מ'},ps:5,n:'איראן ב׳ – פריצת האוויר',s:'חיסול ההגנה האווירית',b:'לפני התקיפה הגדולה צריך להשמיד את הגנות הנ״מ. איתן מוביל כוח חודר וקורא למטוסים.'},
+ {k:'raid',d:5,hq:1,fl:'irn',n:'איראן ג׳ – המטרה המרכזית',s:'התקיפה הגדולה',b:'ההכרעה האחרונה: מטרה מרכזית עמוק בטריטוריה. איתן בונה כוח משולב ופוגע במרכז הפיקוד.'}
+ ]});
 function addOutposts(m){
   const n=Math.round((m.W*m.H-m.W0*m.H0)/650);let k=0;
   for(let tr=0;tr<400&&k<n;tr++){
@@ -995,8 +1193,8 @@ function endGame(r){
   if(G.over)return;G.over=true;
   const m=MIS[G.mi];
   if(r==='win'){try{const p=JSON.parse(localStorage.getItem('kv_prog')||'[]');p[G.mi]=1;localStorage.setItem('kv_prog',JSON.stringify(p))}catch(e){}}
-  const last=G.mi>=7;
-  const msg=r==='win'?(G.mi===8?'ניצחתם! כל היריבים הושמדו.':last?'ניצחון! הפדרציה הקורובית קרסה והמלחמה הסתיימה. כל הכבוד, מפקד!':'המשימה הושלמה בהצלחה.'):G.mi===8?'מרכז הבנייה שלכם הושמד. נסו שוב.':'המשימה נכשלה. נסו שוב עם גישה אחרת.';
+  const C=CAMPS.find(c=>G.mi>=c.from&&G.mi<c.from+c.n),last=!C||G.mi===C.from+C.n-1;
+  const msg=r==='win'?(G.mi===8?'ניצחתם! כל היריבים הושמדו.':last?'🏆 '+C.outro:'המשימה הושלמה בהצלחה.'):G.mi===8?'מרכז הבנייה שלכם הושמד. נסו שוב.':'המשימה נכשלה. נסו שוב עם גישה אחרת.';
   showModal(`<h2>${r==='win'?'🏆 ניצחון':'💀 כישלון'}</h2><div class="sub">${m.name} · זמן ${fmt(G.time)}</div><p>${msg}</p><div class="row">${r==='win'&&!last?'<button class="b on" id="mNext">למשימה הבאה</button>':''}<button class="b" id="mRe">שחקו שוב</button><button class="b" id="mMenu">תפריט</button></div>`);
   if($('mNext'))$('mNext').onclick=()=>startMission(G.mi+1);
   $('mRe').onclick=()=>startMission(G.mi);$('mMenu').onclick=menu;
@@ -1432,13 +1630,21 @@ function hideModal(){$('modal').classList.remove('on')}
 function progress(){try{return JSON.parse(localStorage.getItem('kv_prog')||'[]')}catch(e){return []}}
 function menu(){
   G=null;const p=progress();
-  showModal(`<h1>קו אש</h1><div class="sub">אסטרטגיה בזמן אמת · קמפיין של 8 משימות</div><p>הקואליציה הצפונית נגד הפדרציה הקורובית. בנו בסיס, אספו משאבים, ייצרו צבא מודרני – ונצחו.</p>`+
-    MIS.slice(0,8).map((m,i)=>`<button class="b mi ${p[i]?'dn':''}" data-m="${i}"><i>${p[i]?'✔':i+1}</i><span><b>${m.name}</b><br><span class="sub">${m.sub}</span></span></button>`).join('')+
+  const order=CAMPS.map((c,i)=>i).slice(1).concat([0]);
+  showModal(`<h1>קו אש</h1><div class="sub">אסטרטגיה בזמן אמת · 3 קמפיינים עם עלילה</div><p>בחרו קמפיין. בכל אחד 15 משימות ורצף עלילה, ואפשר גם קרב חופשי נגד בוטים.</p>`+
+    order.map(ci=>{const c=CAMPS[ci],dn=p.slice(c.from,c.from+c.n).filter(x=>x).length;return `<button class="b mi" data-c="${ci}"><i>${ci?'★':'⚑'}</i><span><b>${c.name}${c.hero?' · '+c.hero:''}</b><br><span class="sub">${c.n} משימות · הושלמו ${dn}</span></span></button>`}).join('')+
     `<button class="b mi" data-sk="1" style="border-color:#e8c53a"><i>⚔</i><span><b>קרב חופשי</b><br><span class="sub">מול 1-3 יריבים (בוטים) · רמות קושי</span></span></button>`+
     `<p class="sub" style="margin-top:12px">תצוגה: <button class="b sm" data-md="auto">אוטומטי</button> <button class="b sm" data-md="phone">📱 טלפון</button> <button class="b sm" data-md="pc">🖥 מחשב</button></p><p class="sub phonly">טיפ: סובבו את הטלפון לרוחב לתצוגה נוחה יותר.</p>`);
-  $('mc').onclick=e=>{const c=e.target.closest('[data-m]');if(c){startMission(+c.dataset.m);return}
+  $('mc').onclick=e=>{const c=e.target.closest('[data-c]');if(c){campMenu(+c.dataset.c);return}
     if(e.target.closest('[data-sk]')){skMenu();return}
     const d=e.target.closest('[data-md]');if(d){try{localStorage.setItem('kv_mode',d.dataset.md)}catch(x){}applyMode();resize()}};
+}
+function campMenu(ci){
+  const c=CAMPS[ci],p=progress();
+  showModal(`<h2>${c.name}</h2>${c.hero?`<div class="sub">הגיבור: ${c.hero}</div>`:''}<p>${c.intro}</p>`+
+    MIS.slice(c.from,c.from+c.n).map((m,i)=>`<button class="b mi ${p[c.from+i]?'dn':''}" data-m="${c.from+i}"><i>${p[c.from+i]?'✔':i+1}</i><span><b>${m.name}</b><br><span class="sub">${m.sub}</span></span></button>`).join('')+
+    `<div class="row"><button class="b" id="mMenu">חזרה</button></div>`);
+  $('mc').onclick=e=>{const b=e.target.closest('[data-m]');if(b)startMission(+b.dataset.m)};$('mMenu').onclick=menu;
 }
 let SKO={lv:[2,0,0],map:'open'};
 function skMenu(){

@@ -2339,9 +2339,14 @@ async function tenDaysCalc(h, hotelName, today, len) {
   bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled' && b.ci) { const k = gN(b.group); if (!optGrp.has(k)) optGrp.set(k, []); optGrp.get(k).push([b.ci, b.co || isoAdd(b.ci, 1)]); } });
   // Dec 10 (owner): a group whose Optima code OR name matches Optima group bookings with overlapping dates is skipped (Optima already holds its rooms)
   const optHas = (g) => [g.optimaGroup, g.name].filter(Boolean).some((n) => (optGrp.get(gN(n)) || []).some(([a, z]) => a < (g.co || isoAdd(g.ci, 1)) && g.ci < z));
+  // Dec 19 (7EVEN 220 gap): Optima group bookings carry no meal plan, so take it from the app group they belong to (board / dayBoards per night)
+  const gqB = await db.collection('groups').where('hotel', '==', h).get(), grpBd = new Map();
+  gqB.forEach((x) => { const g = x.data() || {}; if (g.status === 'cancelled') return; const DB = {}; (g.dayBoards || []).forEach((y) => { if (y && y.d) DB[y.d] = tdBoard(y.b); });
+    const f = (night) => DB[night] || tdBoard(g.board); [g.optimaGroup, g.name].filter(Boolean).forEach((n) => { const k = gN(n); if (k && !grpBd.has(k)) grpBd.set(k, f); }); });
   bq.forEach((x) => {
     const b = x.data() || {}; if (b.status === 'cancelled' || !b.ci) return;
     const co = b.co || isoAdd(b.ci, 1); if (co <= from || b.ci > days[days.length - 1]) return;
+    const gBd = b.src === 'optima' && b.group && !b.board ? grpBd.get(gN(b.group)) : null;
     const lines = (b.rooms || []).length ? b.rooms : [{ type: '', people: +b.people || 0, board: b.board }];
     for (const l of lines) {
       // each room line may have its own dates (Optima, Nov 28): fall back to the booking's dates
@@ -2349,9 +2354,10 @@ async function tenDaysCalc(h, hotelName, today, len) {
       const ppl = Math.max(0, +l.people || 0), dorm = hostel && TD_DORM.test(String(l.type || '')), bd = tdBoard(l.board || b.board);
       if (hostel && dorm) add(lci, 'cid', ppl || 1); else add(lci, 'ci', 1);
       if (!dorm) add(lco, 'co', 1);
+      const bdN = (night) => (!(l.board || b.board) && gBd) ? gBd(night) : bd;
       for (const d of days) {
-        if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bd)) add(d, 'bf', ppl);
-        if (stays(lci, lco, d) && ['hb', 'fb'].includes(bd)) add(d, 'dn', ppl);
+        if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bdN(isoAdd(d, -1)))) add(d, 'bf', ppl);
+        if (stays(lci, lco, d) && ['hb', 'fb'].includes(bdN(d))) add(d, 'dn', ppl);
         if (stays(lci, lco, d)) { addX(d, 'oc', dorm ? (ppl || 1) : 1); addX(d, 'gs', ppl); }
       }
     }
@@ -2445,7 +2451,7 @@ async function o220People(h) {
 exports.optima220Morning = functions.region(REGION).pubsub.schedule('30 7 * * *').timeZone('Asia/Jerusalem').onRun(async () => {
   const today = ilDate(new Date()), q = await db.collection('optima220').get();
   for (const d of q.docs) {
-    const c = d.data() || {}; if (!c.fcAt || Date.now() - c.fcAt > 36 * 36e5) continue; // no fresh 220 file → nothing to say
+    const c = d.data() || {}; if (!c.fcAt || Date.now() - c.fcAt > 14 * 36e5) continue; // only last night's file (Dec 19: a 2-day-old file raised false gaps) // no fresh 220 file → nothing to say
     const ds = [0, 1, 2].map((i) => isoAdd(today, i)).filter((x) => (c.gaps || {})[x]); if (!ds.length) continue;
     const NM = Object.fromEntries(O220.map(([k, , he]) => [k, he])), lbl = ['היום', 'מחר', 'מחרתיים'];
     const lines = ds.map((x) => lbl[[0, 1, 2].find((i) => isoAdd(today, i) === x)] + ': ' + c.gaps[x].map((k) => NM[k] + ' ' + c.days[x][k].o + '/' + c.days[x][k].a).join(', '));

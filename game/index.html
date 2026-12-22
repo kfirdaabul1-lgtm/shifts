@@ -64,7 +64,12 @@ body.ph .t{font-size:13px}
 body.ph #obj{font-size:12px;max-width:min(230px,60vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d2a1d"></head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon192.png">
+mobile-web-app
+mobile-web-app
+theme-color
+</head>
 <body>
 <canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
@@ -869,17 +874,60 @@ function newGame(i){
   return G;
 }
 /* ----- שטח ----- */
-const TT=24; // פיקסלים לאריח בטקסטורה
-const TC={0:['#4b6e35','#4d7036','#4a6c34'],1:['#1e4f7e'],2:['#3f6230'],3:['#5e6a52'],4:['#4b6e35'],5:['#8b6b3d']};
+const TT=32; // פיקסלים לאריח בטקסטורה
+const TC={0:['#537b3b','#547c3c','#527a3a','#557d3d'],1:['#1e4f7e'],2:['#3a5d2c'],3:['#6c7262'],4:['#527a3a'],5:['#8b6b3d']};
 function hsh(x,y){return ((x*73856093)^(y*19349663))>>>0}
 function drawTile(c,x,y){
   c.setTransform(TT/T,0,0,TT/T,0,0);
-  const t=G.tile[y*G.W+x],h=hsh(x,y),px=x*T,py=y*T;
-  c.fillStyle=TC[t][h%TC[t].length];c.fillRect(px,py,T,T);
-  if(t===0||t===2||t===4){c.fillStyle='rgba(0,0,0,.07)';c.fillRect(px+(h%20),py+((h>>5)%20),5,3)}
-  if(t===1){c.fillStyle='rgba(255,255,255,.08)';c.fillRect(px+(h%18),py+((h>>4)%26),12,2);c.fillStyle='rgba(0,0,0,.1)';c.fillRect(px+((h>>3)%14),py+((h>>7)%28),9,2)}
-  if(t===4){const n=Math.min(8,Math.ceil(G.ore[y*G.W+x]/80));for(let i=0;i<n;i++){const hh=hsh(x*7+i,y*11+i);c.fillStyle=i%2?'#f2c14e':'#c9a227';c.fillRect(px+2+(hh%26),py+2+((hh>>5)%26),4,4)}}
-  if(t===5){c.fillStyle='#5f4724';for(let i=0;i<4;i++)c.fillRect(px,py+i*8+6,T,2)}
+  const W=G.W,H=G.H,t=G.tile[y*W+x],h=hsh(x,y),px=x*T,py=y*T;
+  const cls=q=>q===4?0:q;
+  const tt=(xx,yy)=>xx<0||yy<0||xx>=W||yy>=H?t:G.tile[yy*W+xx];
+  const rnd=(k)=>((hsh(x*31+k*7,y*17+k*13)>>>3)%1000)/1000;
+  const base=TC[t][h%TC[t].length];
+  c.fillStyle=base;c.fillRect(px,py,T,T);
+  // רעש רך: כתמי גוון גדולים וקטנים
+  const blob=(cx,cy,r,col)=>{const g=c.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(px,py,T,T)};
+  c.save();c.beginPath();c.rect(px,py,T,T);c.clip();
+  if(t===1){
+    const g=c.createLinearGradient(px,py,px+T,py+T);g.addColorStop(0,'#2a6a9a');g.addColorStop(1,'#1b4a78');c.fillStyle=g;c.fillRect(px,py,T,T);
+    for(let i=0;i<4;i++){const r=rnd(i);blob(px+rnd(i+5)*T,py+rnd(i+9)*T,13,i%2?'rgba(120,190,230,.22)':'rgba(10,40,80,.25)')}
+    c.strokeStyle='rgba(200,235,255,.22)';c.lineWidth=1;
+    for(let i=0;i<3;i++){const wx=px+rnd(i+20)*(T-12),wy=py+4+rnd(i+30)*(T-8);c.beginPath();c.moveTo(wx,wy);c.quadraticCurveTo(wx+6,wy-2.5,wx+12,wy);c.stroke()}
+  }else{
+    const dark=t===3?'rgba(40,44,38,.2)':'rgba(15,40,10,.09)',lite=t===3?'rgba(200,205,190,.14)':'rgba(190,220,120,.07)';
+    for(let i=0;i<5;i++)blob(px+rnd(i)*T,py+rnd(i+11)*T,10+rnd(i+3)*8,i%2?dark:lite);
+    if(t===0||t===2||t===4){
+      for(let i=0;i<26;i++){const gx=px+rnd(i+40)*T,gy=py+rnd(i+70)*T;c.strokeStyle=i%3?'rgba(30,70,20,.35)':'rgba(170,210,110,.3)';c.lineWidth=.8;c.beginPath();c.moveTo(gx,gy);c.lineTo(gx+(rnd(i+90)-.5)*2.2,gy-1.6-rnd(i+110)*2);c.stroke()}
+    }
+    if(t===3){for(let i=0;i<9;i++){c.fillStyle=i%2?'rgba(60,64,56,.35)':'rgba(215,218,205,.22)';c.beginPath();c.arc(px+rnd(i+40)*T,py+rnd(i+70)*T,1+rnd(i+90)*2.2,0,6.3);c.fill()}}
+    if(t===2){blob(px+16,py+16,17,'rgba(10,35,10,.35)')}
+  }
+  if(t===4){const n=Math.min(10,Math.ceil(G.ore[y*W+x]/70));for(let i=0;i<n;i++){const hh=hsh(x*7+i,y*11+i),ox=px+3+(hh%26),oy=py+3+((hh>>5)%26),r=1.6+(hh>>9)%3*.6;
+    const g=c.createRadialGradient(ox-.5,oy-.5,0,ox,oy,r*1.6);g.addColorStop(0,'#fff0a8');g.addColorStop(.45,'#e6b830');g.addColorStop(1,'rgba(160,110,10,0)');c.fillStyle=g;c.beginPath();c.arc(ox,oy,r*1.6,0,6.3);c.fill()}}
+  if(t===5){c.fillStyle='#7a5c30';c.fillRect(px,py,T,T);for(let i=0;i<5;i++){c.fillStyle=i%2?'#6a4e26':'#8d6b3a';c.fillRect(px,py+i*6.4+1,T,5);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(px,py+i*6.4+5.6,T,.8)}c.fillStyle='rgba(0,0,0,.3)';c.fillRect(px,py,T,2);c.fillRect(px,py+T-2,T,2)}
+  // מעברים רכים אל האריחים השכנים (בלי קווי רשת)
+  const nb=[[0,-1,0],[1,0,1],[0,1,2],[-1,0,3]];
+  for(const [dx,dy,side] of nb){
+    const n=tt(x+dx,y+dy);if(n===t||(cls(n)===cls(t)&&n!==5&&t!==5))continue;
+    if(t===5||n===5)continue;
+    let col;
+    if(t===1)col='rgba(214,232,235,.0)';
+    if(n===1&&t!==1){col='rgba(205,190,140,.75)'}            // חוף חולי
+    else if(t===1){col='rgba(70,140,190,.0)'}
+    else col=n===3?'rgba(110,116,100,.55)':n===2?'rgba(35,70,28,.5)':(TC[0][0]);
+    if(t===1)continue;
+    let g;const e=10;
+    if(side===0)g=c.createLinearGradient(0,py,0,py+e);else if(side===2)g=c.createLinearGradient(0,py+T,0,py+T-e);
+    else if(side===1)g=c.createLinearGradient(px+T,0,px+T-e,0);else g=c.createLinearGradient(px,0,px+e,0);
+    g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(px,py,T,T);
+  }
+  // קצף על המים ליד החוף
+  if(t===1)for(const [dx,dy,side] of nb){const n=tt(x+dx,y+dy);if(n===1||n===5)continue;
+    let g;const e=7;
+    if(side===0)g=c.createLinearGradient(0,py,0,py+e);else if(side===2)g=c.createLinearGradient(0,py+T,0,py+T-e);
+    else if(side===1)g=c.createLinearGradient(px+T,0,px+T-e,0);else g=c.createLinearGradient(px,0,px+e,0);
+    g.addColorStop(0,'rgba(225,245,250,.55)');g.addColorStop(1,'rgba(225,245,250,0)');c.fillStyle=g;c.fillRect(px,py,T,T)}
+  c.restore();
 }
 function redrawTile(x,y){drawTile(G.terr.getContext('2d'),x,y);G.terrDirty=true}
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -1350,8 +1398,8 @@ const B3H={house:1,tower:2.8,mgnest:.4,shipyard:1.3,cy:2.4,hq:2.3,power:1.4,ref:
 function initGL(){
   if(!has3D||R)return;
   try{
-    const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!isPhone(),powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isPhone()?1.5:2));renderer.setSize(VW,VH,false);renderer.setClearColor(0x0b0f0a);
+    const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isPhone()?2:2));renderer.setSize(VW,VH,false);renderer.setClearColor(0x0b0f0a);
     const camera=new THREE.PerspectiveCamera(42,VW/VH,.5,260);
     R={renderer,camera,geo:{},V:new THREE.Vector3(),mat:new THREE.MeshLambertMaterial({vertexColors:true}),dummy:new THREE.Object3D()};
   }catch(e){R=null}
@@ -1548,12 +1596,15 @@ function make3D(e){
   if(e.k==='u'&&U[e.t].cls>0&&!U[e.t].fly)grp.scale.setScalar(.88);
   if(e.k==='u'&&U[e.t].cls===0)grp.scale.setScalar(1.4);
   if(e.k==='u'&&U[e.t].vs)grp.scale.setScalar(U[e.t].vs);
+  if(e.k==='u'&&!U[e.t].fly||e.k==='b'){if(!R.shG){R.shG=new THREE.CircleGeometry(1,20);R.shG.rotateX(-Math.PI/2);R.shM=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.2,depthWrite:false})}
+    const sh=new THREE.Mesh(R.shG,R.shM);const rr=e.k==='u'?Math.max(.3,U[e.t].sz/T*.42)/(grp.scale.x||1):Math.max(.6,Math.max(B[e.t].bw,B[e.t].bh)*.5);
+    sh.scale.set(rr*1.15,1,rr*.9);sh.position.set(e.k==='b'?B[e.t].bw/2:0,.02,e.k==='b'?B[e.t].bh/2:0);sh.renderOrder=1;grp.add(sh)}
   G.sc.add(grp);e.mesh=grp;e.mteam=e.team;e.tvis=e.ang||0;
 }
 function build3D(){
   if(!has3D)return;initGL();if(!R)return;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b0f0a);
-  sc.add(new THREE.AmbientLight(0xffffff,.6));sc.add(new THREE.HemisphereLight(0xcfe4ff,0x4a5a3a,.35));const dl=new THREE.DirectionalLight(0xfff2dc,.9);dl.position.set(-6,10,5);sc.add(dl);
+  sc.add(new THREE.AmbientLight(0xffffff,.5));sc.add(new THREE.HemisphereLight(0xdfeeff,0x4a5a3a,.4));const dl=new THREE.DirectionalLight(0xfff0d0,1.0);dl.position.set(-6,10,5);sc.add(dl);
   G.sc=sc;
   const tex=new THREE.CanvasTexture(G.terr);tex.flipY=false;tex.anisotropy=Math.min(4,R.renderer.capabilities.getMaxAnisotropy());G.terrTex=tex;
   const pg=new THREE.PlaneGeometry(G.W,G.H);pg.translate(G.W/2,G.H/2,0);

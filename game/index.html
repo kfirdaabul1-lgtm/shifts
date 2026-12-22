@@ -1718,7 +1718,6 @@ function hud(){
   if(G.units.some(u=>u.team===0&&!u.dead)){G.groups=G.groups||{};for(let n=1;n<=4;n++){const ids=(G.groups[n]||[]).filter(i=>{const e=G.ents.get(i);return e&&!e.dead});G.groups[n]=ids;cm.push(`<button class="b grp ${ids.length&&G.sel.length&&G.sel.every(e=>ids.includes(e.id))&&ids.length===G.sel.length?'on':''}" data-c="g${n}">${ids.length?'★'+n+' ('+ids.length+')':'☆'+n}</button>`)}}
   const gb=G.sel.find(e=>e.k==='b'&&e.gar&&e.gar.length&&e.team===0&&!e.dead);if(gb)cm.push(`<button class="b on" data-c="ev">⬆ פנה (${gb.gar.length})</button>`);
   if(G.sel.some(u=>u.cargo&&u.cargo.length&&!u.dead))cm.push(`<button class="b on" data-c="ul">⬇ פרוק</button>`);
-  if(ps)cm.push(`<button class="b ${G.strike?'on':''}" data-c="sk" ${ps.cd>0||ps.ch<=0?'disabled':''}>🛩 תקיפה ${ps.cd>0?Math.ceil(ps.cd)+'ש׳':(ps.lim?'('+ps.ch+')':'')}</button>`);
   if(G.place&&G.ghostC)cm.push(`<button class="b on" data-c="ok">✔ בנה כאן</button>`);
   if(G.place)cm.push(`<button class="b" data-c="cp">✖ בטל</button>`);
   const ck=cm.join('');if(ck!==$('cmds').dataset.k){$('cmds').dataset.k=ck;$('cmds').innerHTML=ck}

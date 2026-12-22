@@ -66,9 +66,6 @@ body.ph #obj{font-size:12px;max-width:min(230px,60vw)}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon192.png">
-mobile-web-app
-mobile-web-app
-theme-color
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -1228,7 +1225,7 @@ function startProd(c,t){
   if(isStruct(c)&&!owns(0,'cy')){toast('אין מרכז בנייה',1);return}
   if(q&&c==='air'&&q.type===t&&isPlane(t)&&airCnt(0)+q.n>=airCap(0)){toast('אין מקום למטוסים נוספים ('+airCnt(0)+'/'+airCap(0)+')',1);return}
   if(q){
-    if(isStruct(c)){if(q.type===t){if(q.done){G.place=t;G.placeCat=c;G.ghostC=null;G.bopen=false;toast(isPhone()?'הקישו על המפה, ואז ✔ בנה':'הקישו על המפה למיקום המבנה',0)}else{P.cr+=d.cost;delete P.q[c]}}return}
+    if(isStruct(c)){if(q.type===t){if(q.done){G.place=t;G.placeCat=c;G.sel=[];G.ghostC=null;G.bopen=false;toast(isPhone()?'הקישו על המפה, ואז ✔ בנה':'הקישו על המפה למיקום המבנה',0)}else{P.cr+=d.cost;delete P.q[c]}}return}
     if(q.type===t){if(P.cr>=d.cost&&q.n<9){P.cr-=d.cost;q.n++}return}
     return;
   }
@@ -1814,7 +1811,7 @@ $('cmds').onclick=e=>{const c=e.target.closest('[data-c]');if(!c||!G)return;cons
   else if(k==='all'){G.sel=G.units.filter(u=>u.team===0&&U[u.t].wp&&!u.dead)}
   else if(k==='sk'){G.strike=!G.strike;G.amode=false;G.place=null;if(G.strike)toast('הקישו על המטרה לתקיפה',0)}
   else if(k==='cp'){cancelProd(G.placeCat||'bld');G.place=null;G.ghostC=null}
-  else if(k==='bd'){G.bopen=!G.bopen}
+  else if(k==='bd'){G.bopen=!G.bopen;if(G.bopen)G.sel=[]}
   else if(k==='ok'){if(G.ghostC)doPlace(G.ghostC[0],G.ghostC[1])}
   G.hud=0;
 };
@@ -1913,7 +1910,7 @@ function tap(sx,sy,btn,type){
   if(G.strike){if(btn===2){G.strike=false;return}airstrike(wx,wy);return}
   if(btn===2){command(wx,wy,sx,sy,type);return}
   const hit=pickScreen(sx,sy,type==='touch'?16:4);
-  if(G.amode&&G.sel.some(e=>e.k==='u')){command(wx,wy,sx,sy,type);if(type==='touch')G.sel=[];return}
+  if(G.amode&&G.sel.some(e=>e.k==='u')){command(wx,wy,sx,sy,type);return}
   if(hit&&hit.team===0){
     const now=performance.now();
     if(G.lastTap&&now-G.lastTap.t<380&&G.lastTap.id===hit.id&&hit.k==='u'){
@@ -1921,7 +1918,7 @@ function tap(sx,sy,btn,type){
     }else G.sel=[hit];
     G.lastTap={t:now,id:hit.id};return;
   }
-  if(type==='touch'&&G.sel.some(e=>e.k==='u')){command(wx,wy,sx,sy,type);G.sel=[];return}
+  if(type==='touch'&&G.sel.some(e=>e.k==='u')){command(wx,wy,sx,sy,type);return}
   G.sel=[];
 }
 function zoomAt(f,cx,cy){
@@ -1937,7 +1934,7 @@ cv.addEventListener('pointerdown',e=>{
   drag={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,btn:e.button,type:e.pointerType,moved:false,box:false};
   const dd=drag;dd.lp=setTimeout(()=>{if(drag!==dd||dd.moved||dd.box||ptrs.size>1||G.place||G.strike||G.paused)return;
     const us=G.sel.filter(u=>u.k==='u'&&!u.dead);if(!us.length)return;dd.done=true;if(navigator.vibrate)navigator.vibrate(25);
-    const [wx,wy]=s2w(dd.sx,dd.sy);command(wx,wy,dd.sx,dd.sy,dd.type,true);if(dd.type==='touch')G.sel=[]},480);
+    const [wx,wy]=s2w(dd.sx,dd.sy);command(wx,wy,dd.sx,dd.sy,dd.type,true)},480);
 });
 cv.addEventListener('pointermove',e=>{
   if(!G)return;G.mx=e.clientX;G.my=e.clientY;

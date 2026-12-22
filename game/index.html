@@ -967,6 +967,60 @@ function stepMove(u,dt){
   if(d>.001){u.ang=Math.atan2(dy,dx)}
   return true;
 }
+
+/* ===== מטוסי קרב: חניה, המראה ונחיתה על המסלול ===== */
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function padE(e,u){return e.t==='carrier'?{e,id:e.id,n:3,x:e.x,y:e.y,c:1}:{e,id:e.id,n:4,x:e.x,y:e.y,c:0,ry:e.y+.55}}
+function findPad(u){let pad=null,bd=1e9;
+  for(const b of G.blds)if(!b.dead&&b.team===u.team&&b.t==='helipad'){const dd=Math.hypot(b.x+3-u.x,b.y+1.5-u.y);if(dd<bd){bd=dd;pad=padE(b)}}
+  for(const c of G.units)if(!c.dead&&c.team===u.team&&c.t==='carrier'){const dd=Math.hypot(c.x-u.x,c.y-u.y);if(dd<bd){bd=dd;pad=padE(c)}}
+  return pad}
+function padOf(u){const e=u.pk&&G.ents.get(u.pk);return e&&!e.dead&&e.team===u.team?padE(e):null}
+function takeSlot(u,pad){if(u.pk!==pad.id||u.si==null){u.pk=pad.id;const used=new Set();for(const o of G.units)if(o!==u&&!o.dead&&o.pk===pad.id&&o.si!=null&&(o.park||o.rtb))used.add(o.si);let i=0;while(used.has(i))i++;u.si=i%pad.n}}
+const slotXY=(pad,si)=>pad.c?[pad.x+(si-1)*.9,pad.y]:[pad.x+1.2+si*1.1,pad.y+2.0];
+function pMove(u,tx,ty,sp,dt){const dx=tx-u.x,dy=ty-u.y,dd=Math.hypot(dx,dy),m=sp*dt;if(dd<=m){u.x=tx;u.y=ty;return true}u.x+=dx/dd*m;u.y+=dy/dd*m;u.ang=Math.atan2(dy,dx);return false}
+const hasOrd=u=>!!(u.tgt||u.ord||u.gtg||(u.path&&u.path.length));
+function planeOps(u,d,dt){
+  const now=G.time;
+  // מטוס חדש ליד שדה תעופה – חונה מיד
+  if(u.alt==null&&!u.rtb&&!u.park&&!hasOrd(u)){const p=findPad(u);if(p&&Math.hypot(p.x+3-u.x,p.y+1.5-u.y)<5&&p.e.t!=='carrier'||p&&p.c&&Math.hypot(p.x-u.x,p.y-u.y)<4){takeSlot(u,p);u.park=true;u.alt=0}}
+  if(u.rtb){
+    let pad=u.ph?padOf(u):findPad(u);
+    if(!pad){u.ph=null;u.path=[];if(u.ammo>0){u.rtb=false;return false}if(u.team===0&&!u.noPad){u.noPad=1;toast('אין מנחת – המטוס לא יכול לנחות',1)}return true}
+    takeSlot(u,pad);const [sx,sy]=slotXY(pad,u.si);
+    u.tgt=0;u.ord=null;u.gtg=null;u.path=[];if(u.alt==null)u.alt=1;
+    const done=()=>{u.ammo=d.ammo;u.rtb=false;u.park=true;u.ph=null;u.t2=0;u.rt=0;u.noPad=0;u.alt=0};
+    if(pad.c){
+      const dd=Math.hypot(sx-u.x,sy-u.y);
+      if(dd<.12){u.x=sx;u.y=sy;u.alt=0;u.ang=0;u.rt=(u.rt||0)+dt;if(u.ammo>=d.ammo||u.rt>=d.rearm)done();return true}
+      u.rt=0;u.alt=clamp01((dd-.5)/5);pMove(u,sx,sy,d.sp*Math.max(.25,Math.min(1,dd/4)),dt);return true}
+    const ry=pad.ry,ax=pad.x-3.5;
+    if(!u.ph)u.ph='app';
+    if(u.ph==='app'){u.alt=1;if(pMove(u,ax,ry,d.sp,dt)&&now>=(pad.e.rwUntil||0)){pad.e.rwUntil=now+3.6;u.ph='fin'}}
+    else if(u.ph==='fin'){const ex=Math.max(sx,pad.x+2.6),p=clamp01((u.x-ax)/3.3);u.alt=clamp01(1-p);
+      const sp=u.alt>0?d.sp*.55:Math.max(.8,(ex-u.x)*1.4+.5);u.y+=(ry-u.y)*Math.min(1,dt*4);
+      if(pMove(u,ex,ry,sp,dt)&&u.alt<=0){u.alt=0;u.ph='tx';u.t2=0}}
+    else if(u.ph==='tx'){u.alt=0;if(!u.t2){if(pMove(u,sx,ry,2.4,dt))u.t2=1}else if(pMove(u,sx,sy,2.4,dt)){u.ph='rest';u.ang=-Math.PI/2;u.rt=0}}
+    else{u.alt=0;u.x=sx;u.y=sy;u.rt=(u.rt||0)+dt;if(u.ammo>=d.ammo||u.rt>=d.rearm)done()}
+    return true}
+  if(u.park){
+    const pad=padOf(u);
+    if(!pad){u.park=false;u.ph=null;u.alt=0;return false}
+    const [sx,sy]=slotXY(pad,u.si);
+    if(!u.ph){u.x=sx;u.y=sy;u.alt=0;u.ang=pad.c?0:-Math.PI/2;
+      if(u.ammo<=0){u.park=false;u.rtb=true;return true}
+      if(!hasOrd(u))return true;
+      if(now<(pad.e.rwUntil||0))return true;
+      if(pad.c){pad.e.rwUntil=now+1.6;u.park=false;u.alt=.02;return false}
+      pad.e.rwUntil=now+3.6;u.ph='taxi';u.t2=0}
+    const ry=pad.ry;
+    if(u.ph==='taxi'){u.alt=0;if(!u.t2){if(pMove(u,sx,ry,2.4,dt))u.t2=1}else if(pMove(u,pad.x+.3,ry,2.4,dt)){u.ph='roll';u.rv=.8;u.ang=0}return true}
+    if(u.ph==='roll'){u.rv=Math.min(d.sp*1.1,u.rv+dt*3.2);u.x+=u.rv*dt;u.y=ry;u.ang=0;const xr=u.x-pad.x;u.alt=clamp01((xr-3.4)/2.4)*.5;
+      if(xr>=5.6){u.park=false;u.ph=null;u.alt=Math.max(u.alt,.3);return false}return true}
+    u.ph=null;return true}
+  // באוויר בלי משימה – חוזר לחנות
+  if(u.alt!=null&&!hasOrd(u)){u.idl=(u.idl||0)+dt;if(u.idl>1.5){u.idl=0;if(findPad(u)){u.rtb=true;u.ph=null}}}else u.idl=0;
+  return false}
 function unitUpdate(u,dt){
   const d=U[u.t];u.cd=Math.max(0,u.cd-dt);if(u.cd2>0)u.cd2-=dt;
   if(u.hid){garUpdate(u,dt,d);return}
@@ -974,24 +1028,8 @@ function unitUpdate(u,dt){
     if(!b||b.dead||!(b.team===2||b.team===u.team)){u.enter=0}
     else{if(bdist(u,b)<=1.3){garEnter(u,b);return}u.rp-=dt;if(u.rp<=0||!u.path.length){u.rp=.8;const bb=B[b.t];u.path=findPathU(u,Math.floor(b.x+bb.bw/2),Math.floor(b.y+bb.bh+.5))||[]}stepMove(u,dt);return}}
   if(d.harv)return harvUpdate(u,dt);
+  if(d.fly&&d.rearm&&planeOps(u,d,dt))return;
   if(d.fly&&!u.rtb){u.alt=Math.min(1,(u.alt==null?1:u.alt)+dt*.6)}
-  if(u.rtb){
-    let pad=null,bd=1e9;
-    for(const b of G.blds)if(!b.dead&&b.team===u.team&&b.t==='helipad'){const dd=Math.hypot(b.x+3-u.x,b.y+1.5-u.y);if(dd<bd){bd=dd;pad={id:b.id,n:4,x:b.x,y:b.y,c:0}}}
-    for(const c of G.units)if(!c.dead&&c.team===u.team&&c.t==='carrier'){const dd=Math.hypot(c.x-u.x,c.y-u.y);if(dd<bd){bd=dd;pad={id:c.id,n:3,x:c.x,y:c.y,c:1}}}
-    u.tgt=0;u.ord=null;u.gtg=null;
-    if(!pad){u.path=[];if(u.team===0&&!u.noPad){u.noPad=1;toast('אין מנחת – המטוס לא יכול לנחות',1)}return}
-    if(u.pk!==pad.id){u.pk=pad.id;const used=new Set();for(const o of G.units)if(o!==u&&!o.dead&&o.pk===pad.id&&o.si!=null)used.add(o.si);let i=0;while(used.has(i))i++;u.si=i%pad.n}
-    const ox=pad.c?(u.si-1)*.9:1.2+u.si*1.1,oy=pad.c?0:2.0;
-    const sx=pad.x+ox,sy=pad.y+oy,dx=sx-u.x,dy=sy-u.y,dd=Math.hypot(dx,dy);
-    u.path=[];
-    if(dd<.12){u.x=sx;u.y=sy;u.alt=0;u.ang=pad.c?0:-Math.PI/2;u.rt=(u.rt||0)+dt;if(u.rt>=d.rearm){u.rt=0;u.ammo=d.ammo;u.rtb=false;u.noPad=0}return}
-    u.rt=0;
-    u.alt=Math.max(0,Math.min(1,(dd-.5)/5));
-    const m=d.sp*dt*Math.max(.25,Math.min(1,dd/4));
-    if(dd<=m){u.x=sx;u.y=sy}else{u.x+=dx/dd*m;u.y+=dy/dd*m;u.ang=Math.atan2(dy,dx)}
-    return;
-  }
   if(d.eng&&u.cap){
     const t=G.ents.get(u.cap);
     if(!t||t.dead||t.team===u.team){u.cap=0;u.path=[];return}

@@ -668,7 +668,8 @@ service cloud.firestore {
         && request.resource.data.items is map && request.resource.data.items.size() <= 400;
     }
     match /inventory/{id} {
-      allow read, delete: if stockIn(resource.data.hotel, resource.data.dept);
+      allow read: if stockIn(resource.data.hotel, resource.data.dept) || (resource.data.dept == 'bar' && barMember(resource.data.hotel));
+      allow delete: if stockIn(resource.data.hotel, resource.data.dept);
       allow create: if stockIn(request.resource.data.hotel, request.resource.data.dept);
       allow update: if stockIn(resource.data.hotel, resource.data.dept) && stockIn(request.resource.data.hotel, request.resource.data.dept);
     }

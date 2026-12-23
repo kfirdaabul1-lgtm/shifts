@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=25bf513161"></script>
+<script src="lang.js?v=0d6dd1199b"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -450,6 +450,7 @@ tr.hrow{cursor:pointer}tr.hrow:hover td{background:color-mix(in srgb,var(--gold,
 
 .av-alt{width:100%;margin-top:6px;font-size:.85rem;padding:7px 9px;border:1px dashed var(--line);border-radius:6px;background:transparent;color:inherit}
 .av-alt:not(:placeholder-shown){border-style:solid;border-color:var(--brass)}
+.bar-bt{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.bar-b{border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;background:var(--card,#fff);display:flex;flex-direction:column;align-items:center;gap:4px}.bar-b.todo{border-color:#EF9F27}.bar-b b{font-size:.8rem;line-height:1.2;min-height:2.4em}.bar-bl{font-size:.78rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -4444,6 +4445,16 @@ function barImgSub(id){S.barImgs=S.barImgs||{};if(S.barImgs[id]===undefined){S.b
 const barTC=r=>r.tipsCash!=null?+r.tipsCash||0:(+r.tips||0),barTK=r=>+r.tipsCredit||0;
 const barNum=v=>{const n=+String(v??'').replace(/[^\d.\-]/g,'');return isFinite(n)?n:0};
 function barPhotoHTML(id,img,label){return `<div class="actions" style="align-items:center;margin-top:4px"><label class="btn${img?'':' pri'}" style="width:fit-content;cursor:pointer">📷 ${img?'צילום מחדש':label}<input type="file" accept="image/*" capture="environment" id="${id}" hidden></label>${img?`<img src="${imgSrc(img)}" alt="${label}" style="height:64px;border-radius:6px;border:1px solid var(--line)">`:''}</div>`}
+function barInvSub(h){const k='barinv:'+h;S.barInv=S.barInv||{};if(!S.live[k]){S.live[k]=true;S.db.collection('inventory').where('hotel','==',h).where('dept','==','bar').onSnapshot(q=>{S.barInv[h]=docsMap(q);render()},()=>{S.barInv[h]=null;render()})}return S.barInv[h]}
+function barItems(h){const m=barInvSub(h);if(!m)return m;return Object.entries(m).filter(([,x])=>x&&x.name&&x.active!==false).map(([id,x])=>({id,name:x.name})).sort((a,b)=>a.name.localeCompare(b.name,'he'))}
+const barLvL=n=>n==null?'לא סומן':n===0?'ריק':n===6?'מלא':n+'/6';
+function barBottleSVG(id,n,act){let s=`<svg viewBox="0 0 60 130" width="54" height="118" aria-hidden="true"><rect x="24" y="4" width="12" height="20" rx="2" fill="none" stroke="var(--muted)"/>`;
+  for(let k=1;k<=6;k++){const y=30+(6-k)*16;s+=`<rect ${act?`data-act="bar-lv" data-id="${id}" data-v="${k}" style="cursor:pointer"`:''} x="12" y="${y}" width="36" height="16" fill="${n!=null&&k<=n?'#EF9F27':'transparent'}" stroke="var(--line)"/>`}
+  return s+`<rect x="12" y="30" width="36" height="96" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.5" pointer-events="none"/></svg>`}
+function barBottlesHTML(h){const it=barItems(h);if(it===undefined||it===null)return `<p class="muted">${it===null?'לא הצלחתי לטעון את פריטי הבר.':'טוען את פריטי הבר…'}</p>`;
+  if(!it.length)return `<p class="muted">אין פריטים במלאי של מחלקת הבר. מוסיפים אותם בעמוד המלאי (מחלקת בר).</p>`;
+  const lv=(S.drafts.bar&&S.drafts.bar.lv)||{},done=it.filter(x=>lv[x.id]!=null).length;
+  return `<p class="muted" style="font-size:.82rem;margin:2px 0 8px"><span>נגיעה בגובה הבקבוק מסמנת כמה נשאר (מחולק ל-6). חובה לסמן כל בקבוק · סומנו </span>${done}<span> מתוך </span>${it.length}</p><div class="bar-bt">${it.map(x=>{const n=lv[x.id];return `<div class="bar-b${n==null?' todo':''}"><b>${esc(x.name)}</b>${barBottleSVG(x.id,n,1)}<div class="bar-bl">${barLvL(n)}</div><button class="dchip ${n===0?'':'off'}" data-act="bar-lv" data-id="${x.id}" data-v="0">ריק</button></div>`}).join('')}</div>`}
 function barFormHTML(h){const g=(k,d='')=>dv('bar',k,d),staff=barStaff(h),me=staff.includes(S.uid)?S.uid:'',who=g('emp',me),miss=g('missing','');
   return `<div class="card"><h3>🍸 דוח סוף משמרת בר</h3><p class="muted" style="font-size:.85rem;margin-top:0">ממלאים בסוף כל משמרת. הדוח עובר למנהל המלון ולמנהל הבר.</p>
   <div class="row"><label class="f">תאריך<input type="date" data-f="bar.date" value="${esc(g('date',todayISO()))}" max="${todayISO()}"></label><label class="f">מי ממלא<select data-f="bar.emp"><option value="">בחירה…</option>${staff.map(u=>`<option value="${u}" ${who===u?'selected':''}>${esc(empName(u))}</option>`).join('')}${who&&!staff.includes(who)?`<option value="${who}" selected>${esc(empName(who))}</option>`:''}</select></label></div>
@@ -4451,6 +4462,7 @@ function barFormHTML(h){const g=(k,d='')=>dv('bar',k,d),staff=barStaff(h),me=sta
   <div class="row"><label class="f">כמה נכנס במזומן (₪)<input type="number" min="0" step="any" inputmode="decimal" data-f="bar.cash" value="${esc(g('cash'))}"></label><label class="f">כמה נכנס באשראי (₪)<input type="number" min="0" step="any" inputmode="decimal" data-f="bar.credit" value="${esc(g('credit'))}"></label></div><div class="row"><label class="f">טיפים במזומן (₪)<input type="number" min="0" step="any" inputmode="decimal" data-f="bar.tipsCash" value="${esc(g('tipsCash'))}"></label><label class="f">טיפים באשראי (₪)<input type="number" min="0" step="any" inputmode="decimal" data-f="bar.tipsCredit" value="${esc(g('tipsCredit'))}"></label></div>
   <div class="f"><span>האם היה חסר משהו (אלכוהול)?</span><div class="chips" style="gap:6px" data-nosel><button class="dchip ${miss==='no'?'':'off'}" data-act="bar-miss" data-v="no">לא, הכל היה</button><button class="dchip ${miss==='yes'?'':'off'}" style="--h:5" data-act="bar-miss" data-v="yes">כן, היה חסר</button></div></div>
   ${miss==='yes'?`<label class="f">מה היה חסר<textarea rows="2" data-f="bar.missingNote" placeholder="למשל: אין ג׳ין גורדונס, נגמר הטוניק">${esc(g('missingNote'))}</textarea></label>`:''}
+  <div class="f"><span>🍾 כמה נשאר בכל בקבוק</span>${barBottlesHTML(h)}</div>
   <div class="f"><span>צילום הזד (Z)</span>${barPhotoHTML('bar_z',S.barZ,'צילום הזד (חובה)')}</div>
   <div class="f"><span>צילום הבר נקי</span>${barPhotoHTML('bar_c',S.barC,'צילום הבר (חובה)')}</div>
   <div class="actions" style="margin-top:10px"><button class="btn pri" data-act="bar-save" ${S.barBusy?'disabled':''}>${S.barBusy?'שולח…':'שליחת הדוח'}</button></div></div>`}
@@ -4579,6 +4591,7 @@ function sheetBarView(){const id=S.sheet.id,r=barFind(id);if(!r)return sheetHead
   return sheetHead('דוח בר · '+esc(r.name||''),`יום ${DAYS[dow(r.date)]} ${dm(r.date)} · ${esc(SR_N[r.shift]||'')} · ${esc(hotelName(r.hotel))}`)+`
   <div class="kpis">${kpi('מזומן',ils(r.cash))}${kpi('אשראי',ils(r.credit))}${kpi('טיפים במזומן',ils(barTC(r)))}${kpi('טיפים באשראי',ils(barTK(r)))}${kpi('סה״כ (בלי טיפים)',ils((+r.cash||0)+(+r.credit||0)))}</div>
   <p>${r.missing==='yes'?`<b class="bad-t">⚠️ היה חסר:</b> ${esc(r.missingNote||'')}`:'✓ לא היה חסר כלום'}</p>
+  ${(r.bottles||[]).length?`<h3>🍾 כמה נשאר בבקבוקים</h3><div class="bar-bt">${r.bottles.map(x=>`<div class="bar-b"><b>${esc(x.name||'')}</b>${barBottleSVG('',x.lv,0)}<div class="bar-bl">${barLvL(x.lv)}</div></div>`).join('')}</div>`:''}
   <h3>צילום הזד</h3>${im(z,'צילום הזד')}<h3>הבר נקי</h3>${im(c,'צילום הבר')}
   <p class="muted" style="font-size:.8rem">נשלח ע״י ${esc(r.byName||'')} · ${r.createdAt?new Date(r.createdAt).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):''}</p>`}
 /* ---------- front desk (reception user): hotel schedule (read-only), the hotel's events, 10days entry ---------- */
@@ -7162,6 +7175,7 @@ const ACT={
   'bar-h':D=>{S.barH=D.h;render()},
   'bar-month':D=>{S.barM=monAdd(S.barM||todayISO().slice(0,7),+D.d);render()},
   'bar-shift':D=>{(S.drafts.bar||(S.drafts.bar={})).shift=D.v;render()},
+  'bar-lv':D=>{const b=S.drafts.bar||(S.drafts.bar={}),lv=b.lv||(b.lv={}),k=+D.v;lv[D.id]=(k>0&&lv[D.id]===k)?k-1:k;render()},
   'bar-miss':D=>{(S.drafts.bar||(S.drafts.bar={})).missing=D.v;render()},
   'bar-view':D=>{S.confirm=null;S.sheet={type:'barview',id:D.id};render()},
   'bar-del':D=>{const k='bar-del'+D.id;if(S.confirm!==k){S.confirm=k;render();return}S.confirm=null;
@@ -7171,9 +7185,10 @@ const ACT={
     if(!emp){toast('צריך לבחור מי ממלא את הדוח');return}if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('צריך לבחור תאריך');return}if(!g('shift')){toast('צריך לבחור משמרת');return}
     if(!req('cash')||!req('credit')||!req('tipsCash')||!req('tipsCredit')){toast('צריך למלא מזומן, אשראי, טיפים במזומן וטיפים באשראי (אפשר 0)');return}
     const miss=g('missing');if(!miss){toast('צריך לסמן אם היה חסר משהו');return}if(miss==='yes'&&!String(g('missingNote')).trim()){toast('צריך לכתוב מה היה חסר');return}
+    const bIt=barItems(h);if(bIt===undefined){toast('רגע, פריטי הבר עוד נטענים');return}const bLv=(S.drafts.bar&&S.drafts.bar.lv)||{},bMiss=(bIt||[]).filter(x=>bLv[x.id]==null);if(bMiss.length){toast('צריך לסמן כמה נשאר בכל בקבוק · חסרים '+bMiss.length+': '+bMiss.slice(0,3).map(x=>x.name).join(', '));return}
     if(!S.barZ){toast('צריך לצלם את הזד');return}if(!S.barC){toast('צריך לצלם את הבר נקי');return}
     const now=Date.now(),id='b'+now.toString(36)+Math.random().toString(36).slice(2,6);
-    const doc={hotel:h,month:date.slice(0,7),date,shift:g('shift'),empUid:emp,name:empName(emp),cash:barNum(g('cash')),credit:barNum(g('credit')),tipsCash:barNum(g('tipsCash')),tipsCredit:barNum(g('tipsCredit')),tips:barNum(g('tipsCash'))+barNum(g('tipsCredit')),missing:miss,missingNote:miss==='yes'?String(g('missingNote')).trim():'',by:S.uid,byName:S.meName||'',createdAt:now};
+    const doc={hotel:h,month:date.slice(0,7),date,shift:g('shift'),empUid:emp,name:empName(emp),cash:barNum(g('cash')),credit:barNum(g('credit')),tipsCash:barNum(g('tipsCash')),tipsCredit:barNum(g('tipsCredit')),tips:barNum(g('tipsCash'))+barNum(g('tipsCredit')),missing:miss,missingNote:miss==='yes'?String(g('missingNote')).trim():'',bottles:(bIt||[]).map(x=>({id:x.id,name:x.name,lv:bLv[x.id]})),by:S.uid,byName:S.meName||'',createdAt:now};
     S.barBusy=true;render();
     try{await fdb.doc('barImgs/'+id+'_z').set({data:S.barZ,hotel:h,kind:'z',by:S.uid,at:now});await fdb.doc('barImgs/'+id+'_c').set({data:S.barC,hotel:h,kind:'clean',by:S.uid,at:now});
       await fdb.doc('barReports/'+id).set(doc);S.drafts.bar=null;S.barZ=null;S.barC=null;toast('הדוח נשלח ✓')}

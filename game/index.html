@@ -1082,6 +1082,10 @@ function unitUpdate(u,dt){
     if(!b||b.dead||!(b.team===2||b.team===u.team)){u.enter=0}
     else{if(bdist(u,b)<=1.3){garEnter(u,b);return}u.rp-=dt;if(u.rp<=0||!u.path.length){u.rp=.8;const bb=B[b.t];u.path=findPathU(u,Math.floor(b.x+bb.bw/2),Math.floor(b.y+bb.bh+.5))||[]}stepMove(u,dt);return}}
   if(d.harv)return harvUpdate(u,dt);
+  // תיקון איטי של כלי טיס בשדה התעופה או על נושאת המטוסים
+  if(d.fly&&u.hp<u.mhp&&!d.kamikaze){let on=d.rearm?(u.park&&!u.ph||u.rtb&&(u.ph==='rest'||u.alt===0&&!u.ph)):0;
+    if(!d.rearm&&!hasOrd(u))on=G.blds.some(b=>!b.dead&&b.team===u.team&&b.t==='helipad'&&u.x>=b.x&&u.x<=b.x+6&&u.y>=b.y&&u.y<=b.y+3);
+    if(on)u.hp=Math.min(u.mhp,u.hp+u.mhp*.02*dt)}
   if(d.fly&&d.rearm&&planeOps(u,d,dt))return;
   if(d.fly&&!u.rtb){u.alt=Math.min(1,(u.alt==null?1:u.alt)+dt*.6)}
   if(d.eng&&u.cap){
@@ -1181,7 +1185,22 @@ function harvUpdate(u,dt){
     stepMove(u,dt);
   }
 }
+// מכירה בחצי מחיר ותיקון בתשלום הדרגתי
+const sellVal=b=>Math.floor((B[b.t].cost||0)/2);
+const repCost=b=>Math.ceil((B[b.t].cost||b.mhp*.6)*.35*(1-b.hp/b.mhp));
+function sellB(b){
+  if(b.dead||b.team!==0)return;const d=B[b.t],v=sellVal(b);b.dead=true;b.rep=false;
+  for(let j=0;j<d.bh;j++)for(let i=0;i<d.bw;i++)G.occ[(b.y+j)*G.W+b.x+i]=0;
+  if(b.gar&&b.gar.length)garEject(b,1);
+  for(let i=0;i<8;i++)G.fx.push({k:'smoke',x:b.x+Math.random()*d.bw,y:b.y+Math.random()*d.bh,t:0,dur:1+Math.random()*.6});
+  G.P[0].cr+=v;G.sel=G.sel.filter(e=>e!==b);toast(d.n+' נמכר: +'+v,0);G.hud=0}
+function repairTick(b,dt){
+  if(b.hp>=b.mhp){b.rep=false;return}
+  const add=Math.min(b.mhp-b.hp,b.mhp*.04*dt),c=(B[b.t].cost||b.mhp*.6)*.35*add/b.mhp,P=G.P[b.team];
+  if(P.cr<c){b.rep=false;toast('אין מספיק כסף – התיקון נעצר',1);return}
+  P.cr-=c;b.hp+=add;if(b.hp>=b.mhp-.01){b.hp=b.mhp;b.rep=false;toast(B[b.t].n+' תוקן',0)}}
 function bldUpdate(b,dt){
+  if(b.rep&&b.team===0)repairTick(b,dt);
   const d=B[b.t];b.cd=Math.max(0,b.cd-dt);
   if(!d.wp)return;
   b.scan-=dt;
@@ -2095,6 +2114,7 @@ function overlay(){
     const p=w2s(x,y,top+.1);if(p[2]>1)continue;
     const k=ppt(x,y),w=e.k==='b'?Math.max(26,B[e.t].bw*k*.8):Math.max(20,k*.75);
     if(e.hp<e.mhp||sel){const f=Math.max(0,e.hp/e.mhp);c.fillStyle='#000a';c.fillRect(p[0]-w/2-1,p[1]-1,w+2,5);c.fillStyle=f>.5?'#6fd04b':f>.25?'#e8c33a':'#e0553d';c.fillRect(p[0]-w/2,p[1],w*f,3)}
+    if(e.rep&&(G.time*2|0)%2===0){c.font='16px sans-serif';c.textAlign='center';c.fillText('🔧',p[0],p[1]-5)}
     if(e.pow){c.fillStyle='#ffd24a';c.beginPath();c.moveTo(p[0],p[1]-10);c.lineTo(p[0]+5,p[1]-3);c.lineTo(p[0]-5,p[1]-3);c.fill()}
   }
   for(const f of G.fx){
@@ -2158,6 +2178,11 @@ function hud(){
   $('side').classList.toggle('col',ph&&!G.bopen);
   const cm=[];
   if(ph&&cats.length){const rdy=['bld','def'].some(k=>P.q[k]&&P.q[k].done);cm.push(`<button class="b ${G.bopen?'on':''}" data-c="bd">🏗 בנייה${rdy?' ❗':''}</button>`)}
+  const mb=G.sel.length===1&&G.sel[0].k==='b'&&G.sel[0].team===0&&!G.sel[0].dead?G.sel[0]:null;
+  if(mb){const cf=G.sellC&&G.sellC.id===mb.id&&performance.now()<G.sellC.t;
+    if(mb.rep)cm.push(`<button class="b on" data-c="rp">🔧 מתקן… עצור</button>`);
+    else cm.push(`<button class="b" data-c="rp" ${mb.hp>=mb.mhp?'disabled':''}>🔧 ${mb.hp>=mb.mhp?'תקין':'תקן ('+repCost(mb)+')'}</button>`);
+    if(sellVal(mb))cm.push(`<button class="b" data-c="sl" ${cf?'style="background:#8a2a1c;color:#fff"':''}>${cf?'בטוח? מכור':'💰 מכור'} (+${sellVal(mb)})</button>`)}
   cm.push(`<button class="b ${G.amode?'on':''}" data-c="am" ${hasU?'':'disabled'}>⚔ ${ph?'תקיפה':'התקפה בדרך'}</button>`);
   cm.push(`<button class="b" data-c="st" ${hasU?'':'disabled'}>⏹ עצור</button>`);
   cm.push(`<button class="b ${G.box?'on':''}" data-c="bx">▭ בחירה</button>`);
@@ -2200,6 +2225,8 @@ $('cmds').onclick=e=>{const c=e.target.closest('[data-c]');if(!c||!G)return;cons
   else if(k==='st')stopUnits(G.sel.filter(e=>e.k==='u'));
   else if(k==='bx')G.box=!G.box;
   else if(/^g\d$/.test(k)){if(_gfired){_gfired=false;return}groupTap(+k[1])}
+  else if(k==='rp'){const b=G.sel[0];if(b&&b.k==='b'&&b.team===0&&!b.dead){if(b.rep)b.rep=false;else if(b.hp<b.mhp){if(G.P[0].cr<1)toast('אין מספיק כסף',1);else b.rep=true}}G.hud=0}
+  else if(k==='sl'){const b=G.sel[0];if(b&&b.k==='b'&&b.team===0&&!b.dead){if(G.sellC&&G.sellC.id===b.id&&performance.now()<G.sellC.t){G.sellC=null;sellB(b)}else{G.sellC={id:b.id,t:performance.now()+3500};if(b.t==='cy')toast('בלי מרכז בנייה אי אפשר לבנות, ובחלק מהמשימות מפסידים',1)}}G.hud=0}
   else if(k==='ev'){for(const b of G.sel)if(b.k==='b'&&b.gar&&b.gar.length&&b.team===0){garEject(b,1);toast('החיילים יצאו',0)}}
   else if(k==='ul'){let n=0,bad=0;for(const u of G.sel){if(u.cargo&&u.cargo.length&&!u.dead){const r=unloadBoat(u);if(r>0)n+=r;else if(r<0)bad++}}toast(n?'פורקו '+n+' חיילים':(bad?'אין חוף קרוב לפריקה – התקרבו לחוף':'אין מטען'),!n)}
   else if(k==='all'){G.sel=G.units.filter(u=>u.team===0&&U[u.t].wp&&!u.dead)}

@@ -1029,7 +1029,7 @@ const isExp=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&iy>=0&
 function orderMove(us,tx,ty,am,keep){
   const used=new Set();let i=0;
   for(const u of us){
-    const d=U[u.t];if(u.rtb)continue;u.tgt=0;if(!keep){u.patrol=null;if(u.team===0&&(u.t==='scout'||u.t==='kamikaze')){const R=u.t==='scout'?7:5,pp=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2;pp.push([Math.max(1,Math.min(G.W-2,tx+Math.cos(a)*R)),Math.max(1,Math.min(G.H-2,ty+Math.sin(a)*R))])}u.patrol=pp;u.pi=0}}u.force=false;u.cap=0;u.hv=0;u.gtg=null;u.enter=0;
+    const d=U[u.t];if(u.rtb)continue;u.tgt=0;if(!keep){u.patrol=null;u.orb=u.team===0&&(u.t==='scout'||u.t==='kamikaze')?{x:tx,y:ty,r:(u.t==='scout'?5.5:4)+(i%3)*.8}:null;u.lp=null}u.force=false;u.cap=0;u.hv=0;u.gtg=null;u.enter=0;
     let gx=tx,gy=ty;
     if(d.fly){u.path=[[tx+((i%4)-1.5)*.8,ty+(((i/4)|0)-1)*.8]];gx=u.path[0][0];gy=u.path[0][1]}
     else{
@@ -1046,7 +1046,7 @@ function orderAttack(us,t){
     u.tgt=t.id;u.force=true;u.ord=null;u.path=[];u.rp=0;u.gtg=null;
   }
 }
-function stopUnits(us){for(const u of us){u.gtg=null;u.ord=null;u.tgt=0;u.force=false;u.path=[];u.cap=0;u.patrol=null}}
+function stopUnits(us){for(const u of us){u.orb=null;u.lp=null;u.gtg=null;u.ord=null;u.tgt=0;u.force=false;u.path=[];u.cap=0;u.patrol=null}}
 function retarget(dt){
   G.rt=(G.rt||0)-dt;if(G.rt>0)return;G.rt=4;
   for(const u of G.units){if(u.team===0||u.team===2||!u.sent||u.dead||u.ord||u.tgt)continue;sendAttack(u)}
@@ -1076,7 +1076,14 @@ function acquire(a,rng){
   return best;
 }
 function stepMove(u,dt){
-  if(!u.path.length)return false;
+  if(!u.path.length){u.sk=0;return false}
+  const f0=U[u.t];
+  if(!f0.fly){ // נתקע: עובר "דרך" חברים לרגע ומחשב דרך חדשה
+    if(u.gh>0)u.gh-=dt;
+    u.sk=(u.sk||0)+dt;if(u.sk<=dt*1.5){u.kx=u.x;u.ky=u.y}
+    else if(u.sk>=.7){if(Math.hypot(u.x-u.kx,u.y-u.ky)<f0.sp*.7*.3){u.gh=1.3;const e=u.path[u.path.length-1],p=findPathU(u,Math.floor(e[0]),Math.floor(e[1]));if(p&&p.length)u.path=p}u.sk=0}
+    while(u.path.length>1&&Math.hypot(u.path[0][0]-u.x,u.path[0][1]-u.y)<.28)u.path.shift();
+  }
   const [px,py]=u.path[0];const dx=px-u.x,dy=py-u.y,d=Math.hypot(dx,dy),m=U[u.t].sp*dt;
   if(d<=m){u.x=px;u.y=py;u.path.shift()}else{u.x+=dx/d*m;u.y+=dy/d*m}
   if(d>.001){u.ang=Math.atan2(dy,dx)}
@@ -1095,26 +1102,60 @@ function takeSlot(u,pad){if(u.pk!==pad.id||u.si==null){u.pk=pad.id;const used=ne
 const slotXY=(pad,si)=>pad.c?[pad.x+(si-1)*.9,pad.y]:[pad.x+1.2+si*1.1,pad.y+2.0];
 function pMove(u,tx,ty,sp,dt){const dx=tx-u.x,dy=ty-u.y,dd=Math.hypot(dx,dy),m=sp*dt;if(dd<=m){u.x=tx;u.y=ty;return true}u.x+=dx/dd*m;u.y+=dy/dd*m;u.ang=Math.atan2(dy,dx);return false}
 const hasOrd=u=>!!(u.tgt||u.ord||u.gtg||(u.path&&u.path.length));
+// טיסה עם פנייה הדרגתית והטיית כנפיים
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function flyTo(u,tx,ty,sp,turn,dt){
+  const want=Math.atan2(ty-u.y,tx-u.x),da=wrapA(want-u.ang),t=Math.max(-turn*dt,Math.min(turn*dt,da));
+  u.ang=wrapA(u.ang+t);u.bank=(u.bank||0)+(Math.max(-1,Math.min(1,da*2.2))*.62-(u.bank||0))*Math.min(1,dt*4);
+  u.x=Math.max(-2,Math.min(G.W+2,u.x+Math.cos(u.ang)*sp*dt));u.y=Math.max(-2,Math.min(G.H+2,u.y+Math.sin(u.ang)*sp*dt));return Math.abs(da)}
+// הקפה סביב נקודה; מחזיר כמה זווית הושלמה בצעד הזה
+function flyRound(u,o,sp,turn,dt){
+  const a=Math.atan2(u.y-o.y,u.x-o.x);if(!o.dir)o.dir=Math.sin(u.ang-a)>=0?1:-1;
+  const dd=Math.hypot(u.x-o.x,u.y-o.y),la=a+o.dir*(dd>o.r*1.6?1.1:.55);
+  flyTo(u,Math.max(.5,Math.min(G.W-.5,o.x+Math.cos(la)*o.r)),Math.max(.5,Math.min(G.H-.5,o.y+Math.sin(la)*o.r)),sp,turn,dt);
+  return Math.abs(wrapA(Math.atan2(u.y-o.y,u.x-o.x)-a))}
+// מטוס קרב באוויר: יעף תקיפה, האטה לפני ההגעה, סיבוב וחזרה
+function jetAir(u,d,dt){
+  u.path=[];u.alt=Math.min(1,(u.alt==null?1:u.alt)+dt*.6);
+  let tg=u.tgt?G.ents.get(u.tgt):null;if(!tg||tg.dead){tg=null;u.tgt=0;u.force=false}
+  if(tg&&!u.force&&distTo(u,tg)>d.sight*1.5){tg=null;u.tgt=0}
+  if(!tg&&!u.gtg&&u.ammo>0&&(!u.ord||u.ord.k==='amove')){u.scan-=dt;if(u.scan<=0){u.scan=.3+Math.random()*.2;tg=acquire(u,Math.max(d.sight,d.r));if(tg){u.tgt=tg.id;u.force=false}}}
+  if(tg||u.gtg){u.lp=null;const [tx,ty]=tg?pos(tg):u.gtg,dd=tg?distTo(u,tg):Math.hypot(tx-u.x,ty-u.y);
+    const k=clamp01((dd-d.r)/4),off=flyTo(u,tx,ty,d.sp*(.62+.38*k),2.3,dt);
+    if(dd<=d.r&&u.cd<=0&&(off<.35||dd<4)){const g=u.gtg;if(tg)fire(u,tg);else{fireAt(u,g[0],g[1]);u.gtg=null}u.brk=.2;u.apT=0;u.lp=null}
+    return}
+  if(u.ord){const o=u.ord,dd=Math.hypot(o.x-u.x,o.y-u.y);flyTo(u,o.x,o.y,d.sp*(.55+.45*clamp01((dd-2)/5)),dd<4?3:2.2,dt);
+    if(dd<3.2){u.lp={x:o.x,y:o.y,r:2.7,a:0};u.ord=null}
+    return}
+  if(!u.lp)u.lp={x:u.x+Math.cos(u.ang+1.57)*2.7,y:u.y+Math.sin(u.ang+1.57)*2.7,r:2.7,a:0};
+  u.lp.a+=flyRound(u,u.lp,d.sp*.6,2.4,dt);
+  if(u.lp.a>=6.28){u.lp.a=0;if(findPad(u)){u.lp=null;u.rtb=true;u.ph=null}}
+}
 function planeOps(u,d,dt){
   const now=G.time;
   // מטוס חדש ליד שדה תעופה – חונה מיד
   if(u.alt==null&&!u.rtb&&!u.park&&!hasOrd(u)){const p=findPad(u);if(p&&Math.hypot(p.x+3-u.x,p.y+1.5-u.y)<5&&p.e.t!=='carrier'||p&&p.c&&Math.hypot(p.x-u.x,p.y-u.y)<4){takeSlot(u,p);u.park=true;u.alt=0}}
   if(u.rtb){
     let pad=u.ph?padOf(u):findPad(u);
-    if(!pad){u.ph=null;u.path=[];if(u.ammo>0){u.rtb=false;return false}if(u.team===0&&!u.noPad){u.noPad=1;toast('אין מנחת – המטוס לא יכול לנחות',1)}return true}
+    if(!pad){u.ph=null;u.path=[];if(u.ammo>0){u.rtb=false;return false}if(u.team===0&&!u.noPad){u.noPad=1;toast('אין מנחת – המטוס לא יכול לנחות',1)}if(u.alt==null)u.alt=1;if(!u.lp)u.lp={x:u.x,y:u.y+2.7,r:2.7,a:0};flyRound(u,u.lp,d.sp*.6,2.4,dt);return true}u.lp=null
     takeSlot(u,pad);const [sx,sy]=slotXY(pad,u.si);
     u.tgt=0;u.ord=null;u.gtg=null;u.path=[];if(u.alt==null)u.alt=1;
     const done=()=>{u.ammo=d.ammo;u.rtb=false;u.park=true;u.ph=null;u.t2=0;u.rt=0;u.noPad=0;u.alt=0};
     if(pad.c){
       const dd=Math.hypot(sx-u.x,sy-u.y);
       if(dd<.12){u.x=sx;u.y=sy;u.alt=0;u.ang=0;u.rt=(u.rt||0)+dt;if(u.ammo>=d.ammo||u.rt>=d.rearm)done();return true}
-      u.rt=0;u.alt=clamp01((dd-.5)/5);pMove(u,sx,sy,d.sp*Math.max(.25,Math.min(1,dd/4)),dt);return true}
+      u.rt=0;u.alt=clamp01((dd-.5)/5);if(u.brk>0){u.brk-=dt;flyTo(u,u.x+Math.cos(u.ang)*9,u.y+Math.sin(u.ang)*9,d.sp*.6,1,dt)}else if(dd>3.5)flyTo(u,sx,sy,d.sp*Math.min(1,.45+dd/14),2,dt);else{u.bank=0;pMove(u,sx,sy,d.sp*Math.max(.25,Math.min(1,dd/4)),dt)}return true}
     const ry=pad.ry,ax=pad.x-3.5;
     if(!u.ph)u.ph='app';
-    if(u.ph==='app'){u.alt=1;if(pMove(u,ax,ry,d.sp,dt)&&now>=Math.max(pad.e.rwUntil||0,pad.e.ldUntil||0)){pad.e.rwUntil=now+3.6;u.ph='fin'}}
+    if(u.ph==='app'){u.alt=Math.min(1,u.alt+dt*.6);
+      if(u.brk>0){u.brk-=dt;flyTo(u,u.x+Math.cos(u.ang)*9,u.y+Math.sin(u.ang)*9,d.sp*.6,1,dt)}
+      else{const ix=Math.max(.6,ax-4.5),free=now>=Math.max(pad.e.rwUntil||0,pad.e.ldUntil||0);u.apT=(u.apT||0)+dt;
+        if(!u.ip){const dd=Math.hypot(ix-u.x,ry-u.y);flyTo(u,ix,ry,d.sp*Math.min(.6+.4*clamp01((dd-3)/6),.6+u.apT*.13),(u.apT<2.5?2.5:1.7)+Math.max(0,u.apT-6)*.3,dt);if(dd<1.7)u.ip=1}
+        else if(u.ip===1&&!free){u.hl=u.hl||{x:ix,y:ry-2.8,r:2.8};flyRound(u,u.hl,d.sp*.6,2.4,dt)}
+        else{if(u.ip===1){u.ip=2;pad.e.rwUntil=now+4.2}flyTo(u,ax+.6,ry,d.sp*.6,3.4,dt);if(Math.hypot(ax-u.x,ry-u.y)<.9||u.x>ax&&Math.abs(u.y-ry)<1.2){pad.e.rwUntil=now+3.2;u.ph='fin';u.ip=0;u.hl=null;u.apT=0}else if(u.x>ax+2){u.ip=0;u.apT=0}}}}
     else if(u.ph==='fin'){const ex=Math.max(sx,pad.x+2.6),p=clamp01((u.x-ax)/3.3);u.alt=clamp01(1-p);
-      const sp=u.alt>0?d.sp*.55:Math.max(.8,(ex-u.x)*1.4+.5);u.y+=(ry-u.y)*Math.min(1,dt*4);
-      if(pMove(u,ex,ry,sp,dt)&&u.alt<=0){u.alt=0;u.ph='tx';u.t2=0}}
+      const sp=u.alt>0?d.sp*.55:Math.max(.8,(ex-u.x)*1.4+.5);u.y+=(ry-u.y)*Math.min(1,dt*4);u.bank=(u.bank||0)*(1-Math.min(1,dt*5));const a0=u.ang,fa=pMove(u,ex,ry,sp,dt);u.ang=a0+wrapA(u.ang-a0)*Math.min(1,dt*6);
+      if(fa&&u.alt<=0){u.alt=0;u.ph='tx';u.t2=0}}
     else if(u.ph==='tx'){u.alt=0;if(!u.t2){if(pMove(u,sx,ry,2.4,dt))u.t2=1}else if(pMove(u,sx,sy,2.4,dt)){u.ph='rest';u.ang=-Math.PI/2;u.rt=0}}
     else{u.alt=0;u.x=sx;u.y=sy;u.rt=(u.rt||0)+dt;if(u.ammo>=d.ammo||u.rt>=d.rearm)done()}
     return true}
@@ -1122,7 +1163,7 @@ function planeOps(u,d,dt){
     const pad=padOf(u);
     if(!pad){u.park=false;u.ph=null;u.alt=0;return false}
     const [sx,sy]=slotXY(pad,u.si);
-    if(!u.ph){u.x=sx;u.y=sy;u.alt=0;u.ang=pad.c?0:-Math.PI/2;
+    if(!u.ph){u.x=sx;u.y=sy;u.alt=0;u.bank=0;u.ip=0;u.lp=null;u.brk=0;u.ang=pad.c?0:-Math.PI/2;
       if(u.ammo<=0){u.park=false;u.rtb=true;return true}
       if(!hasOrd(u))return true;
       if(pad.c){if(now<(pad.e.rwUntil||0))return true;pad.e.rwUntil=now+.7;u.park=false;u.alt=.02;return false}
@@ -1137,10 +1178,7 @@ function planeOps(u,d,dt){
     if(u.ph==='roll'){u.rv=Math.min(d.sp*1.1,u.rv+dt*3.2);u.x+=u.rv*dt;u.y=ry;u.ang=0;const xr=u.x-pad.x;u.alt=clamp01((xr-3.4)/2.4)*.5;
       if(xr>=5.6){u.park=false;u.ph=null;u.alt=Math.max(u.alt,.3);return false}return true}
     u.ph=null;return true}
-  // באוויר בלי משימה – חוזר לחנות
-  if(!u.park&&!u.tgt&&!u.ord&&!u.gtg&&u.path&&u.path.length)u.path=[];
-  if(u.alt!=null&&!hasOrd(u)){u.idl=(u.idl||0)+dt;if(u.idl>1.5){u.idl=0;if(findPad(u)){u.rtb=true;u.ph=null}}}else u.idl=0;
-  return false}
+  jetAir(u,d,dt);return true}
 function unitUpdate(u,dt){
   const d=U[u.t];u.cd=Math.max(0,u.cd-dt);if(u.cd2>0)u.cd2-=dt;
   if(u.hid){garUpdate(u,dt,d);return}
@@ -1196,6 +1234,7 @@ function unitUpdate(u,dt){
       stepMove(u,dt);return;
     }
   }
+  if(u.orb&&!u.tgt){const o=u.orb;u.path=[];if(u.ord&&Math.hypot(u.x-o.x,u.y-o.y)<o.r*1.5)u.ord=null;flyRound(u,o,d.sp*(u.ord?1:.75),2.2,dt);return}
   if(u.ord){
     if(!u.path.length){
       if(Math.hypot(u.ord.x-u.x,u.ord.y-u.y)<1.3){u.ord=null}
@@ -1277,13 +1316,28 @@ function bldUpdate(b,dt){
     if(tg&&b.team!==0&&b.team!==2&&b.t==='turret'&&!b.alarmed){b.alarmed=1;alarm({x:pos(b)[0],y:pos(b)[1],team:b.team,k:'u'},tg)}}
   if(tg&&b.cd<=0)fire(b,tg);
 }
-function separate(){
+// פינוי מעבר: הזזה הצידה אם הקרקע פנויה
+function nudge(u,dx,dy){const ok=U[u.t].naval?passN:passT,x=u.x+dx,y=u.y+dy;if(!ok(Math.floor(x),Math.floor(y)))return false;u.x=x;u.y=y;return true}
+function yieldPair(a,c,mvA,mvC,dx,dy,d,min,dt){
+  const m=mvA?a:c,o=mvA?c:a,sg=mvA?1:-1,rx=dx*sg,ry=dy*sg,hx=Math.cos(m.ang),hy=Math.sin(m.ang),al=rx*hx+ry*hy,la=-rx*hy+ry*hx;
+  if(mvA!==mvC){ // אחד נוסע ואחד עומד: העומד זז הצידה
+    if(al<-.1||al>min+.45||Math.abs(la)>min)return d>=min*.6;
+    const s=la>=0?1:-1,v=1.9*dt;if(!nudge(o,-hy*s*v,hx*s*v)&&!nudge(o,-hy*-s*v,hx*-s*v))nudge(m,hy*s*v*.7,-hx*s*v*.7);
+    return true}
+  const dot=Math.cos(o.ang)*hx+Math.sin(o.ang)*hy;
+  if(dot<-.15&&al>-.1){ // נוסעים זה מול זה: כל אחד סוטה לימין שלו
+    if(Math.abs(la)<min){const s=Math.abs(la)>.22?(la>0?-1:1):1,v=1.3*dt;nudge(m,-hy*s*v,hx*s*v);const ox=Math.cos(o.ang),oy=Math.sin(o.ang),k=Math.sign((-hy*s)*(-oy)+(hx*s)*ox)>=0?-1:1;nudge(o,-oy*k*v,ox*k*v)}
+    return true}
+  return false}
+function separate(dt){
   const us=G.units;const n=us.length;
   for(let i=0;i<n;i++){const a=us[i];if(a.dead||a.hid||U[a.t].fly)continue;
     for(let j=i+1;j<n;j++){const c=us[j];if(c.dead||c.hid||U[c.t].fly)continue;
       if(!!U[a.t].naval!==!!U[c.t].naval)continue;
-      const dx=c.x-a.x,dy=c.y-a.y;if(dx>.7||dx<-.7||dy>.7||dy<-.7)continue;
-      const d=Math.hypot(dx,dy);const min=(U[a.t].sz+U[c.t].sz)/T*.9;if(d>=min)continue;
+      const dx=c.x-a.x,dy=c.y-a.y;if(dx>1.2||dx<-1.2||dy>1.2||dy<-1.2)continue;
+      const d=Math.hypot(dx,dy);const min=(U[a.t].sz+U[c.t].sz)/T*.9;
+      if(a.team===c.team&&dt){if(a.gh>0||c.gh>0)continue;const A=a.path.length>0,C=c.path.length>0;if((A||C)&&d<min+.5&&yieldPair(a,c,A,C,dx,dy,d,min,dt))continue}
+      if(d>=min)continue;
       const f=(min-d)*.5,nx=d>.001?dx/d:Math.random()-.5,ny=d>.001?dy/d:Math.random()-.5;
       const mvA=a.path.length>0&&!a.tgt,mvC=c.path.length>0&&!c.tgt;
       let fa=mvA&&!mvC?.2:(mvC&&!mvA?.8:.5),fc=1-fa;
@@ -1462,7 +1516,7 @@ function step(dt){
   for(const l of G.later)l.t-=dt;
   for(const l of G.later)if(l.t<=0&&!l.d){l.d=1;l.f()}
   G.later=G.later.filter(l=>!l.d);
-  separate();
+  separate(dt);
   // ניקוי
   if(G.units.some(u=>u.dead)||G.blds.some(b=>b.dead)){
     for(const e of G.ents.values())if(e.dead){G.ents.delete(e.id);if(e.mesh&&G.sc)G.sc.remove(e.mesh)}
@@ -2274,6 +2328,7 @@ function applyCam(){
   if(G.sun){const l=G.sun,r=Math.min(30,d*.95),q=r*2/l.shadow.mapSize.x*4,tx=Math.round(G.cam.x/q)*q,ty=Math.round((G.cam.y-d*.08)/q)*q;l.target.position.set(tx,0,ty);l.position.set(tx-15,25,ty+10);if(l.userData.r!==r){l.userData.r=r;const k=l.shadow.camera;k.left=k.bottom=-r;k.right=k.top=r;k.updateProjectionMatrix()}}
 }
 function clampCam(){if(!G)return;G.cam.x=Math.max(0,Math.min(G.W,G.cam.x));G.cam.y=Math.max(0,Math.min(G.H,G.cam.y))}
+const u_orb=e=>!!e.orb;
 function sync3D(){
   const tm=G.time;
   if(!G.terr){const q=G.pC,D=camDist();if(!q||Math.abs(q[0]-G.cam.x)>1.5||Math.abs(q[1]-G.cam.y)>1.5||Math.abs(q[2]-D)>1||q[3]!==G.blds.length)G.propsDirty=true;G.terM.uniforms.uT.value=tm;if(R.uT)R.uT.value=tm}
@@ -2291,7 +2346,8 @@ function sync3D(){
       m.position.set(e.x,y,e.y);m.rotation.y=-e.ang;
       if(ud.t){const want=e.tgt?e.tang:e.ang;let df=want-e.tvis;df=Math.atan2(Math.sin(df),Math.cos(df));e.tvis+=Math.max(-7*FDT,Math.min(7*FDT,df));ud.t.rotation.y=-(e.tvis-e.ang)}
       if(ud.r)ud.r.rotation.y+=FDT*35;if(ud.r2)ud.r2.rotation.y-=FDT*35;
-      if(fl){m.rotation.z=(e.path.length||(e.rtb&&(e.alt||0)>.05))?-.12*(e.alt==null?1:e.alt):0}
+      if(fl&&(d.rearm||u_orb(e))){m.rotation.order='YXZ';m.rotation.x=e.bank||0;m.rotation.z=0}
+      else if(fl){m.rotation.x=0;m.rotation.z=(e.path.length||(e.rtb&&(e.alt||0)>.05))?-.12*(e.alt==null?1:e.alt):0}
     }else{
       m.position.set(e.x,0,e.y);
       if(ud.t){const [cx,cy]=pos(e);const want=e.tgt?e.tang:(e.idleA||0);let df=want-(e.tvis||0);df=Math.atan2(Math.sin(df),Math.cos(df));e.tvis=(e.tvis||0)+Math.max(-5*FDT,Math.min(5*FDT,df));ud.t.rotation.y=-e.tvis}

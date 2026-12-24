@@ -1005,9 +1005,9 @@ service cloud.firestore {
       allow get: if true;
       allow list: if canVch();
       allow create: if canVch() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'active';
-      // issuers (vch) may cancel; redeemers (vchr) may only record a redemption
+      // issuers (vch) may cancel; redeemers (vchr) and issuers may record a redemption
       allow update: if (canVch() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'hist', 'updatedAt']) && request.resource.data.status == 'cancelled')
-        || (canVchR() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'status', 'hist', 'updatedAt']) && request.resource.data.status in ['partial', 'redeemed'] && request.resource.data.balance is number && request.resource.data.balance >= 0 && request.resource.data.balance <= resource.data.get('balance', 0))
+        || ((canVchR() || canVch()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'status', 'hist', 'updatedAt']) && request.resource.data.status in ['partial', 'redeemed'] && request.resource.data.balance is number && request.resource.data.balance >= 0 && request.resource.data.balance <= resource.data.get('balance', 0))
         || isOwner();
       allow delete: if isOwner();
     }

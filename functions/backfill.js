@@ -189,7 +189,12 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
       const rq = await db.collection('guestReqs').where('at', '>=', since).get();
       for (const d of rq.docs) { const x = d.data() || {}; if (x.src !== 'mail' || x.hotelFrom) continue; const dk = arsDescHotel(x.summary); if (!dk) continue;
         const h = pick(DH_NAME[dk]); if (h && h !== x.hotel) { await d.ref.update({ hotel: h, hotelHdr: x.hotel || '', hotelFrom: 'desc' }); dn++; } }
-      console.log('::notice title=Backfill::Arsona requests moved by their description ' + dn); } }
+      console.log('::notice title=Backfill::Arsona requests moved by their description ' + dn); }
+    // Dec 24: "reservation not found 15 min after the e-mail" requests → type 'check' (listed only, no nag)
+    { const { arsIsCheck } = require('./arsmail.js'), since = Date.now() - 14 * 864e5; let cn = 0;
+      const rq = await db.collection('guestReqs').where('at', '>=', since).get();
+      for (const d of rq.docs) { const x = d.data() || {}; if (x.type !== 'agent' || !arsIsCheck((x.raw || '') + ' ' + (x.summary || ''))) continue; await d.ref.update({ type: 'check' }); cn++; }
+      console.log('::notice title=Backfill::Arsona requests set to check ' + cn); } }
   // hiring leads (Nov 18): every lead needs a `cat` field (clients now list leads with where('cat','in',…) / cat == 'jobs');
   // leads without one get 'jobs' when their kind is jobs (same words as index.js leadKind), else ''. Prints counts only.
   { const JOBS_RE = /גיוס|דרוש|דרושים|משרה|משרות|קורות חיים|הגשת מועמדות|לעבוד אצלנו|job|jobs|hiring|career|recruit/i;

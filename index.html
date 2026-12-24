@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=0d6dd1199b"></script>
+<script src="lang.js?v=2130b0b13c"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2387,7 +2387,7 @@ function bkRoomsFitHTML(b){const h=b.hotel;roomCfgSub(h);const cs=(S.roomCfg||{}
   return (b.rooms||[]).map((r,i)=>{const c=rcMatch(h,r.type);if(!c)return `<p style="margin:6px 0"><b>חדר ${i+1}:</b> <span class="pill">לא נמצאה קטגוריה ל-"${esc(r.type||'—')}"</span></p>`;
     const fit=rcFit(c,+r.people||0);return `<p style="margin:6px 0"><b>חדר ${i+1}:</b> ${esc(c.name)} · 👤 ${+r.people||0}<br><small class="muted">${fit.length?'חדרים מתאימים: ':'אין חדר בקטגוריה שמתאים לכמות האנשים'}${fit.map(x=>`<b>${esc(x.n)}</b> (${esc((BED_T[x.bed]||['?'])[0])}, עד ${+x.cap||2})`).join(' · ')}</small></p>`}).join('')}
 /* ---------- guest requests from Arsona (greq app, owner Nov 15): only greq holders + the owner ---------- */
-const GREQ_T={agent:['🔴 נדרש נציג','#E23022'],lead:['🟢 ליד פוטנציאלי','#16A34A'],missing:['🟡 חסר מידע','#D97706']};
+const GREQ_T={agent:['🔴 נדרש נציג','#E23022'],lead:['🟢 ליד פוטנציאלי','#16A34A'],missing:['🟡 חסר מידע','#D97706'],check:['🔎 לבדיקה · לוודא שההזמנה קיימת','#2563EB']};
 const GREQ_ST={open:'פתוחה',taken:'בטיפול',done:'טופלה'};
 const greqHs=()=>S.isOwner||!(S.role&&Array.isArray(S.role.hotels)&&S.role.hotels.length)?null:S.role.hotels.slice(0,10);
 function greqSub(){if(!S.can||!S.can.greq||S.live.greq)return;S.live.greq=true;S.greq=S.greq||{};const hs=greqHs();

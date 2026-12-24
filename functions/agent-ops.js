@@ -508,7 +508,7 @@ async function waNag(uids, d) {
 async function greqNag(cfg) {
   if (cfg.greqNag === false) return 0;
   const now = Date.now(), first = Math.max(1, +cfg.greqNagMins || 10), every = Math.max(5, +cfg.greqNagEvery || 10), ref = db.doc('opsWatch/greqNag'), st = (await ref.get()).data() || {}, sent = st.sent || {};
-  const L = (await q('guestReqs', ['status', '==', 'open'])).filter((r) => (+r.at || 0) > now - 4 * 36e5 && now - (+r.at || now) >= first * 60e3);
+  const L = (await q('guestReqs', ['status', '==', 'open'])).filter((r) => r.type !== 'check' && (+r.at || 0) > now - 4 * 36e5 && now - (+r.at || now) >= first * 60e3);
   let n = 0; const P = {}, pp = async (h) => P[h] || (P[h] = await people(h)), all = async () => { const out = []; (await db.collection('roles').get()).forEach((d) => { const r = d.data() || {}; if (!r.station && r.apps && r.apps.greq && !(r.hotels || []).length) out.push(d.id); }); return out; };
   const names = {};
   for (const r of L) {
@@ -842,7 +842,7 @@ Rules: when unsure between two, choose the safer one for the guest and lower con
 exports.opsGreqTriage = functions.region(REGION).runWith({ timeoutSeconds: 120, memory: '512MB' }).firestore.document('guestReqs/{id}').onCreate(async (snap, ctx) => {
   const cfg = { ...DEFAULTS, ...(await C.cfg('ops')) }, mode = cfg.greq || 'learn';
   if (cfg.enabled !== true || mode === 'off') return null;
-  const r = snap.data() || {}, id = ctx.params.id; if (r.ai) return null;
+  const r = snap.data() || {}, id = ctx.params.id; if (r.ai || r.type === 'check') return null; // "לבדיקה" requests: no triage push (owner, Dec 24)
   let t; try { t = await greqTriage(r, cfg); } catch (e) { await log({ kind: 'greq', id, error: clip(e.message, 200) }); return null; }
   if (!t.ai) { await log({ kind: 'greq', id, error: t.err, stop: t.stop || '' }); return null; }
   const now = Date.now(), ai = { ...t.ai, at: now, mode };

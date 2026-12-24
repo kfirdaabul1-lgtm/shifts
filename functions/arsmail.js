@@ -20,4 +20,7 @@ function arsMailParse(t) {
 // venue key when exactly one hotel is named, else ''.
 const DH = [['hostel', /hostel|הוסטל/i], ['boheme', /gutman|גוטמן/i], ['sevenseas', /seven\s*seas|7\s*seas|סבן\s*סיז/i], ['sola', /7even|סבן(?!\s*סיז)/i]];
 function arsDescHotel(t) { const s = String(t || ''), hit = DH.filter(([, re]) => re.test(s)).map(([k]) => k); return hit.length === 1 ? hit[0] : ''; }
-module.exports = { arsMailParse, arsDescHotel, DH_NAME: { hostel: 'hostel', boheme: 'gutman', sevenseas: 'seas', sola: '7even' } };
+// "Request for Agent" whose text says the reservation was not found 15 minutes after the guest's e-mail and the agent
+// answered from the e-mail details (owner, Dec 24) → only "to check": reception verifies the booking exists. No push, no nag.
+function arsIsCheck(t) { const s = String(t || '').replace(/\s+/g, ' '); return /reservation/i.test(s) && /not\s+(?:been\s+)?found/i.test(s) && /15\s*min/i.test(s) && /e-?mail/i.test(s); }
+module.exports = { arsMailParse, arsDescHotel, arsIsCheck, DH_NAME: { hostel: 'hostel', boheme: 'gutman', sevenseas: 'seas', sola: '7even' } };

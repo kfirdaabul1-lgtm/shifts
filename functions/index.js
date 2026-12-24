@@ -1033,7 +1033,9 @@ async function arsonaIn(m, mail) {
     const at = (+m.timestamp || Date.now() / 1000) * 1000, ref = db.doc('guestReqs/ars_' + String(m.id).replace(/[^A-Za-z0-9_-]/g, '').slice(-60));
     const doc = { type, hotel, hotelTxt: p.hotelTxt, ...(hotelHdr !== hotel ? { hotelHdr, hotelFrom: 'desc' } : {}), at, status: 'open', assignee: '', assigneeName: '', leadId: '', from: m.from, raw: t.slice(0, 4000), createdAt: Date.now(), acts: [],
       kind: p.typeTxt, reason: '', guest: p.guest, phone: '', email: '', conf: p.conf, room: p.room, channel: p.channel || 'מייל', when: p.when, summary: p.summary, src: 'mail' };
+    if (type === 'agent' && require('./arsmail.js').arsIsCheck(t)) doc.type = 'check';
     try { await ref.create(doc); } catch (e) { return true; }
+    if (doc.type === 'check') return true; // only listed "לבדיקה", no push (owner, Dec 24)
     const L = { agent: '🔴 נדרש נציג', lead: '🟢 ליד פוטנציאלי', missing: '🟡 חסר מידע' }[type];
     await sendTo(await greqDesk(hotel), { title: `${L} · ${(hotel && await hotelName(hotel)) || p.hotelTxt || 'ארסונה'}`, body: [doc.guest, doc.summary].filter(Boolean).join(' · ').slice(0, 170), hash: '#greq?r=' + ref.id, tag: 'greq-' + ref.id });
     return true;
@@ -1050,7 +1052,9 @@ async function arsonaIn(m, mail) {
       kind: mail ? 'מייל מארסונה' : 'הודעה מארסונה', reason: '', guest: '', phone: '', email: '', conf: '', room: '', channel: mail ? 'מייל' : 'WhatsApp', when: '',
       summary: t ? t.slice(0, 1500) : 'הודעה מארסונה שהוואטסאפ לא העביר את התוכן שלה למערכת (כנראה הודעה עם כפתורים). יש לפתוח אותה בארסונה או בוואטסאפ בטלפון.',
       raw: t.slice(0, 4000), unreadable: !t, msgType: String(m.type || ''), msgErr: JSON.stringify(m.errors || []).slice(0, 400) };
+    if (t && require('./arsmail.js').arsIsCheck(t)) doc.type = 'check';
     try { await ref.create(doc); } catch (e) { return true; }
+    if (doc.type === 'check') return true;
     await sendTo(await greqDesk(hotel0), { title: '🔴 פנייה חדשה מארסונה' + (hotel0 ? ' · ' + (await hotelName(hotel0)) : ''), body: doc.summary.slice(0, 170), hash: '#greq?r=' + ref.id, tag: 'greq-' + ref.id });
     return true;
   }
@@ -1074,7 +1078,9 @@ async function arsonaIn(m, mail) {
   const doc = { type, hotel, hotelTxt: String(f.hotelTxt || head.split('|')[1] || '').trim().slice(0, 80), at, status: 'open', assignee: '', assigneeName: '', leadId: '', from: m.from, raw: t.slice(0, 4000), createdAt: Date.now(), acts: [] };
   for (const k of ['kind', 'reason', 'guest', 'phone', 'email', 'conf', 'room', 'channel', 'when', 'summary']) doc[k] = String(f[k] || '').slice(0, 1500);
   if (mail && !doc.channel) doc.channel = 'מייל';
+  if (type === 'agent' && require('./arsmail.js').arsIsCheck(t)) doc.type = 'check';
   try { await ref.create(doc); } catch (e) { return true; } // webhook repeat
+  if (doc.type === 'check') return true;
   const to = await greqDesk(hotel); // reception on shift + desks only (owner, Nov 17)
   const L = { agent: '🔴 נדרש נציג', lead: '🟢 ליד פוטנציאלי', missing: '🟡 חסר מידע' }[type];
   await sendTo(to, { title: `${L} · ${(hotel && await hotelName(hotel)) || doc.hotelTxt || 'ארסונה'}`, body: [doc.guest, doc.kind, doc.reason || doc.summary].filter(Boolean).join(' · ').slice(0, 170), hash: '#greq?r=' + ref.id, tag: 'greq-' + ref.id });

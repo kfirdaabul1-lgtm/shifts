@@ -127,7 +127,7 @@ function resize(){
 addEventListener('resize',resize);applyMode();resize();
 
 // כוח אש: מכפיל נזק לפי סוג מטרה [חי״ר,קל,כבד,אוויר,מבנה]
-const WP={bullet:[1,.3,.08,0,.08,.5],auto:[.9,1,.3,0,.35,.8],cannon:[.5,1,1.25,0,1,1],atgm:[.2,1.4,2.1,0,.8,1.2],shell:[1.3,1,.8,0,1.3,.8],rocket:[.7,1.1,1.2,0,1.2,1],aa:[0,0,0,1.7,0,0],cuas:[0,0,0,1,0,0],msl:[.9,1.2,1.2,0,1.5,1.3],sortie:[.9,1.3,1.4,0,1.6,1.4],torp:[0,0,0,0,0,2.4],jet:[.9,1.2,1.3,1.5,1.3,1.2],drone:[1,1.2,1.3,0,1.6,1.3]};
+const WP={bullet:[1,.3,.08,0,.08,.5],auto:[.9,1,.3,0,.35,.8],cannon:[.5,1,1.25,0,1,1],atgm:[.2,1.4,2.1,0,.8,1.2],shell:[1.3,1,.8,0,1.3,.8],rocket:[.7,1.1,1.2,0,1.2,1],aa:[0,0,0,1.7,0,0],cuas:[0,0,0,1,0,0],msl:[.9,1.2,1.2,0,1.5,1.3],sortie:[.9,1.3,1.4,0,1.6,1.4],torp:[0,0,0,0,0,2.4],jet:[.9,1.2,1.3,1.5,1.3,1.2],drone:[1,1.2,1.3,0,1.6,1.3],zb:[1,.8,.55,0,1,0],zs:[1,.9,.7,1,.7,0]};
 // n: [שם צד 0, שם צד 1]
 const U={
  rifle:{n:['חי״ר','חי״ר'],hp:60,sp:1.7,r:5,sight:7,dmg:7,cd:.7,wp:'bullet',cls:0,cost:100,bt:5,from:'barracks',sz:4},
@@ -146,6 +146,11 @@ const U={
  chinook:{vs:1.1,n:['CH-47 צ׳ינוק','Mi-26 הילו'],hp:420,sp:3.2,sight:8,cls:3,cost:1100,bt:16,from:'helipad',sz:16,fly:1,cargo:['rifle','rifle','rifle','at','at','aainf']},
  fighter:{vs:1.15,n:['F-35 לייטנינג','MiG-35'],hp:260,sp:6.5,r:11,sight:12,dmg:150,cd:1.6,ammo:1,rearm:5,wp:'jet',cls:3,cost:1800,bt:22,from:'helipad',req:['radar'],sz:12,fly:1},
  scout:{vs:1.7,n:['רחפן תצפית','רחפן תצפית'],hp:50,sp:4.2,sight:15,cls:3,cost:200,bt:6,from:'helipad',sz:6,fly:1},
+ zom:{n:['זומבי','זומבי'],hp:55,sp:.95,r:.75,sight:5,dmg:9,cd:1,wp:'zb',cls:0,sz:4,zmb:1,rw:8},
+ zrun:{n:['זומבי מהיר','זומבי מהיר'],hp:42,sp:2.5,r:.75,sight:6,dmg:8,cd:.7,wp:'zb',cls:0,sz:4,zmb:1,rw:10},
+ zspit:{n:['זומבי יורק','זומבי יורק'],hp:80,sp:1,r:5.5,sight:7,dmg:20,cd:2.4,wp:'zs',cls:0,sz:5,zmb:1,rw:16,spit:1},
+ zbig:{n:['זומבי ענק','זומבי ענק'],hp:700,sp:.85,r:1,sight:5,dmg:70,cd:1.5,wp:'zb',cls:2,sz:11,zmb:1,rw:60,vs:2.3},
+ zboss:{n:['מפלצת','מפלצת'],hp:3600,sp:.75,r:1.3,sight:6,dmg:190,cd:1.7,wp:'zb',cls:2,sz:17,zmb:1,rw:400,vs:3.6},
  kamikaze:{vs:1.9,n:['מל״ט תקיפה חד-פעמי','לנצט תקיפה חד-פעמי'],hp:40,sp:5.5,r:.8,sight:9,dmg:170,cd:1,wp:'drone',splash:1.6,kamikaze:1,cls:3,cost:300,bt:6,from:'helipad',sz:6,fly:1},
  landing:{n:['נחתת LCAC','נחתת זובר'],hp:420,sp:3,r:5,sight:8,dmg:8,cd:.35,wp:'bullet',cls:5,cost:700,bt:12,from:'shipyard',sz:14,naval:1,cargo:['rifle','rifle','rifle','at','at','eng']},
  aaship:{n:['ספינת נ״מ אלמוג','ספינת נ״מ פנצירי'],hp:480,sp:2.3,r:11,sight:12,dmg:600,cd:4,wp:'aa',cls:5,cost:800,bt:12,from:'shipyard',sz:16,naval:1},
@@ -163,6 +168,7 @@ const B={
  radar:{n:'מכ״ם',bw:2,bh:2,hp:500,cost:700,pw:-50,bt:12,ic:'📡',req:['factory']},
  helipad:{n:'שדה תעופה',bw:6,bh:3,hp:900,cost:900,pw:-30,bt:14,ic:'✈',req:['radar']},
  oil:{n:'באר נפט',bw:2,bh:2,hp:700,ic:'🛢',nb:1,sight:5,oil:30},
+ camp:{n:'מחנה ניצולים',bw:2,bh:2,hp:1100,ic:'⛺',nb:1,sight:10,inc:30},
  house:{n:'בית אזרחי',bw:2,bh:2,hp:500,civ:1,gar:4,nb:1,ic:'🏠'},
  tower:{n:'בניין מגורים',bw:3,bh:3,hp:1100,civ:1,gar:8,nb:1,ic:'🏢'},
  mgnest:{cat:'def',n:'עמדת מקלע',bw:1,bh:1,hp:320,cost:250,pw:-5,bt:5,r:6.5,dmg:8,cd:.22,wp:'bullet',ic:'✦',req:['barracks'],sight:8},
@@ -242,9 +248,10 @@ function genMap(S){
     disk(cx,cy,2.6,(x,y)=>{if(tile[y*w+x]===1||tile[y*w+x]===5)return;if(rr()<.88){tile[y*w+x]=4;ore[y*w+x]=600}})}}
   return {tile,ore,road};
 }
+const inZ=(x,y)=>{const z=G.zn;return !z||x>=z.x0&&y>=z.y0&&x<z.x1&&y<z.y1};
 const passTerr=t=>t===0||t===4||t===5;
 function passN(x,y){return x>=0&&y>=0&&x<G.W&&y<G.H&&G.tile[y*G.W+x]===1&&G.occ[y*G.W+x]===0}
-function passT(x,y){return x>=0&&y>=0&&x<G.W&&y<G.H&&passTerr(G.tile[y*G.W+x])&&G.occ[y*G.W+x]===0}
+function passT(x,y){return x>=0&&y>=0&&x<G.W&&y<G.H&&passTerr(G.tile[y*G.W+x])&&G.occ[y*G.W+x]===0&&inZ(x,y)}
 const SPIR=(()=>{const a=[];for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++)a.push([x,y,Math.hypot(x,y)]);a.sort((p,q)=>p[2]-q[2]);return a})();
 function nearestFree(gx,gy,nav){
   const ok=nav?passN:passT;for(const [ox,oy] of SPIR){const x=gx+ox,y=gy+oy;if(ok(x,y))return [x,y]}return null;
@@ -326,12 +333,15 @@ function kill(e){
     for(let i=0;i<6;i++)G.fx.push({k:'boom',x:x+(Math.random()-.5)*d.bw,y:y+(Math.random()-.5)*d.bh,r:.8+Math.random()*.8,t:0,dur:.6+Math.random()*.4});
     if(e.team===0)toast('מבנה אבד: '+d.n,1);
     if(e.t==='ref'&&e.team===0){}
+  }else if(U[e.t].zmb){for(let i=0;i<2;i++)G.fx.push({k:'smoke',x:x+(Math.random()-.5)*.4,y:y+(Math.random()-.5)*.4,z:.2,t:0,dur:.5});if(U[e.t].vs)G.fx.push({k:'boom',x,y,r:1.2,t:0,dur:.6});
+    if(G.z){G.z.kills++;G.P[0].cr+=U[e.t].rw}
   }else{G.fx.push({k:'boom',x,y,r:U[e.t].fly?1:.7,t:0,dur:.5});
+    if(G.z&&e.lz&&e.team===0&&U[e.t].cls===0)G.later.push({t:1.2,f:()=>{const p=freeNear(x,y,.6);if(p)addU(1,'zom',p[0],p[1],{hp:U.zom.hp*zHp(G.z.n),mhp:U.zom.hp*zHp(G.z.n)})}});
     if(e.team===0&&!e.pow&&U[e.t].cost)toast('יחידה אבדה: '+U[e.t].n[0],1)}
 }
 const AAHITS={fighter:2,heli:3,chinook:3};
 function hurt(e,amt,src){
-  if(e.dead)return;e.hp-=amt;
+  if(e.dead)return;e.hp-=amt;if(G.z)e.lz=src===1;
   if(e.team===0&&G.time-G.lastAtk>10&&src!==0){G.lastAtk=G.time;toast('הכוחות שלנו מותקפים!',1)}
   if(e.hp<=0)kill(e);
 }
@@ -922,7 +932,7 @@ function makeSkirmish(o){
   const lv=o.bots.slice(0,D.st.length-1),n=lv.length+1,ps=Math.min(o.pos||0,D.st.length-1);
   const st=[D.st[ps],...D.st.filter((_,i)=>i!==ps)].slice(0,n);
   const names=lv.map((l,i)=>'יריב '+((o.cols?o.cols[i]:i)+1)+' ('+LV[l].n+')');
-  return {name:'קרב חופשי',sub:ml.n+' · '+lv.length+' יריבים',W,H,seed:D.seed,bio:D.bio,map:D.map,
+  return {name:'משחק חופשי',sub:ml.n+' · '+lv.length+' יריבים',W,H,seed:D.seed,bio:D.bio,map:D.map,
    brief:'כל אחד לעצמו! כולם מתחילים אותו דבר: מרכז בנייה, 6000 כסף וכמה חיילים. בנו בסיס וכלכלה, ייצרו צבא והשמידו את כל הבסיסים של היריבים.'+(D.isl?'<br><br><b>🌊 קרב ימי:</b> '+(ml.k==='isles'?'כל אחד על אי משלו. אפשר לתקוף רק מהאוויר ומהים':'הים מפריד בין שתי יבשות. לצד השני מגיעים רק מהאוויר ומהים')+', אז בנו מספנה ושדה תעופה. נחתת מביאה גם מהנדס לבארות שבאיים.':D.nav?'<br><br><b>⚓ יש ים:</b> אפשר לבנות מספנה ליד החוף ולתקוף עם ספינות.':'')+'<br><br><b>מפה:</b> '+ml.n+' ('+MSZ[ml.sz][1]+')<br><b>יריבים:</b> '+names.join(' · ')+'<br><b>🛢 בארות נפט: '+D.oil.length+'</b>. שלחו מהנדס להשתלט על באר, והיא תיתן '+B.oil.oil+' כסף כל 5 שניות. גם היריבים ינסו.<br>חי״ר יכול להיכנס לבתים אזרחיים ולהילחם משם.',
    obj:['השמידו את כל הבסיסים של היריבים','שמרו על מרכז הבנייה שלכם'],
    setup(){
@@ -949,6 +959,76 @@ function makeSkirmish(o){
      if(!left)return 'win';
    }};
 }
+/* ================= זומבים ================= */
+const zHp=n=>Math.pow(1.055,Math.max(0,n-1));
+const ZL=[20,30,38,46,54,62],ZC=[[],[[1,0]],[[-1,0]],[[0,-1],[0,1]],[[1,-1],[-1,1]],[[-1,-1],[1,1]]];
+const ZSD=['צפון','מזרח','דרום','מערב'];
+const zBest=()=>{try{return +localStorage.getItem('kv_zb')||0}catch(e){return 0}};
+const zCount=n=>Math.round(5+2.3*n+.05*n*n);
+function zWave(n){ // הרכב הגל: יותר זומבים וסוגים חזקים יותר ככל שמתקדמים
+  const q=[],T0=zCount(n);for(let i=0;i<T0;i++){const r=Math.random();q.push(n>=5&&r<.1?'zspit':n>=3&&r<.1+Math.min(.35,.12+n*.012)?'zrun':'zom')}
+  if(n>=7)for(let i=0;i<Math.floor((n-4)/3);i++)q.splice(Math.random()*q.length|0,0,'zbig');
+  if(n%10===0)for(let i=0;i<n/10;i++)q.push('zboss');return q}
+function zField(){ // מפת כיוונים אחת לכל הזומבים: הדרך הקצרה למבנה הקרוב
+  const W=G.W,H=G.H,f=G.ff||(G.ff=new Int32Array(W*H));f.fill(1e8);const Q=Array.from({length:16},()=>[]);let left=0;
+  for(const b of G.blds)if(!b.dead&&b.team===0){const d=B[b.t];for(let j=0;j<d.bh;j++)for(let i=0;i<d.bw;i++){const k=(b.y+j)*W+b.x+i;f[k]=0;Q[0].push(k);left++}}
+  for(let c=0;left>0;c++){const L=Q[c&15];Q[c&15]=[];for(const k of L){left--;if(f[k]!==c)continue;const x=k%W,y=(k/W)|0;
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const X=x+i,Y=y+j;if(!passT(X,Y))continue;if(i&&j&&c>0&&(!passT(X,y)||!passT(x,Y)))continue;const n=Y*W+X,v=c+(i&&j?14:10);if(v<f[n]){f[n]=v;Q[v&15].push(n);left++}}}}
+}
+function zUpdate(u,d,dt){
+  u.scan-=dt;let t=u.tgt?G.ents.get(u.tgt):null;if(t&&(t.dead||t.hid||t.team!==0||distTo(u,t)>d.sight+2))t=null;
+  if(u.scan<=0){u.scan=.45+Math.random()*.2;let bd=d.spit?d.r:d.sight;const w=WP[d.wp];t=t&&distTo(u,t)<=d.r?t:null;if(!t)for(const L of[G.units,G.blds])for(const e of L){if(e.dead||e.hid||e.team!==0||w[cls(e)]<=0)continue;const q=distTo(u,e)+(e.k==='b'?.6:0);if(q<bd){bd=q;t=e}}}
+  u.tgt=t?t.id:0;u.mv=0;
+  if(t){const [tx,ty]=pos(t),q=distTo(u,t);
+    if(q<=d.r){u.ang=u.tang=Math.atan2(ty-u.y,tx-u.x);if(u.cd<=0){u.cd=d.cd;if(d.spit)G.proj.push({x:u.x,y:u.y,tx,ty,t:0,dur:.35+q/9,dmg:d.dmg,wp:'zs',sp:.9,team:1});else hurt(t,d.dmg*WP.zb[cls(t)],1)}return}
+    if(!d.spit&&zStep(u,tx-u.x,ty-u.y,d.sp*dt))return}
+  const W=G.W,x=Math.floor(u.x),y=Math.floor(u.y),f=G.ff;if(!f)return;let b=f[y*W+x]===0?1e8:f[y*W+x],bx=-1,by=0;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const X=x+i,Y=y+j;if(!passT(X,Y)||i&&j&&(!passT(X,y)||!passT(x,Y)))continue;const v=f[Y*W+X];if(v<b){b=v;bx=X;by=Y}}
+  if(bx>=0)zStep(u,bx+.5+((u.id%5)-2)*.12-u.x,by+.5+((u.id%7)-3)*.09-u.y,d.sp*dt);
+}
+function zStep(u,dx,dy,m){const l=Math.hypot(dx,dy);if(l<.01)return false;dx=dx/l*m;dy=dy/l*m;const ok=(x,y)=>passT(Math.floor(x),Math.floor(y));
+  if(ok(u.x+dx,u.y+dy)){u.x+=dx;u.y+=dy}else if(Math.abs(dx)>m*.2&&ok(u.x+dx,u.y))u.x+=dx;else if(Math.abs(dy)>m*.2&&ok(u.x,u.y+dy))u.y+=dy;else return false;
+  u.ang=Math.atan2(dy,dx);u.mv=1;return true}
+function zGrow(l){const z=G.z,c=G.W/2,h=ZL[l];z.lvl=l;G.zn={x0:c-h,y0:c-h,x1:c+h,y1:c+h};
+  for(const [dx,dy] of ZC[l]){const x=c+dx*(h-8),y=c+dy*(h-8);addB(0,'camp',x-1,y-1);addB(0,'mgnest',x+(dx||1)*2,y+(dy||1)*2);grp(0,'rifle',3,x+1,y+2.5,2)}
+  G.oreList=oreTiles().filter(i=>inZ(i%G.W,(i/G.W)|0));G.landC=null;zField();
+  if(l){toast('🗺 המפה גדלה! '+(ZC[l].length>1?'נוספו 2 מחנות ניצולים':'נוסף מחנה ניצולים')+' שצריך להגן עליהם',1);updFog();G.propsDirty=true}}
+function zSpawn(t,sd){const z=G.zn,W=G.W;let p=null;
+  for(let k=0;k<50;k++){const a=Math.random(),x=Math.floor(sd===1?z.x1-1-Math.random()*2:sd===3?z.x0+Math.random()*2:z.x0+a*(z.x1-z.x0)),y=Math.floor(sd===2?z.y1-1-Math.random()*2:sd===0?z.y0+Math.random()*2:z.y0+a*(z.y1-z.y0));
+    if(!passT(x,y)||G.ff[y*W+x]>=1e8)continue;if(k<35&&G.blds.some(b=>b.team===0&&!b.dead&&Math.hypot(b.x-x,b.y-y)<9))continue;p=[x,y];break}
+  if(!p)return false;const h=U[t].hp*zHp(G.z.n);addU(1,t,p[0]+.5,p[1]+.5,{hp:h,mhp:h});return true}
+function makeZombies(bio){
+  const W=128,c=64,M={clear:[[c,c,13]],paths:[],ore:[[c-11,c-7,3.4],[c+11,c+8,3.4],[c-8,c+12,3]],lakes:0},oil=[[c+12,c-12],[c-25,c+16],[c+30,c-22],[c-34,c-30]];
+  for(let l=1;l<ZL.length;l++)for(const [dx,dy] of ZC[l]){const x=c+dx*(ZL[l]-8),y=c+dy*(ZL[l]-8);M.clear.push([x,y,6]);M.ore.push([x-(dx?dx*8:7),y-(dy?dy*8:7),2.8])}
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])M.paths.push([c,c,c+dx*62,c+dy*62,7]);
+  for(const r of[17,34,50])for(const [a,b] of[[[-1,-1],[1,-1]],[[1,-1],[1,1]],[[1,1],[-1,1]],[[-1,1],[-1,-1]]])M.paths.push([c+a[0]*r,c+a[1]*r,c+b[0]*r,c+b[1]*r,5]);
+  oil.forEach(o=>M.clear.push([o[0]+1,o[1]+1,3]));
+  return {name:'הישרדות זומבים',sub:BIN[bio]+' · גלים בלי סוף',W,H:W,seed:({med:611,temp:622,arid:633})[bio]||611,bio,map:M,
+   brief:'גלים של זומבים מגיעים בלי סוף. בכל גל יש יותר זומבים, ולאט לאט גם יותר חיים לכל אחד.<br><br>• כל 3 גלים <b>המפה גדלה</b> ומתגלים מחנות ניצולים. כל מחנה נותן כסף, ואפשר לבנות סביבו הגנה.<br>• על כל זומבי שנהרג מקבלים כסף.<br>• חייל שנהרג מזומבי <b>הופך לזומבי</b>.<br>• כל 10 גלים מגיעה מפלצת.<br><br>מפסידים כשמרכז הבנייה נהרס.',
+   obj:['שרדו כמה שיותר גלים','שמרו על מרכז הבנייה','הגנו על מחנות הניצולים'],
+   setup(){G.P[0].cr=7000;G.bots=[];G.start=[c,c];G.z={n:0,next:80,q:[],lvl:0,kills:0,sd:[],at:-99,ft:0};G.zn={x0:c-20,y0:c-20,x1:c+20,y1:c+20};
+     addB(0,'cy',c-1,c-1);grp(0,'rifle',6,c+4,c+3,2);grp(0,'hum',1,c-4,c+3,1);grp(0,'tank',1,c+4,c-3,1);for(const p of oil)addB(2,'oil',p[0],p[1]);
+     for(let i=0,k=0;i<400&&k<26;i++){const x=4+Math.floor(rr()*(W-9)),y=4+Math.floor(rr()*(W-9));if(Math.hypot(x-c,y-c)<14||M.clear.some(q=>Math.hypot(q[0]-x,q[1]-y)<8&&q[2]<13))continue;if(tryHouse(x,y,k%6===5?'tower':'house'))k++}
+     zGrow(0)},
+   tick(){const z=G.z;if(!hasCY()){const b=zBest();z.rec=z.n>b;if(z.rec)try{localStorage.setItem('kv_zb',z.n)}catch(e){}return 'lose'}
+     z.ft-=.5;if(z.ft<=0){z.ft=1;zField()}
+     let al=0;for(const u of G.units)if(u.team===1&&!u.dead)al++;
+     for(let k=0;k<6&&z.q.length&&al<100;k++,al++)zSpawn(z.q.shift(),z.sd[Math.random()*z.sd.length|0]);
+     if(z.n&&!z.q.length&&al<=3&&z.next-G.time>15)z.next=G.time+15;
+     if(G.time>=z.next){z.n++;const l=Math.min(ZL.length-1,(z.n-1)/3|0);if(l>z.lvl)zGrow(l);
+       const S=[0,1,2,3].sort(()=>Math.random()-.5).slice(0,Math.min(4,1+((z.n+1)/3|0)));z.sd=S;z.at=G.time;const q=zWave(z.n);z.q=z.q.concat(q).slice(0,400);z.next=G.time+75+Math.min(45,z.n*3);
+       toast('🧟 גל '+z.n+': '+q.length+' זומבים מ'+(S.length>3?'כל הכיוונים':S.map(i=>ZSD[i]).join(' ומ')),1);if(z.n%10===0)toast('⚠ מפלצת בדרך!',1)}
+     const cp=G.blds.filter(b=>b.t==='camp'&&!b.dead).length;
+     G.obj[0].x=z.n?' · גל '+z.n+' · נשארו '+(al+z.q.length)+' · הבא בעוד '+Math.max(0,Math.ceil(z.next-G.time)):' · הגל הראשון בעוד '+Math.max(0,Math.ceil(z.next-G.time));G.obj[2].x=z.lvl?' ('+cp+')':'';
+   }};
+}
+let ZBIO='med';try{ZBIO=localStorage.getItem('kv_zbio')||'med'}catch(e){}if(!['med','temp','arid'].includes(ZBIO))ZBIO='med';
+function zMenu(){
+  showModal(`<h2>🧟 הישרדות זומבים</h2><p>בנו בסיס והחזיקו מעמד כמה שיותר גלים. הזומבים נהיים רבים וחזקים יותר, והמפה גדלה עם עוד מקומות להגן עליהם.</p><p><b>השיא שלך: ${zBest()?'גל '+zBest():'עוד אין'}</b></p><p class="sub">איפה נלחמים?</p><div class="row">${[['med','עיר ים תיכונית'],['temp','יער'],['arid','מדבר']].map(b=>`<button class="b ${ZBIO===b[0]?'on':''}" data-zb="${b[0]}">${b[1]}</button>`).join('')}</div><div class="row"><button class="b on" id="zGo">התחילו!</button><button class="b" id="mMenu">חזרה</button></div>`);
+  $('mc').onclick=e=>{const b=e.target.closest('[data-zb]');if(b){ZBIO=b.dataset.zb;try{localStorage.setItem('kv_zbio',ZBIO)}catch(x){}zMenu()}};
+  $('zGo').onclick=()=>{MIS[ZI]=makeZombies(ZBIO);startMission(ZI)};$('mMenu').onclick=menu;
+}
+const ZI=MIS.length;MIS.push(makeZombies('med'));
 function mkP(){return {cr:0,q:{},ps:null}}
 function newGame(i){
   const m=MIS[i];const map=genMap(m);
@@ -959,7 +1039,7 @@ function newGame(i){
   m.setup();
   if(G.ai){G.ai.team=1;G.bots=[G.ai]}
   if(m.W0)addOutposts(m);
-  G.oreList=oreTiles();
+  G.oreList=oreTiles();if(G.zn)G.oreList=G.oreList.filter(i=>inZ(i%G.W,(i/G.W)|0));
   buildTerrain();
   const s=G.start||[m.W/2,m.H/2];G.cam.x=s[0];G.cam.y=s[1];
   updFog();build3D();clampCam();applyCam();
@@ -1038,13 +1118,13 @@ function oreTiles(){const a=[];for(let i=0;i<G.tile.length;i++)if(G.tile[i]===4)
 
 /* ----- ערפל ----- */
 function updFog(){
-  const W=G.W,H=G.H,vis=G.vis,ex=G.explored;vis.fill(0);
+  const W=G.W,H=G.H,vis=G.vis,ex=G.explored,Z=G.zn||{x0:0,y0:0,x1:W,y1:H};vis.fill(0);
   for(const e of G.ents.values()){
     if(e.dead||e.team!==0)continue;
     const d=DEF(e);const r=d.sight||6;const [cx,cy]=pos(e);
-    for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(H-1,Math.ceil(cy+r));y++){
+    for(let y=Math.max(Z.y0,Math.floor(cy-r));y<=Math.min(Z.y1-1,Math.ceil(cy+r));y++){
       const dy=y+.5-cy,w=Math.sqrt(Math.max(0,r*r-dy*dy));
-      for(let x=Math.max(0,Math.floor(cx-w));x<=Math.min(W-1,Math.ceil(cx+w));x++){vis[y*W+x]=1;if(!ex[y*W+x]){ex[y*W+x]=1;G.propsDirty=true}}
+      for(let x=Math.max(Z.x0,Math.floor(cx-w));x<=Math.min(Z.x1-1,Math.ceil(cx+w));x++){vis[y*W+x]=1;if(!ex[y*W+x]){ex[y*W+x]=1;G.propsDirty=true}}
     }
   }
   G.fogDirty=true;
@@ -1056,6 +1136,7 @@ const isExp=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&iy>=0&
 
 /* ================= פקודות ================= */
 function orderMove(us,tx,ty,am,keep){
+  if(G.zn){const z=G.zn;tx=Math.max(z.x0+.5,Math.min(z.x1-.5,tx));ty=Math.max(z.y0+.5,Math.min(z.y1-.5,ty))}
   const used=new Set();let i=0;
   for(const u of us){
     const d=U[u.t];if(u.rtb)continue;u.tgt=0;if(!keep){u.patrol=null;u.orb=u.team===0&&(u.t==='scout'||u.t==='kamikaze')?{x:tx,y:ty,r:(u.t==='scout'?5.5:4)+(i%3)*.8}:null;u.lp=null}u.force=false;u.cap=0;u.hv=0;u.gtg=null;u.enter=0;
@@ -1224,7 +1305,7 @@ function jammed(u,d,dt){
   flyRound(u,u.jo,d.sp*.55,2.6,dt);return true;
 }
 function unitUpdate(u,dt){
-  const d=U[u.t];u.cd=Math.max(0,u.cd-dt);if(d.kamikaze&&jammed(u,d,dt))return;if(u.cd2>0)u.cd2-=dt;
+  const d=U[u.t];u.cd=Math.max(0,u.cd-dt);if(d.zmb){zUpdate(u,d,dt);return}if(d.kamikaze&&jammed(u,d,dt))return;if(u.cd2>0)u.cd2-=dt;
   if(u.hid){garUpdate(u,dt,d);return}
   if(u.enter){const b=G.ents.get(u.enter);
     if(!b||b.dead||!(b.team===2||b.team===u.team)){u.enter=0}
@@ -1338,7 +1419,7 @@ function harvUpdate(u,dt){
 const sellVal=b=>Math.floor((B[b.t].cost||0)/2);
 const repCost=b=>Math.ceil((B[b.t].cost||b.mhp*.6)*.35*(1-b.hp/b.mhp));
 function sellB(b){
-  if(b.dead||b.team!==0)return;const d=B[b.t],v=sellVal(b);b.dead=true;b.rep=false;
+  if(b.dead||b.team!==0)return;if(b.t==='camp'){toast('אי אפשר למכור מחנה ניצולים',1);return}const d=B[b.t],v=sellVal(b);b.dead=true;b.rep=false;
   for(let j=0;j<d.bh;j++)for(let i=0;i<d.bw;i++)G.occ[(b.y+j)*G.W+b.x+i]=0;
   if(b.gar&&b.gar.length)garEject(b,1);
   for(let i=0;i<8;i++)G.fx.push({k:'smoke',x:b.x+Math.random()*d.bw,y:b.y+Math.random()*d.bh,t:0,dur:1+Math.random()*.6});
@@ -1350,6 +1431,7 @@ function repairTick(b,dt){
   P.cr-=c;b.hp+=add;if(b.hp>=b.mhp-.01){b.hp=b.mhp;b.rep=false;toast(B[b.t].n+' תוקן',0)}}
 function bldUpdate(b,dt){
   // באר נפט: כסף קבוע לבעלים, בלי תלות בזהב
+  if(B[b.t].inc&&b.team===0){b.oc=(b.oc||0)+dt;if(b.oc>=5){b.oc-=5;G.P[0].cr+=B[b.t].inc;G.fx.push({k:'txt',x:b.x+1,y:b.y+1,s:'+'+B[b.t].inc,t:0,dur:1.4})}}
   if(B[b.t].oil&&b.team!==2){b.oc=(b.oc||0)+dt;if(b.oc>=5){b.oc-=5;const v=B[b.t].oil;if(b.team===0){G.P[0].cr+=v;G.fx.push({k:'txt',x:b.x+1,y:b.y+1,s:'+'+v,t:0,dur:1.4})}else{const a=(G.bots||[]).find(q=>q.team===b.team);if(a)a.cr+=v}}}
   if(b.rep&&b.team===0)repairTick(b,dt);
   const d=B[b.t];b.cd=Math.max(0,b.cd-dt);
@@ -1400,7 +1482,10 @@ function missing(t,c){
   if(isStruct(c)){const d=B[t];return d.req?d.req.filter(r=>!owns(0,r)):[]}
   const d=U[t];return [d.from].concat(d.req||[]).filter(r=>!owns(0,r));
 }
+const ZHIDE={aasite:1,cuas:1,ew:1,aa:1,aainf:1,shipyard:1};
 function itemList(tab){
+  if(G&&G.z)return itemList0(tab).filter(i=>i.c!=='sea'&&!ZHIDE[i.t]);return itemList0(tab)}
+function itemList0(tab){
   const out=[];
   if(tab==='bld'||tab==='def'){for(const t in B){const d=B[t];if(d.nb||!d.cost||t==='cy')continue;if((d.cat||'bld')!==tab)continue;out.push({t,c:tab})}}
   else{const m={gnd:['inf','veh'],air:['air'],sea:['sea']}[tab];for(const c of m)for(const t in U)if(U[t].from===CATFROM[c])out.push({t,c})}
@@ -1444,7 +1529,7 @@ function prodUpdate(dt){
   }
 }
 function canPlace(t,x,y,team,free){
-  team=team||0;const d=B[t];if(x<0||y<0||x+d.bw>G.W||y+d.bh>G.H)return false;
+  team=team||0;const d=B[t];if(x<0||y<0||x+d.bw>G.W||y+d.bh>G.H||!inZ(x,y)||!inZ(x+d.bw-1,y+d.bh-1))return false;
   for(let j=0;j<d.bh;j++)for(let i=0;i<d.bw;i++){const k=(y+j)*G.W+x+i;if(G.tile[k]!==0||G.occ[k])return false}
   let near=!!free;const lim=t==='shipyard'?7:4;
   if(!near)for(const b of G.blds){if(b.dead||b.team!==team)continue;const e=B[b.t];
@@ -1533,7 +1618,7 @@ function aaIntercept(dt){
     a.icd=Math.max(0,(a.icd||0)-dt);a.hold=false;if(!G.proj.length)continue;const d=DEF(a),[ax,ay]=pos(a);let best=null,bd=1e9;
     for(const p of G.proj){
       if(p.done||p.team===a.team||p.team===2)continue;
-      if(p.wp==='aa'||p.wp==='drone')continue;
+      if(p.wp==='aa'||p.wp==='drone'||p.wp==='zs')continue;
       const q=projPos(p);if(!q)continue;
       const dd=Math.hypot(q[0]-ax,q[1]-ay);if(dd>d.r)continue;
       if(p.ms&&a.icd>0)a.hold=true;
@@ -1580,8 +1665,8 @@ function endGame(r){
   const m=MIS[G.mi];
   if(r==='win'){try{const p=JSON.parse(localStorage.getItem('kv_prog')||'[]');p[G.mi]=1;localStorage.setItem('kv_prog',JSON.stringify(p))}catch(e){}}
   const C=CAMPS.find(c=>G.mi>=c.from&&G.mi<c.from+c.n),last=!C||G.mi===C.from+C.n-1;
-  const msg=r==='win'?(G.mi===8?'ניצחתם! כל היריבים הושמדו.':last?'🏆 '+C.outro:'המשימה הושלמה בהצלחה.'):G.mi===8?'מרכז הבנייה שלכם הושמד. נסו שוב.':'המשימה נכשלה. נסו שוב עם גישה אחרת.';
-  showModal(`<h2>${r==='win'?'🏆 ניצחון':'💀 כישלון'}</h2><div class="sub">${m.name} · זמן ${fmt(G.time)}</div><p>${msg}</p><div class="row">${r==='win'&&!last?'<button class="b on" id="mNext">למשימה הבאה</button>':''}<button class="b" id="mRe">שחקו שוב</button><button class="b" id="mMenu">תפריט</button></div>`);
+  const msg=r==='win'?(G.mi===8?'ניצחתם! כל היריבים הושמדו.':last?'🏆 '+C.outro:'המשימה הושלמה בהצלחה.'):G.z?(G.z.rec?'🏅 שיא חדש! ':'')+'החזקתם עד גל '+G.z.n+' והרגתם '+G.z.kills+' זומבים. השיא: גל '+zBest()+'.':G.mi===8?'מרכז הבנייה שלכם הושמד. נסו שוב.':'המשימה נכשלה. נסו שוב עם גישה אחרת.';
+  showModal(`<h2>${r==='win'?'🏆 ניצחון':G.z?'🧟 הזומבים ניצחו':'💀 כישלון'}</h2><div class="sub">${m.name} · זמן ${fmt(G.time)}</div><p>${msg}</p><div class="row">${r==='win'&&!last?'<button class="b on" id="mNext">למשימה הבאה</button>':''}<button class="b" id="mRe">שחקו שוב</button><button class="b" id="mMenu">תפריט</button></div>`);
   if($('mNext'))$('mNext').onclick=()=>startMission(G.mi+1);
   $('mRe').onclick=()=>startMission(G.mi);$('mMenu').onclick=menu;
 }
@@ -1590,7 +1675,7 @@ const fmt=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':
 /* ================= תלת-ממד ================= */
 const has3D=typeof THREE!=='undefined';
 const TEAM_ACC=['#2f6df0','#e0402a','#aaaaaa','#e8c53a','#a05bd8'],TEAM_BODY=['#8b8667','#4f5b3b','#9a9a8a','#6b5d3c','#4a5560'],TEAM_D=['#625e48','#364027','#666','#4b4129','#333c44'],TEAM_C=['#a79c78','#6e5c3a','#888','#8a7a4a','#5f6c78'],TEAM_ROOF=['#2c4f8f','#8f3a2a','#666660','#a58a20','#6a3d96'];
-const B3H={oil:1.2,house:1,tower:2.8,mgnest:.4,cuas:.5,shipyard:1.3,cy:2.4,hq:2.3,power:1.4,ref:.9,barracks:1.2,factory:1.1,radar:1.4,helipad:.25,turret:.5,aasite:.5,sam:.7,artbat:.7,cpost:1.4,bunker:.5};
+const B3H={camp:1.2,oil:1.2,house:1,tower:2.8,mgnest:.4,cuas:.5,shipyard:1.3,cy:2.4,hq:2.3,power:1.4,ref:.9,barracks:1.2,factory:1.1,radar:1.4,helipad:.25,turret:.5,aasite:.5,sam:.7,artbat:.7,cpost:1.4,bunker:.5};
 function initGL(){
   if(!has3D||R)return;
   try{
@@ -2042,6 +2127,19 @@ const soldier=(s,o)=>{o=o||{};const C=s===1?'#6f7855':s===3?'#978455':s===4?'#74
 const rifle=(s)=>FL(bx('st',.12,.33,.045,.13,.034,.022,GUN,[0,.0,0]),bx('st',.025,.325,.045,.07,.045,.02,s===1?'#6b4a2c':GUN),bx('st',.215,.334,.045,.09,.028,.026,s===1?'#6b4a2c':'#4b4e44'),cy('x','',.3,.336,.045,.006,.1,BLK,null,6),cy('x','',.35,.336,.045,.009,.03,BLK,null,6),bx('st',.125,.29,.045,.028,.06,.016,s===1?'#4a3322':BLK,[0,0,.25]),bx('st',.085,.298,.045,.018,.04,.016,BLK,[0,0,-.3]),bx('st',.12,.362,.045,.06,.022,.022,BLK),cy('x','gl',.152,.363,.045,.009,.004,'#a04a3a',null,8));
 const slung=()=>FL(lm('st',[-.14,.22,.07],[-.13,.45,-.05],.012,.01,GUN));
 const V={};
+// זומבים: בגדים קרועים, עור חיוור-ירקרק, ידיים מושטות
+const zmb=o=>{const S=o.sk||'#5d6250',C=o.c,P=o.p,D='#4c1713',b=o.b||1,a=[],k=o.lean||0;
+  a.push(lm('cl',[0,.235,.042],[.06,.13,.055],.034*b,.028*b,P),lm('cl',[.06,.13,.055],[.035,.035,.055],.026*b,.018*b,P),lm('cl',[0,.235,-.042],[-.03,.13,-.05],.034*b,.027*b,P),lm('',[-.03,.13,-.05],[-.09,.04,-.05],.024*b,.017*b,S),bx('',.055,.018,.055,.08,.03,.04*b,'#2c2520'),bx('',-.08,.018,-.05,.075,.028,.036*b,S));
+  a.push(lo('cl',[[-.05,.31+k*0,.0,.0],[-.048,.31,.06*b,.075*b],[0,.31,.08*b,.09*b],[.05,.31,.066*b,.082*b],[.055,.31,0,0]],2.4,C),lm('cl',[0,.24,0],[.02+k*.06,.385,0],.074*b,.082*b,C),bx('cl',.05,.215,.03,.02,.07,.05,C,[0,0,.3]),bx('cl',-.055,.21,-.03,.02,.08,.06,C,[0,0,-.2]));
+  a.push(bx('',.085*b+k*.03,.33,.02,.012,.07,.06,D,[.4,0,0]),bx('',.08*b,.275,-.03,.012,.05,.035,D));
+  const hx=.05+k*.07,hy=.465;a.push(cy('c','',hx-.02,.42,0,.022*b,.05,S,[0,0,-.3],8),sp('cl',hx,hy,0,.043*(o.h||1),S,[1,1.15,.88]),sp('',hx-.018,hy+.022,0,.04*(o.h||1),o.hr||'#2f2a22',[1,.8,.95]),bx('',hx+.036,hy-.024,0,.018,.022,.034,D),bx('',hx+.04,hy+.01,.016,.01,.012,.013,'#a89a5c'),bx('',hx+.04,hy+.01,-.016,.01,.012,.013,'#a89a5c'));
+  const arm=(z,h)=>{const sh=[.015+k*.05,.385,z*.09*b],el=[.115+k*.05,.35+h,z*.1*b],hd=[.215+k*.05,.365+h,z*.075*b];return [sp('cl',sh[0],sh[1],sh[2],.032*b,C),lm('cl',sh,el,.027*b,.022*b,C),lm('cl',el,hd,.021*b,.015*b,S),sp('cl',hd[0]+.006,hd[1],hd[2],.017*b,S,[1.1,.7,1]),[-1,0,1].map(q=>lm('',[hd[0]+.012,hd[1],hd[2]+q*.011*b],[hd[0]+.05,hd[1]-.018,hd[2]+q*.014*b],.0055*b,.003*b,S)),bx('',hd[0]+.004,hd[1]+.012*b,hd[2],.02,.006,.018*b,D)]};
+  a.push(...arm(1,o.a1||.02),...arm(-1,o.a2||-.05));return FL(a)};
+V.zom=()=>({s:zmb({c:'#565046',p:'#30353f'})});
+V.zrun=()=>({s:zmb({c:'#532822',p:'#2e3036',b:.86,lean:1,sk:'#6a6a58',a1:.07,a2:.03})});
+V.zspit=()=>({s:FL(zmb({c:'#41472f',p:'#38322a',b:1.12,sk:'#5a6638',hr:'#3f4726'}),sp('cl',.045,.3,0,.092,'#5f6a35',[1,1.05,1.15]),[[.12,.33,.04],[.13,.27,-.03],[.1,.24,.05],[-.05,.4,.05]].map(q=>sp('',q[0]-.008,q[1],q[2],.019,'#7f8f3c')))});
+V.zbig=()=>({s:FL(zmb({c:'#4a3d32',p:'#33343a',b:1.55,h:.95,sk:'#565c4c',lean:.6,a1:-.03,a2:-.09}),sp('cl',-.025,.385,0,.075,'#4a3d32',[1,.75,1.6]),lm('cl',[.0,.42,.12],[.03,.23,-.1],.014,.014,'#3a2a1c'))});
+V.zboss=()=>({s:FL(zmb({c:'#3c2f33',p:'#26262b',b:1.75,h:1.05,sk:'#574540',lean:.7,a1:-.02,a2:-.08,hr:'#574540'}),sp('cl',-.035,.395,0,.085,'#574540',[1,.8,1.65]),N(5).map(i=>Pm('','k',-.1-Math.abs(i-2)*.005,.47-Math.abs(i-2)*.02,-.1+i*.05,.018,.09,8,'#cfc6a8',[0,0,.7])),pm.map(z=>Pm('','k',.02,.44,z*.17,.022,.1,8,'#cfc6a8',[z*.9,0,0])))});
 V.rifle=s=>({s:[...soldier(s),...rifle(s)]});
 V.at=s=>({s:[...soldier(s,{h1:[.08,.43,.07],h2:[.2,.44,.04]}),...slung(),...(s===1?FL(cy('x','st',.06,.49,.085,.018,.5,'#6a5434',null,12),cy('x','',.02,.49,.085,.024,.16,'#7a5530',null,12),Pm('st','k',-.2,.49,.085,.034,.08,12,GUN,[0,0,-PI/2]),Pm('st','k',.37,.49,.085,.036,.12,12,'#5b6b3a',[0,0,-PI/2]),Pm('st','k',.29,.49,.085,.034,.05,12,'#5b6b3a',[0,0,PI/2]),bx('st',.1,.45,.085,.02,.06,.016,BLK),bx('',.05,.525,.07,.05,.025,.02,BLK)):
    FL(cy('x','st',.04,.5,.09,.036,.5,'#6c705a',null,16),cy('x','st',.3,.5,.09,.046,.05,'#34362f',null,16),cy('x','st',-.21,.5,.09,.046,.05,'#34362f',null,16),bx('st',.1,.47,.03,.13,.1,.08,'#4a4d40'),cy('x','gl',.17,.49,.03,.022,.01,'#7a96a4',null,12),bx('st',.08,.43,.03,.03,.05,.03,BLK)))]});
@@ -2186,7 +2284,7 @@ V.ew=s=>{const h=V.hum(s),B=BC(s),D=DC(s);
   h.s.push(...FL(bx('cm',-.27,.46,0,.36,.2,.36,B),bx('st',-.27,.57,0,.38,.02,.38,D),pm.map(z=>bx('st',-.27,.45,z*.185,.26,.12,.012,D)),T_(-.27,.585,-.1,.12,.01,.1),ant(-.42,.57,.13,.34),ant(-.42,.57,-.13,.28),ant(-.12,.57,.14,.22)));
   h.t={v:[-.27,.6,0],p:FL(cy('c','st',0,.03,0,.05,.07,D,null,14),bx('st',.03,.15,0,.05,.2,.3,'#cfd1cc',[0,0,.12]),N(4).map(i=>bx('',.058,.09+i*.042,0,.008,.012,.26,'#5b6066',[0,0,.12])),bx('st',-.04,.13,0,.06,.1,.12,'#4d524a'),pm.map(z=>cy('x','',.1,.06,z*.1,.012,.16,BLK,null,8)))};
   return h};
-Object.assign(M3U,V);
+Object.assign(M3U,V);M3B.camp=s=>{const h=M3B.cpost(s);return h};
 }
 const mesh3=g=>{const m=new THREE.Mesh(g,g.userData.mats||R.mat);m.castShadow=m.receiveShadow=true;return m};
 function make3D(e){
@@ -2210,7 +2308,7 @@ const BIO={
  step:{g:[.44,.47,.22],g2:[.60,.55,.29],d:[.27,.22,.17],r:[.48,.48,.46],s:[.60,.54,.42],w1:[.22,.40,.40],w2:[.06,.16,.23],fl:[.33,.28,.16],tr:[['birch',4],['pine',3],['oak',2],['bush',2]],cov:.40,field:1,tuft:'#b6a955',rk:'#9c9c96',mm:['#7c7a41','#234f66','#46562c','#74736c','#c9a227','#8b8a83']},
  med:{g:[.43,.46,.24],g2:[.60,.54,.34],d:[.58,.42,.29],r:[.70,.67,.60],s:[.76,.70,.56],w1:[.18,.48,.54],w2:[.04,.20,.36],fl:[.38,.33,.20],tr:[['cypress',3],['olive',4],['oak',3],['bush',3]],cov:.50,field:0,tuft:'#a8a35a',rk:'#cfc8b6',mm:['#83803f','#1f587c','#4b5b2f','#a19a88','#d0a72a','#96938a']},
  mount:{g:[.54,.46,.30],g2:[.62,.51,.37],d:[.56,.42,.30],r:[.55,.45,.36],s:[.74,.63,.47],w1:[.22,.45,.46],w2:[.06,.19,.27],fl:[.44,.36,.24],tr:[['pine',2],['olive',2],['bush',5]],cov:.62,field:0,tuft:'#a8955a',rk:'#a88d70',mm:['#92794f','#235a70','#5d5c33','#7f6c57','#d8ad2c','#96938a']}};
-function bioKey(){const i=G.mi;if(window.__bio)return window.__bio;if(i>=9&&i<=23)return 'arid';if(i>=24&&i<=38)return 'step';if(i>=39&&i<=48)return 'med';if(i>=49)return 'mount';if(i===8)return MIS[8]&&MIS[8].bio||'temp';return 'temp'}
+function bioKey(){const i=G.mi;if(i===ZI)return MIS[ZI].bio;if(window.__bio)return window.__bio;if(i>=9&&i<=23)return 'arid';if(i>=24&&i<=38)return 'step';if(i>=39&&i<=48)return 'med';if(i>=49)return 'mount';if(i===8)return MIS[8]&&MIS[8].bio||'temp';return 'temp'}
 const vn=(x,y)=>{const h=(a,b)=>{let n=Math.imul(a,374761393)+Math.imul(b,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295},ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);const a=h(ix,iy),b=h(ix+1,iy),c=h(ix,iy+1),d=h(ix+1,iy+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
 function terrTexs(){
   if(R.tt)return R.tt;const S=512,LY=[];
@@ -2383,7 +2481,7 @@ function applyCam(){
   c.position.set(G.cam.x,Math.sin(tilt)*d,G.cam.y+Math.cos(tilt)*d);c.lookAt(G.cam.x,0,G.cam.y);c.updateMatrixWorld();
   if(G.sun){const l=G.sun,r=Math.min(30,d*.95),q=r*2/l.shadow.mapSize.x*4,tx=Math.round(G.cam.x/q)*q,ty=Math.round((G.cam.y-d*.08)/q)*q;l.target.position.set(tx,0,ty);l.position.set(tx-15,25,ty+10);if(l.userData.r!==r){l.userData.r=r;const k=l.shadow.camera;k.left=k.bottom=-r;k.right=k.top=r;k.updateProjectionMatrix()}}
 }
-function clampCam(){if(!G)return;G.cam.x=Math.max(0,Math.min(G.W,G.cam.x));G.cam.y=Math.max(0,Math.min(G.H,G.cam.y))}
+function clampCam(){if(!G)return;const z=G.zn;if(z){G.cam.x=Math.max(z.x0,Math.min(z.x1,G.cam.x));G.cam.y=Math.max(z.y0,Math.min(z.y1,G.cam.y));return}G.cam.x=Math.max(0,Math.min(G.W,G.cam.x));G.cam.y=Math.max(0,Math.min(G.H,G.cam.y))}
 const u_orb=e=>!!e.orb;
 function sync3D(){
   const tm=G.time;
@@ -2398,7 +2496,7 @@ function sync3D(){
     const ud=m.userData;
     if(e.k==='u'){
       const d=U[e.t],fl=d.fly;
-      let y=0;if(fl){const al=e.alt==null?1:e.alt;y=.08+(1.02+Math.sin(tm*3+e.id)*.05)*al;if(al<1){const pd=e.t==='fighter'?padOf(e):null;y+=(1-al)*(pd&&pd.c?.4:e.t==='fighter'?.1:.14)}}else if(d.cls===0&&e.path.length)y=Math.abs(Math.sin(tm*9+e.id))*.03;
+      let y=0;if(fl){const al=e.alt==null?1:e.alt;y=.08+(1.02+Math.sin(tm*3+e.id)*.05)*al;if(al<1){const pd=e.t==='fighter'?padOf(e):null;y+=(1-al)*(pd&&pd.c?.4:e.t==='fighter'?.1:.14)}}else if((d.cls===0||d.zmb)&&(e.path.length||e.mv))y=Math.abs(Math.sin(tm*9+e.id))*.03;
       m.position.set(e.x,y,e.y);m.rotation.y=-e.ang;
       if(ud.t){const want=e.tgt?e.tang:e.ang;let df=want-e.tvis;df=Math.atan2(Math.sin(df),Math.cos(df));e.tvis+=Math.max(-7*FDT,Math.min(7*FDT,df));ud.t.rotation.y=-(e.tvis-e.ang)}
       if(ud.r)ud.r.rotation.y+=FDT*35;if(ud.r2)ud.r2.rotation.y-=FDT*35;
@@ -2447,6 +2545,8 @@ function overlay(){
   if(!G||!R)return;
   const poly=(pts,fill,stroke,lw)=>{c.beginPath();for(let i=0;i<pts.length;i++){if(i)c.lineTo(pts[i][0],pts[i][1]);else c.moveTo(pts[i][0],pts[i][1])}c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||2;c.stroke()}};
   const circ=(x,y,r,h)=>{const pts=[];for(let i=0;i<16;i++){const a=i/16*6.283;pts.push(w2s(x+Math.cos(a)*r,y+Math.sin(a)*r,h))}return pts};
+  if(G.zn&&G.z){const z=G.zn,ln=(x1,y1,x2,y2,hot)=>{c.strokeStyle=hot?'#ff4a2e':'rgba(232,197,58,.75)';c.lineWidth=hot?5:2.5;c.beginPath();let on=0;const n=Math.ceil(Math.hypot(x2-x1,y2-y1)/2);for(let i=0;i<=n;i++){const p=w2s(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,.05);if(p[2]>1||Math.abs(p[0]-VW/2)>VW*2||Math.abs(p[1]-VH/2)>VH*2){on=0;continue}on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=1}c.stroke()},h=i=>G.time-G.z.at<14&&G.z.sd.includes(i);
+    ln(z.x0,z.y0,z.x1,z.y0,h(0));ln(z.x1,z.y0,z.x1,z.y1,h(1));ln(z.x0,z.y1,z.x1,z.y1,h(2));ln(z.x0,z.y0,z.x0,z.y1,h(3))}
   // קשת הגנה: טווח ירי ויירוט (צהוב), טווח שיבוש (תכלת)
   const arc=(x,y,r,col,al)=>{c.save();c.beginPath();const z=[];for(let i=0;i<48;i++){const a=i/48*6.2832;z.push(w2s(x+Math.cos(a)*r,y+Math.sin(a)*r,.05))}z.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.globalAlpha=.09*al;c.fillStyle=col;c.fill();c.globalAlpha=.95*al;c.strokeStyle=col;c.lineWidth=2;c.setLineDash([9,6]);c.stroke();c.restore()};
   const arcs=(d,x,y,al)=>{if(d.jam)arc(x,y,d.jam,'#5fd8ff',al);if(d.r)arc(x,y,d.r,d.jam?'#ff8a5c':'#ffd84a',al)};
@@ -2477,7 +2577,7 @@ function overlay(){
   for(const p of G.proj){if(p.ms){const a=w2s(p.x,p.y,1.0),b=w2s(p.px-(p.x-p.px)*5,p.py-(p.y-p.py)*5,1.0);c.strokeStyle=p.aa?'#9fe3ff':'#ffb347';c.lineWidth=3;c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(a[0],a[1]);c.stroke();c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(a[0]-(a[0]-b[0])*.3,a[1]-(a[1]-b[1])*.3);c.lineTo(a[0],a[1]);c.stroke();continue}
     if(p.t<0)continue;const k=p.t/p.dur,x=p.x+(p.tx-p.x)*k,y=p.y+(p.ty-p.y)*k,s=w2s(x,y,.4+Math.sin(k*3.14)*2.6);
     if(p.rk){const k2=Math.max(0,k-.05),x2=p.x+(p.tx-p.x)*k2,y2=p.y+(p.ty-p.y)*k2,s2=w2s(x2,y2,.4+Math.sin(k2*3.14)*2.6);c.strokeStyle='#ff7a1a';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(s2[0],s2[1]);c.lineTo(s[0],s[1]);c.stroke();c.strokeStyle='#fff3c0';c.lineWidth=2.5;c.beginPath();c.moveTo(s2[0]+(s[0]-s2[0])*.4,s2[1]+(s[1]-s2[1])*.4);c.lineTo(s[0],s[1]);c.stroke();c.lineCap='butt';continue}
-    c.fillStyle='#111';c.beginPath();c.arc(s[0],s[1],3,0,6.3);c.fill()}
+    c.fillStyle=p.wp==='zs'?'#9ad12f':'#111';c.beginPath();c.arc(s[0],s[1],p.wp==='zs'?4.5:3,0,6.3);c.fill()}
   if(G.place){
     const d=B[G.place];let wx,wy;
     if(G.ghostC){wx=G.ghostC[0];wy=G.ghostC[1]}else if(G.mx){const w=s2w(G.mx,G.my);wx=w[0];wy=w[1]}
@@ -2501,14 +2601,17 @@ function render(){
 function drawMM(){
   if(!G)return;
   const w=mmc.width,h=mmc.height;mctx.imageSmoothingEnabled=false;
+  mctx.setTransform(1,0,0,1,0,0);if(G.zn){const z=G.zn,k=G.W/(z.x1-z.x0+2);mctx.setTransform(k,0,0,k,-(z.x0-1)*k*w/G.W,-(z.y0-1)*k*h/G.H)}
   mctx.drawImage(G.mmBase,0,0,w,h);
   const sx=w/G.W,sy=h/G.H;
   for(const b of G.blds){const d=B[b.t];if(b.team!==0&&!isExp(b.x,b.y))continue;mctx.fillStyle=TEAMC[b.team];mctx.fillRect(b.x*sx,b.y*sy,Math.max(2,d.bw*sx),Math.max(2,d.bh*sy))}
   for(const u of G.units){if(u.team!==0&&!isVis(u.x,u.y))continue;mctx.fillStyle=TEAMC[u.team];mctx.fillRect(u.x*sx-1,u.y*sy-1,2,2)}
   mctx.drawImage(G.mmFog,0,0,w,h);
+  if(G.zn&&G.z){const z=G.zn,X=z.x0*sx,Y=z.y0*sy,A=(z.x1-z.x0)*sx,D=(z.y1-z.y0)*sy;mctx.strokeStyle='#e8c53a';mctx.lineWidth=1;mctx.strokeRect(X,Y,A,D);if(G.time-G.z.at<14){mctx.fillStyle='#ff3b20';for(const i of G.z.sd)i===0?mctx.fillRect(X,Y-1,A,3):i===1?mctx.fillRect(X+A-2,Y,3,D):i===2?mctx.fillRect(X,Y+D-2,A,3):mctx.fillRect(X-1,Y,3,D)}}
   if(R){mctx.strokeStyle='#fff';mctx.lineWidth=1;mctx.beginPath();
     [[0,0],[VW,0],[VW,VH],[0,VH]].forEach((p,i)=>{const t=s2t(p[0],p[1]);const X=Math.max(0,Math.min(w,t[0]*sx)),Y=Math.max(0,Math.min(h,t[1]*sy));if(i)mctx.lineTo(X,Y);else mctx.moveTo(X,Y)});
     mctx.closePath();mctx.stroke()}
+  mctx.setTransform(1,0,0,1,0,0);
 }
 
 /* ================= ממשק ================= */
@@ -2600,29 +2703,32 @@ function showModal(h){$('mc').innerHTML=h;$('modal').classList.add('on')}
 function hideModal(){$('modal').classList.remove('on')}
 function progress(){try{return JSON.parse(localStorage.getItem('kv_prog')||'[]')}catch(e){return []}}
 function menu(){
-  G=null;const p=progress();
-  const order=CAMPS.map((c,i)=>i).slice(1).concat([0]);
-  showModal(`<h1>קו אש</h1><div class="sub">אסטרטגיה בזמן אמת · 3 קמפיינים עם עלילה</div><p>בחרו קמפיין. בכל אחד 15 משימות ורצף עלילה, ואפשר גם קרב חופשי נגד בוטים.</p>`+
-    order.map(ci=>{const c=CAMPS[ci],dn=p.slice(c.from,c.from+c.n).filter(x=>x).length;return `<button class="b mi" data-c="${ci}"><i>${ci?'★':'⚑'}</i><span><b>${c.name}${c.hero?' · '+c.hero:''}</b><br><span class="sub">${c.n} משימות · הושלמו ${dn}</span></span></button>`}).join('')+
-    `<button class="b mi" data-sk="1" style="border-color:#e8c53a"><i>⚔</i><span><b>קרב חופשי</b><br><span class="sub">מול 1-3 יריבים (בוטים) · רמות קושי</span></span></button>`+
+  G=null;const p=progress(),st=CAMPS.slice(1),dn=st.reduce((a,c)=>a+p.slice(c.from,c.from+c.n).filter(x=>x).length,0),bz=zBest();
+  const it=(k,ic,t,x,col)=>`<button class="b mi" data-go="${k}" style="border-color:${col};padding-top:14px;padding-bottom:14px"><i>${ic}</i><span><b>${t}</b><br><span class="sub">${x}</span></span></button>`;
+  showModal(`<h1>קו אש</h1><div class="sub">אסטרטגיה בזמן אמת</div>`+
+    it('c','★','קמפיין',st.length+' קמפיינים עם עלילה · הושלמו '+dn+' משימות','#7fae4a')+it('s','⚔','משחק חופשי','מול 1-3 יריבים · '+MAPL.length+' מפות','#e8c53a')+it('z','🧟','הישרדות זומבים',bz?'השיא שלך: גל '+bz:'גלים שמתחזקים עד שמפסידים','#d0553a')+
     `<p class="sub" style="margin-top:12px">תצוגה: <button class="b sm" data-md="auto">אוטומטי</button> <button class="b sm" data-md="phone">📱 טלפון</button> <button class="b sm" data-md="pc">🖥 מחשב</button></p><p class="sub phonly">טיפ: סובבו את הטלפון לרוחב לתצוגה נוחה יותר.</p>`);
-  $('mc').onclick=e=>{const c=e.target.closest('[data-c]');if(c){campMenu(+c.dataset.c);return}
-    if(e.target.closest('[data-sk]')){skMenu();return}
+  $('mc').onclick=e=>{const c=e.target.closest('[data-go]');if(c){({c:campsMenu,s:skMenu,z:zMenu})[c.dataset.go]();return}
     const d=e.target.closest('[data-md]');if(d){try{localStorage.setItem('kv_mode',d.dataset.md)}catch(x){}applyMode();resize()}};
+}
+function campsMenu(){
+  const p=progress(),row=(ci,sm)=>{const c=CAMPS[ci],dn=p.slice(c.from,c.from+c.n).filter(x=>x).length;return `<button class="b mi" data-c="${ci}"><i>${ci?'★':'⚑'}</i><span><b>${c.name}${c.hero?' · '+c.hero:''}</b><br><span class="sub">${c.n} משימות · הושלמו ${dn}</span></span></button>`};
+  showModal(`<h2>★ קמפיין</h2>`+CAMPS.map((c,i)=>i).slice(1).map(i=>row(i)).join('')+`<p class="sub" style="margin-top:12px">משימות נוספות, בלי עלילה:</p>`+row(0)+`<div class="row"><button class="b" id="mMenu">חזרה</button></div>`);
+  $('mc').onclick=e=>{const c=e.target.closest('[data-c]');if(c)campMenu(+c.dataset.c)};$('mMenu').onclick=menu;
 }
 function campMenu(ci){
   const c=CAMPS[ci],p=progress();
   showModal(`<h2>${c.name}</h2>${c.hero?`<div class="sub">הגיבור: ${c.hero}</div>`:''}<p>${c.intro}</p>`+
     MIS.slice(c.from,c.from+c.n).map((m,i)=>`<button class="b mi ${p[c.from+i]?'dn':''}" data-m="${c.from+i}"><i>${p[c.from+i]?'✔':i+1}</i><span><b>${m.name}</b><br><span class="sub">${m.sub}</span></span></button>`).join('')+
     `<div class="row"><button class="b" id="mMenu">חזרה</button></div>`);
-  $('mc').onclick=e=>{const b=e.target.closest('[data-m]');if(b)startMission(+b.dataset.m)};$('mMenu').onclick=menu;
+  $('mc').onclick=e=>{const b=e.target.closest('[data-m]');if(b)startMission(+b.dataset.m)};$('mMenu').onclick=campsMenu;
 }
 let SKO={lv:[2,0,0],map:0,pos:0,f:''};try{const q=JSON.parse(localStorage.getItem('kv_sk')||'null');if(q&&MAPL[q.map])SKO=Object.assign(SKO,q)}catch(e){}
 function skMenu(){
   const nm=['כבוי','קל','בינוני','קשה'],m=MAPL[SKO.map],D=mapDef(SKO.map),mx=D.st.length-1;SKO.pos=Math.min(SKO.pos,mx);
   if(!SKO.lv.slice(0,mx).some(x=>x))SKO.lv[0]=1;
   const lv=SKO.lv.slice(0,mx);
-  showModal(`<h2>⚔ קרב חופשי</h2><div class="mpv"><canvas id="mpv"></canvas></div>`+
+  showModal(`<h2>⚔ משחק חופשי</h2><div class="mpv"><canvas id="mpv"></canvas></div>`+
     `<div class="row" style="align-items:center;margin-top:8px"><b style="flex:1">${m.n}<br><span class="sub">${MSZ[m.sz][1]} · עד ${m.pl} שחקנים · ${BIN[m.bio]} · 🛢 ${D.oil.length}</span></b><button class="b on" id="mPick">🗺 בחירת מפה</button></div>`+
     `<p class="sub">הקישו על עיגול במפה כדי לבחור מאיפה אתם מתחילים. ריבוע צהוב = באר נפט, מהנדס יכול להשתלט עליה.</p>`+
     lv.map((l,i)=>`<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1"><i class="dot" style="background:${STC[i+1]}"></i> יריב ${i+1}</span><button class="b ${l?'on':''}" data-b="${i}" style="min-width:84px">${nm[l]}</button></div>`).join('')+
@@ -2759,7 +2865,7 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(!G)return;const k=
   if(k===' '){e.preventDefault();if(!G.over&&!$('modal').classList.contains('on'))$('bPause').click()}
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
-function mmNav(e){if(!G)return;const r=mmc.getBoundingClientRect();G.cam.x=(e.clientX-r.left)/r.width*G.W;G.cam.y=(e.clientY-r.top)/r.height*G.H;clampCam();applyCam()}
+function mmNav(e){if(!G)return;const r=mmc.getBoundingClientRect();const z=G.zn||{x0:1,y0:1,x1:G.W-1,y1:G.H-1};G.cam.x=z.x0-1+(e.clientX-r.left)/r.width*(z.x1-z.x0+2);G.cam.y=z.y0-1+(e.clientY-r.top)/r.height*(z.y1-z.y0+2);clampCam();applyCam()}
 let mmDown=false;mmc.addEventListener('pointerdown',e=>{mmDown=true;mmc.setPointerCapture(e.pointerId);mmNav(e)});
 mmc.addEventListener('pointermove',e=>{if(mmDown)mmNav(e)});mmc.addEventListener('pointerup',()=>{mmDown=false});
 let edge={x:0,y:0};
@@ -2781,7 +2887,7 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__kv={mk8:(o)=>{MIS[8]=makeSkirmish(o)},unloadBoat,render,drawMM,tap,applyCam,selectBox,start:startMission,step:(dt)=>{if(G){G.paused=false;step(dt)}},G:()=>G,startProd,doPlace,orderMove,orderAttack,addU,addB,hud,MIS,canPlace,listCat,menu,skMenu,mapMenu,MAPL,mapDef};
+window.__kv={mk8:(o)=>{MIS[8]=makeSkirmish(o)},unloadBoat,render,drawMM,tap,applyCam,selectBox,start:startMission,step:(dt)=>{if(G){G.paused=false;step(dt)}},G:()=>G,startProd,doPlace,orderMove,orderAttack,addU,addB,hud,MIS,canPlace,listCat,menu,skMenu,mapMenu,MAPL,mapDef,zMenu,campsMenu,ZI,makeZombies,U};
 menu();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>

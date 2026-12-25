@@ -127,7 +127,7 @@ function resize(){
 addEventListener('resize',resize);applyMode();resize();
 
 // כוח אש: מכפיל נזק לפי סוג מטרה [חי״ר,קל,כבד,אוויר,מבנה]
-const WP={bullet:[1,.3,.08,0,.08,.5],auto:[.9,1,.3,0,.35,.8],cannon:[.5,1,1.25,0,1,1],atgm:[.2,1.4,2.1,0,.8,1.2],shell:[1.3,1,.8,0,1.3,.8],rocket:[.7,1.1,1.2,0,1.2,1],aa:[0,0,0,1.7,0,0],msl:[.9,1.2,1.2,0,1.5,1.3],sortie:[.9,1.3,1.4,0,1.6,1.4],torp:[0,0,0,0,0,2.4],jet:[.9,1.2,1.3,1.5,1.3,1.2],drone:[1,1.2,1.3,0,1.6,1.3]};
+const WP={bullet:[1,.3,.08,0,.08,.5],auto:[.9,1,.3,0,.35,.8],cannon:[.5,1,1.25,0,1,1],atgm:[.2,1.4,2.1,0,.8,1.2],shell:[1.3,1,.8,0,1.3,.8],rocket:[.7,1.1,1.2,0,1.2,1],aa:[0,0,0,1.7,0,0],cuas:[0,0,0,1,0,0],msl:[.9,1.2,1.2,0,1.5,1.3],sortie:[.9,1.3,1.4,0,1.6,1.4],torp:[0,0,0,0,0,2.4],jet:[.9,1.2,1.3,1.5,1.3,1.2],drone:[1,1.2,1.3,0,1.6,1.3]};
 // n: [שם צד 0, שם צד 1]
 const U={
  rifle:{n:['חי״ר','חי״ר'],hp:60,sp:1.7,r:5,sight:7,dmg:7,cd:.7,wp:'bullet',cls:0,cost:100,bt:5,from:'barracks',sz:4},
@@ -139,15 +139,16 @@ const U={
  ifv:{n:['ברדלי M2','BMP-3'],hp:260,sp:2.3,r:6,sight:7,dmg:14,cd:.6,wp:'auto',cls:1,cost:450,bt:10,from:'factory',sz:11},
  tank:{n:['אברמס M1A2','T-90'],hp:480,sp:1.9,r:7,sight:7,dmg:48,cd:1.6,wp:'cannon',cls:2,cost:800,bt:14,from:'factory',sz:13},
  arty:{n:['M270 MLRS','BM-21 קטיושה'],hp:220,sp:1.6,r:24,rkt:1,minr:4,sight:6,dmg:40,cd:3,wp:'shell',splash:1.1,salvo:1,spread:1.2,cls:1,cost:800,bt:14,from:'factory',sz:12},
- aa:{n:['אבנג׳ר נ״מ','טונגוסקה נ״מ'],hp:200,sp:2.2,r:7.5,sight:8,dmg:600,cd:4,wp:'aa',cls:1,cost:500,bt:10,from:'factory',sz:11},
+ aa:{n:['אבנג׳ר נ״מ','טונגוסקה נ״מ'],hp:200,sp:2.2,r:10,sight:10,dmg:600,cd:4,wp:'aa',cls:1,cost:500,bt:10,from:'factory',sz:11},
+ ew:{n:['רכב ל״א','רכב ל״א קראסוחה'],hp:200,sp:2.2,r:3.5,jam:7,sight:9,dmg:60,cd:.9,wp:'cuas',dr:1,cls:1,cost:450,bt:10,from:'factory',sz:11},
  heli:{n:['אפאצ׳י AH-64','מי-24 האינד'],hp:220,sp:3.6,r:6.5,sight:8,dmg:26,cd:.8,wp:'rocket',cls:3,cost:1000,bt:16,from:'helipad',sz:10,fly:1},
  truck:{n:['משאית אספקה','משאית אספקה'],hp:260,sp:1.5,sight:6,cls:1,sz:11},
  chinook:{vs:1.1,n:['CH-47 צ׳ינוק','Mi-26 הילו'],hp:420,sp:3.2,sight:8,cls:3,cost:1100,bt:16,from:'helipad',sz:16,fly:1,cargo:['rifle','rifle','rifle','at','at','aainf']},
  fighter:{vs:1.15,n:['F-35 לייטנינג','MiG-35'],hp:260,sp:6.5,r:11,sight:12,dmg:150,cd:1.6,ammo:1,rearm:5,wp:'jet',cls:3,cost:1800,bt:22,from:'helipad',req:['radar'],sz:12,fly:1},
  scout:{vs:1.7,n:['רחפן תצפית','רחפן תצפית'],hp:50,sp:4.2,sight:15,cls:3,cost:200,bt:6,from:'helipad',sz:6,fly:1},
  kamikaze:{vs:1.9,n:['מל״ט תקיפה חד-פעמי','לנצט תקיפה חד-פעמי'],hp:40,sp:5.5,r:.8,sight:9,dmg:170,cd:1,wp:'drone',splash:1.6,kamikaze:1,cls:3,cost:300,bt:6,from:'helipad',sz:6,fly:1},
- landing:{n:['נחתת LCAC','נחתת זובר'],hp:420,sp:3,r:5,sight:8,dmg:8,cd:.35,wp:'bullet',cls:5,cost:700,bt:12,from:'shipyard',sz:14,naval:1,cargo:['rifle','rifle','rifle','at','at']},
- aaship:{n:['ספינת נ״מ אלמוג','ספינת נ״מ פנצירי'],hp:480,sp:2.3,r:9,sight:11,dmg:600,cd:4,wp:'aa',cls:5,cost:800,bt:12,from:'shipyard',sz:16,naval:1},
+ landing:{n:['נחתת LCAC','נחתת זובר'],hp:420,sp:3,r:5,sight:8,dmg:8,cd:.35,wp:'bullet',cls:5,cost:700,bt:12,from:'shipyard',sz:14,naval:1,cargo:['rifle','rifle','rifle','at','at','eng']},
+ aaship:{n:['ספינת נ״מ אלמוג','ספינת נ״מ פנצירי'],hp:480,sp:2.3,r:11,sight:12,dmg:600,cd:4,wp:'aa',cls:5,cost:800,bt:12,from:'shipyard',sz:16,naval:1},
  missile:{n:['ספינת טילים ארלי ברק','ספינת טילים מולניה'],hp:650,sp:2,r:16,minr:4,r2:6,dmg2:48,cd2:1.6,sight:12,dmg:120,cd:1,ammo:1,rearm:4,inplace:1,wp:'msl',cls:5,cost:1500,bt:18,from:'shipyard',sz:18,naval:1},
  sub:{n:['צוללת וירג׳יניה','צוללת יאסן'],hp:320,sp:2.2,r:8,sight:8,dmg:90,cd:3.5,wp:'torp',cls:5,cost:900,bt:14,from:'shipyard',sz:14,naval:1,stealth:4},
  carrier:{n:['נושאת מטוסים פורד','נושאת מטוסים קוזנצוב'],hp:1500,sp:1.2,r:15,minr:3,sight:13,dmg:150,cd:2.5,ammo:3,rearm:12,inplace:1,wp:'sortie',cls:5,cost:2200,bt:26,from:'shipyard',req:['radar'],sz:24,naval:1}
@@ -166,14 +167,15 @@ const B={
  tower:{n:'בניין מגורים',bw:3,bh:3,hp:1100,civ:1,gar:8,nb:1,ic:'🏢'},
  mgnest:{cat:'def',n:'עמדת מקלע',bw:1,bh:1,hp:320,cost:250,pw:-5,bt:5,r:6.5,dmg:8,cd:.22,wp:'bullet',ic:'✦',req:['barracks'],sight:8},
  turret:{cat:'def',n:'עמדת תותח',bw:1,bh:1,hp:400,cost:350,pw:-10,bt:6,r:7.5,dmg:30,cd:1.2,wp:'cannon',ic:'◉',req:['factory'],sight:8},
- aasite:{cat:'def',n:'עמדת נ״מ',bw:1,bh:1,hp:350,cost:450,pw:-10,bt:6,r:8,dmg:600,cd:5,wp:'aa',ic:'✚',req:['radar'],sight:8},
- sam:{n:'סוללת SAM',bw:2,bh:2,hp:450,r:10,dmg:600,cd:7,wp:'aa',ic:'🚀',nb:1,sight:9},
+ aasite:{cat:'def',n:'עמדת נ״מ',bw:1,bh:1,hp:350,cost:450,pw:-10,bt:6,r:13,dmg:600,cd:5,wp:'aa',ic:'✚',req:['radar'],sight:13},
+ cuas:{cat:'def',n:'עמדת ל״א נגד רחפנים',bw:1,bh:1,hp:320,cost:300,pw:-15,bt:5,r:4.5,jam:9,dmg:60,cd:.7,wp:'cuas',dr:1,ic:'🛰',req:['barracks'],sight:10},
+ sam:{n:'סוללת SAM',bw:2,bh:2,hp:450,r:14,dmg:600,cd:7,wp:'aa',ic:'🚀',nb:1,sight:14},
  artbat:{n:'סוללת ארטילריה',bw:2,bh:2,hp:650,r:14,rkt:1,minr:3,dmg:38,cd:5,wp:'shell',splash:1.5,ic:'💥',nb:1,sight:8},
  hq:{n:'מפקדת האויב',bw:3,bh:3,hp:2200,ic:'★',nb:1,sight:8},
  cpost:{n:'עמדת פיקוד',bw:2,bh:2,hp:550,ic:'⚑',nb:1,sight:7},
  bunker:{n:'מתחם שבויים',bw:2,bh:2,hp:500,ic:'⛓',nb:1,sight:6}
 };
-const INFO={chinook:'מסוק תובלה – נושא 6 חיילים (3 חי״ר, 2 נ״ט, 1 נ״מ). ללא נשק. הנחיתו אותו על יבשה ולחצו ⬇ פרוק. פגיע לנ״מ.',fighter:'מטוס קרב – טיל אחד בכל גיחה, ואז חוזר למנחת לטעינה (5 שניות). פוגע גם במטוסים ומסוקים. דורש מכ״ם ומנחת. פגיע לנ״מ.',scout:'רחפן תצפית – ללא נשק, טווח ראייה גדול. זול וחד-פעמי למעשה.',kamikaze:'מל״ט תקיפה – טס אל היעד ומתפוצץ (חד-פעמי). נזק שטח חזק. פגיע לנ״מ.',rifle:'חי״ר – יעיל נגד חי״ר. חלש מול שריון. לא פוגע במטוסים או מסוקים.',at:'צוות נ״ט – קטלני נגד טנקים ורכבים, אבל חלש נגד חי״ר. לא פוגע באוויר.',aainf:'צוות נ״מ – היחיד בחי״ר שפוגע במטוסים ומסוקים. לא פוגע בקרקע.',eng:'מהנדס – כובש מבנים (שלחו אותו אל מבנה). ללא נשק.',hum:'רכב סיור – מהיר עם שדה ראייה רחב. חלש מול שריון. לא פוגע באוויר.',ifv:'נגמ״ש קרב – אש אוטומטית מצוינת נגד חי״ר ורכבים קלים, חלש מול טנקים. לא פוגע באוויר.',tank:'טנק קרב – חזק נגד שריון ומבנים. יורה רק על הקרקע.',arty:'מערכת רקטות (MLRS / קטיושה) – מטח של 6 רקטות לטווח 13, נזק שטח נגד חי״ר ומבנים. לא יורה מקרוב ולא באוויר. פגיעה חלשה במטרה בודדת',aa:'נ״מ – היחיד מבין הרכבים שפוגע במטוסים ומסוקים. חסר אונים מול הקרקע.',heli:'מסוק תקיפה – מהיר וקטלני נגד רכבים ומבנים. פגיע לנ״מ ולא יורה על מסוקים.',harv:'משאית כרייה – אוספת משאבים. ללא נשק.',truck:'משאית אספקה – ללא נשק.',landing:'נחתת – נושאת 5 חיילים (3 חי״ר, 2 נ״ט). טווח קצר. בחרו אותה ולחצו ⬇ פרוק ליד החוף. ',aaship:'ספינת נ״מ – טווח בינוני, מגינה על הצי מפני מטוסים ומסוקים בלבד.',missile:'ספינת טילים – טיל מתביית אחד בכל פעם, טעינה מחדש 4 שניות במקום. טווח 16. מקרוב (מתחת ל-4) מגינה על עצמה בתותח כמו של טנק.',sub:'צוללת – חמקנית: נראית רק מטווח 4. טורפדו קטלני נגד ספינות בלבד.',carrier:'נושאת מטוסים – מכילה 3 מטוסים. כל גיחה היא טיל אחד מתביית (טווח 15), אחרי 3 גיחות המטוסים חוזרים וטעינה אורכת 12 שניות. משמשת גם בסיס לטעינה של מטוסי הקרב. דורשת מכ״ם. ללא הגנה אווירית.',mgnest:'עמדת מקלע – חזקה נגד חי״ר, חלשה מול שריון.',turret:'עמדת תותח – מול רכבים ומבנים. לא יורה באוויר.',aasite:'עמדת נ״מ – יורה על מטוסים ומסוקים בלבד.',sam:'סוללת SAM – יורה על מטוסים ומסוקים בלבד.',artbat:'ארטילריה קבועה – הפגזה לטווח ארוך.',cy:'מרכז הבנייה – אם יפול המשימה אבודה.'};
+const INFO={chinook:'מסוק תובלה – נושא 6 חיילים (3 חי״ר, 2 נ״ט, 1 נ״מ). ללא נשק. הנחיתו אותו על יבשה ולחצו ⬇ פרוק. פגיע לנ״מ.',fighter:'מטוס קרב – טיל אחד בכל גיחה, ואז חוזר למנחת לטעינה (5 שניות). פוגע גם במטוסים ומסוקים. דורש מכ״ם ומנחת. פגיע לנ״מ.',scout:'רחפן תצפית – ללא נשק, טווח ראייה גדול. זול וחד-פעמי למעשה.',kamikaze:'מל״ט תקיפה – טס אל היעד ומתפוצץ (חד-פעמי). נזק שטח חזק. פגיע לנ״מ.',rifle:'חי״ר – יעיל נגד חי״ר. חלש מול שריון. לא פוגע במטוסים או מסוקים.',at:'צוות נ״ט – קטלני נגד טנקים ורכבים, אבל חלש נגד חי״ר. לא פוגע באוויר.',aainf:'צוות נ״מ – היחיד בחי״ר שפוגע במטוסים ומסוקים. לא פוגע בקרקע.',eng:'מהנדס – כובש מבנים (שלחו אותו אל מבנה). ללא נשק.',hum:'רכב סיור – מהיר עם שדה ראייה רחב. חלש מול שריון. לא פוגע באוויר.',ifv:'נגמ״ש קרב – אש אוטומטית מצוינת נגד חי״ר ורכבים קלים, חלש מול טנקים. לא פוגע באוויר.',tank:'טנק קרב – חזק נגד שריון ומבנים. יורה רק על הקרקע.',arty:'מערכת רקטות (MLRS / קטיושה) – מטח של 6 רקטות לטווח 13, נזק שטח נגד חי״ר ומבנים. לא יורה מקרוב ולא באוויר. פגיעה חלשה במטרה בודדת',aa:'נ״מ – היחיד מבין הרכבים שפוגע במטוסים ומסוקים. חסר אונים מול הקרקע.',heli:'מסוק תקיפה – מהיר וקטלני נגד רכבים ומבנים. פגיע לנ״מ ולא יורה על מסוקים.',harv:'משאית כרייה – אוספת משאבים. ללא נשק.',truck:'משאית אספקה – ללא נשק.',landing:'נחתת – נושאת 6 חיילים (3 חי״ר, 2 נ״ט ומהנדס). טווח קצר. בחרו אותה ולחצו ⬇ פרוק ליד החוף. ',aaship:'ספינת נ״מ – טווח בינוני, מגינה על הצי מפני מטוסים ומסוקים בלבד.',missile:'ספינת טילים – טיל מתביית אחד בכל פעם, טעינה מחדש 4 שניות במקום. טווח 16. מקרוב (מתחת ל-4) מגינה על עצמה בתותח כמו של טנק.',sub:'צוללת – חמקנית: נראית רק מטווח 4. טורפדו קטלני נגד ספינות בלבד.',carrier:'נושאת מטוסים – מכילה 3 מטוסים. כל גיחה היא טיל אחד מתביית (טווח 15), אחרי 3 גיחות המטוסים חוזרים וטעינה אורכת 12 שניות. משמשת גם בסיס לטעינה של מטוסי הקרב. דורשת מכ״ם. ללא הגנה אווירית.',mgnest:'עמדת מקלע – חזקה נגד חי״ר, חלשה מול שריון.',turret:'עמדת תותח – מול רכבים ומבנים. לא יורה באוויר.',ew:'רכב ל״א – משבש נייד. מל״ט מתאבד שנכנס לטווח שלו מאבד קשר ולא תוקף, ורחפן ממש קרוב נורה. טווח קצר מהעמדה הקבועה. לא עוצר טילים או רקטות.',cuas:'עמדת ל״א – מל״ט מתאבד שנכנס לטווח שלו מאבד קשר ולא יכול לתקוף. רחפן שמתקרב ממש נורה. לא עוצר טילים או רקטות.',aasite:'עמדת נ״מ – הטווח הארוך ביותר. מיירטת טילים ורקטות ויורה על מטוסים ומסוקים.',sam:'סוללת SAM – יורה על מטוסים ומסוקים בלבד.',artbat:'ארטילריה קבועה – הפגזה לטווח ארוך.',cy:'מרכז הבנייה – אם יפול המשימה אבודה.'};
 const TEAMC=['#3b82f6','#e0553d','#9a9a8a','#e8c53a','#a05bd8'];
 const TEAMD=['#1d3f78','#6e241a','#4d4d44'];
 const CATS={bld:'מבנים',def:'הגנה',gnd:'יבשה',air:'אוויר',sea:'ים'};
@@ -218,6 +220,7 @@ function genMap(S){
     tile[y*w+x]=t;
   }
   const M=S.map||{};
+  if(M.sea)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=n1(x,y)*3-1.5;if(!M.land.some(a=>Math.hypot(x-a[0],y-a[1])<=a[2]+e))tile[y*w+x]=1}
   if(M.river){
     for(let x=0;x<w;x++){const cy=M.river+Math.sin(x*.18)*2;for(let y=0;y<h;y++)if(Math.abs(y-cy)<2.3)tile[y*w+x]=1}
   }
@@ -246,10 +249,16 @@ const SPIR=(()=>{const a=[];for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++)a.push([
 function nearestFree(gx,gy,nav){
   const ok=nav?passN:passT;for(const [ox,oy] of SPIR){const x=gx+ox,y=gy+oy;if(ok(x,y))return [x,y]}return null;
 }
+// חלוקת המפה לימים ויבשות נפרדים
+function comps(tile,W,H,f){const L=new Int32Array(W*H),n=[0];for(let i=0;i<W*H;i++){if(L[i]||!f(tile[i]))continue;const id=n.length,Q=[i];L[i]=id;for(let h=0;h<Q.length;h++){const a=Q[h],x=a%W;for(const b of[x>0?a-1:-1,x<W-1?a+1:-1,a-W,a+W])if(b>=0&&b<W*H&&!L[b]&&f(tile[b])){L[b]=id;Q.push(b)}}n.push(Q.length)}return {L,n}}
+const seaL=()=>G.seaC||(G.seaC=comps(G.tile,G.W,G.H,t=>t===1).L),landL=()=>G.landC||(G.landC=comps(G.tile,G.W,G.H,passTerr).L);
+// הנקודה הקרובה ביותר ליעד שספינה יכולה להגיע אליה
+function nearSea(sx,sy,gx,gy){const W=G.W,L=seaL(),id=L[sy*W+sx];if(!id)return nearestFree(gx,gy,true);let best=null,bd=1e9;
+  for(let r=0;r<G.W;r++){if(r>bd)break;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i+=Math.abs(j)===r?1:Math.max(1,2*r)){const x=gx+i,y=gy+j;if(!passN(x,y)||L[y*W+x]!==id)continue;const d=Math.hypot(i,j);if(d<bd){bd=d;best=[x,y]}}}return best}
 function findPathU(u,gx,gy){return findPath(Math.floor(u.x),Math.floor(u.y),gx,gy,!!U[u.t].naval)}
 function findPath(sx,sy,gx,gy,nav){
   const W=G.W,H=G.H,A=G.A,ok=nav?passN:passT;
-  if(!ok(gx,gy)){const n=nearestFree(gx,gy,nav);if(!n)return null;gx=n[0];gy=n[1]}
+  if(!ok(gx,gy)||nav&&seaL()[gy*W+gx]!==seaL()[sy*W+sx]){const n=nav?nearSea(sx,sy,gx,gy):nearestFree(gx,gy);if(!n)return null;gx=n[0];gy=n[1]}
   if(sx===gx&&sy===gy)return [];
   A.stamp++;const st=A.stamp;
   const heap=[];
@@ -339,10 +348,13 @@ function fireAt(a,tx,ty){
   const n=d.salvo||1,sp=d.spread||.8;for(let i=0;i<n;i++)G.proj.push({x:ax,y:ay,tx:tx+(Math.random()-.5)*sp,ty:ty+(Math.random()-.5)*sp,t:-i*.14,dur:Math.max(.5,dist/9),dmg:d.dmg,wp:d.wp,sp:d.splash,team:a.team,rk:n>1||!!d.rkt});
 }
 function fire(a,t){
-  const d=DEF(a);const [ax,ay]=pos(a),[tx,ty]=pos(t);const dist=Math.hypot(tx-ax,ty-ay);
+  const d=DEF(a);if(d.wp==='aa'&&a.hold)return; // קודם מיירטים את הטיל שבאוויר
+const [ax,ay]=pos(a),[tx,ty]=pos(t);const dist=Math.hypot(tx-ax,ty-ay);
   if(d.kamikaze){splashDmg(tx,ty,d.splash,d.dmg,d.wp,a.team);a.hp=0;kill(a);return}
   a.cd=d.cd;a.tang=Math.atan2(ty-ay,tx-ax);
   if(d.wp==='aa'){G.proj.push({ms:1,aa:1,tid:t.id,x:ax,y:ay,px:ax,py:ay,t:0,dur:1e9,dmg:d.dmg,wp:'aa',team:a.team});G.fx.push({k:'boom',x:ax,y:ay,r:.45,t:0,dur:.25});return}
+  if(d.dr){for(let i=0;i<5;i++)G.fx.push({k:'line',x:ax,y:ay,x2:tx+(Math.random()-.5)*(i?.7:0),y2:ty+(Math.random()-.5)*(i?.7:0),t:-i*.05,dur:.09,c:'#ffd27a',w:2});
+    hurt(t,d.dmg*WP[d.wp][cls(t)],a.team);return}
   if(d.ammo){a.ammo--;G.proj.push({ms:1,tid:t.id,x:ax,y:ay,px:ax,py:ay,t:0,dur:1e9,dmg:d.dmg,wp:d.wp,team:a.team});
     if(d.inplace){if(a.ammo<=0){a.ammo=d.ammo;a.cd=d.rearm}}else if(a.ammo<=0){a.rtb=true;a.tgt=0;a.force=false;a.ord=null;a.gtg=null;a.path=[]}return}
   if(d.splash){
@@ -810,10 +822,10 @@ const LV={1:{n:'קל',inc:3,size:6,grow:1,max:14,delay:30,slow:2.2,focus:.3,hold
    mix:{inf:['rifle','rifle','at'],veh:['hum','ifv']}},
  2:{n:'בינוני',inc:6.5,size:9,grow:2,max:26,delay:20,slow:1.6,focus:.5,hold:330,defs:3,bf:1.15,
    order:['power','ref','barracks','power','factory','ref','radar','helipad','turret','mgnest'],essential:['power','ref','barracks','factory'],
-   mix:{inf:['rifle','at','aainf'],veh:['ifv','tank','tank','arty','aa'],air:['heli']}},
+   mix:{inf:['rifle','at','aainf'],veh:['ifv','tank','tank','arty','aa','ew'],air:['heli']}},
  3:{n:'קשה',inc:11,size:14,grow:3,max:40,delay:14,slow:1.3,focus:.7,hold:270,defs:6,bf:.8,
    order:['power','ref','barracks','power','factory','ref','radar','helipad','turret','aasite','power','factory','turret'],essential:['power','ref','barracks','factory','radar','helipad'],
-   mix:{inf:['rifle','at','aainf'],veh:['tank','tank','ifv','arty','aa'],air:['heli','fighter','kamikaze']}}};
+   mix:{inf:['rifle','at','aainf'],veh:['tank','tank','ifv','arty','aa','ew'],air:['heli','fighter','kamikaze']}}};
 const BOTT=[1,3,4];
 /* ----- מפות הקרב החופשי ----- */
 const MSZ={S:[72,'קטנה'],M:[96,'בינונית'],L:[120,'גדולה'],X:[144,'ענקית']};
@@ -829,14 +841,25 @@ const MAPL=[
  ['מטרופולין','L','c4','city','arid',35],['שני הימים','L','t3','seas','med',36],['יער הזאבים','L','m4','forest','temp',37],['קניון המוות','L','c4','canyon','mount',38],
  ['אגמים תאומים','L','m4','twin','temp',39],['ארבעה מבצרים','L','c4','forts','mount',40],
  ['היבשת','X','c4','plain','med',41],['ארץ הנהרות','X','c4','cross','temp',42],['ערבות הענק','X','m4','farms','step',43],['המדבר הגדול','X','c4','oasis','arid',44],
- ['ציר החוף','X','m4','coast','med',45],['הרי הגבול','X','c4','maze','mount',46],['עיר על הנהר','X','c4','rcity','step',47],['לב היער','X','c4','ring','temp',48]
+ ['ציר החוף','X','m4','coast','med',45],['הרי הגבול','X','c4','maze','mount',46],['עיר על הנהר','X','c4','rcity','step',47],['לב היער','X','c4','ring','temp',48],
+ ['שני האיים','S','d2','isles','med',51],['שלושת האיים','M','t3','isles','temp',52],['הארכיפלג','L','c4','isles','med',53],['לב האוקיינוס','X','c4','isles','arid',54],
+ ['הים הפנימי','M','s2','bigsea','med',55],['התעלה','L','t2','channel','step',56],['חצאי האיים','L','c4','penin','temp',57],['אגן הים','X','c4','bigsea','arid',58]
 ].map((a,i)=>({i,n:a[0],sz:a[1],st:a[2],k:a[3],bio:a[4],seed:a[5]*7919+3,pl:+a[2][1]}));
 function mapDef(id){
   const D=MAPL[id];if(D.def)return D.def;
   const W=MSZ[D.sz][0],H=W,e=D.sz==='S'?14:16,c=W/2,k=D.k;let s=D.seed;const rnd=()=>{s=(s*48271)%2147483647;return s/2147483647};for(let i=0;i<5;i++)rnd();
   const st={d2:[[e,H-e],[W-e,e]],s2:[[e,c],[W-e,c]],t2:[[c,H-e],[c,e]],t3:[[e,H-e],[W-e,H-e],[c,e]],c4:[[e,H-e],[W-e,e],[e,e],[W-e,H-e]],m4:[[c,H-e],[c,e],[e,c],[W-e,c]]}[D.st].map(p=>p.map(Math.round));
   const q=W/96,M={clear:st.map(p=>[p[0],p[1],12]),paths:[],ore:[],water:[],rivers:[],walls:[],ford:[],lakes:0},P=(a,b,w)=>M.paths.push([a[0],a[1],b[0],b[1],w||5]);let town=0,urban=0;
-  const toC=()=>st.forEach(p=>P(p,[c,c],6));
+  const toC=()=>st.forEach(p=>P(p,[c,c],6));const fix=[];
+  // מפרץ: ים שמגיע עד קרוב לבסיס
+  const cove=(p,a,r)=>{const l=Math.hypot(a[0]-p[0],a[1]-p[1]),n=Math.ceil((l-14)/2);for(let i=0;i<=n;i++){const t=(16+(l-16)*i/Math.max(1,n))/l;M.water.push([p[0]+(a[0]-p[0])*t,p[1]+(a[1]-p[1])*t,r||4.2])}};
+  if(k==='isles'){M.sea=1;M.land=st.map(p=>[p[0],p[1],D.sz==='S'?15:17]);st.forEach(([x,y])=>{const sx=x<c?1:-1,sy=y<c?1:-1;fix.push([Math.round(x-sx*8),Math.round(y+sy*8)])});
+    const is=D.sz==='S'?[]:D.sz==='M'?[[c,c+4]]:D.sz==='L'?[[c,c-15],[c,c+15]]:[[c,c],[c,c-34],[c,c+34],[c-34,c],[c+34,c]];is.forEach(a=>{M.land.push([a[0],a[1],7]);fix.push([Math.round(a[0]),Math.round(a[1])])});town=0}
+  if(k==='bigsea'){const r=st.length>2?W*.32:W*.24;M.water.push([c,c,r]);for(let i=0;i<9;i++){const a=i*.7;M.water.push([c+Math.cos(a)*r*.9,c+Math.sin(a)*r*.9,r*(.16+rnd()*.1)])}st.forEach(p=>cove(p,[c,c]));for(let i=0;i<4;i++)P([[8,8],[W-8,8],[W-8,H-8],[8,H-8]][i],[[W-8,8],[W-8,H-8],[8,H-8],[8,8]][i],7);st.forEach(p=>{P(p,[p[0],8],5);P(p,[p[0],H-8],5)});town=8}
+  if(k==='channel'){M.rivers.push({p:[[-4,c],[W+4,c]],w:42});st.forEach(p=>cove(p,[c,c]));for(const x of[6,W-6]){for(let y=c-24;y<=c+24;y+=3)M.ford.push([x,y,4]);st.forEach(p=>P(p,[x,p[1]],6));P([x,c-26],[x,st[0][1]],5);P([x,c+26],[x,st[0][1]],5);P([x,c-26],[x,st[1][1]],5)}town=9}
+  if(k==='penin'){M.sea=1;M.land=st.map(p=>[p[0],p[1],18]);for(let i=0;i<st.length;i+=1)for(let n=i+1;n<st.length;n++)if(Math.abs(st[i][0]-st[n][0])<4){const a=st[i],b=st[n];for(let y=Math.min(a[1],b[1]);y<=Math.max(a[1],b[1]);y+=3)M.land.push([a[0]-2+Math.sin(y*.2)*3,y,11]);M.land.push([a[0],c,17]);P(a,b,6);M.clear.push([a[0],c,8])}M.land.push([c,c,7]);fix.push([c,c]);st.forEach(p=>fix.push([Math.round(p[0]+(p[0]<c?-6:6)),Math.round(p[1]+(p[1]<c?20:-20))]));town=4}
+  if(k==='coast'&&D.st==='s2')st.forEach(p=>cove(p,[p[0],4]));
+  if(k==='strait')st.forEach(p=>cove(p,[c*.45,c]));
   if(k==='plain'){M.lakes=1;toC();M.clear.push([c,c,11*q]);town=4+st.length*2}
   if(k==='forest'){M.dense=true;toC();for(let i=0;i<st.length;i++)P(st[i],st[(i+1)%st.length],5);M.clear.push([c,c,9*q]);town=3}
   if(k==='lake'){M.water.push([c,c,13*q],[c+6*q,c-5*q,8*q],[c-7*q,c+4*q,8*q]);for(let i=0;i<8;i++){const a=i*PI/4,b=a+PI/4,r=24*q;P([c+Math.cos(a)*r,c+Math.sin(a)*r],[c+Math.cos(b)*r,c+Math.sin(b)*r],7)}st.forEach(p=>P(p,[c+(p[0]-c)*.45,c+(p[1]-c)*.45],7));town=4}
@@ -858,11 +881,12 @@ function mapDef(id){
   if(k==='farms'){toC();M.clear.push([c,c,12*q]);town=14}
   // זהב: ליד כל בסיס ובאמצע
   st.forEach(([x,y])=>{const sx=x<c?1:-1,sy=y<c?1:-1;M.ore.push([x+sx*9,y-sy*3,3],[x+sx*2,y-sy*(y>H-20||y<20?9:10),3],[x+sx*13,y+sy*9,2.4])});
-  const nO=Math.round(5*q*q)+1;for(let i=0;i<nO;i++){const a=i/nO*2*PI+.4,r=(i%2?17:27)*q;M.ore.push([c+Math.cos(a)*r,c+Math.sin(a)*r,2.4+(i%3)*.5])}
+  if(M.sea)M.ore.forEach((o,i)=>{if(i%3===2){const p=st[(i/3)|0];o[0]=p[0]+(p[0]<c?6:-6);o[1]=p[1]+(p[1]<c?-9:9)}});
+  const nO=k==='isles'?0:Math.round(5*q*q)+1;for(let i=0;i<nO;i++){const a=i/nO*2*PI+.4,r=(i%2?17:27)*q;M.ore.push([c+Math.cos(a)*r,c+Math.sin(a)*r,2.4+(i%3)*.5])}
   // נמל קטן ליד כל בסיס כשיש ים במפה
   if(['coast','seas','strait','lake','twin'].includes(k)&&D.sz!=='S')st.forEach(([x,y])=>{const dx=c-x,dy=c-y,l=Math.hypot(dx,dy)||1;M.water.push([x+dx/l*4-dy/l*17,y+dy/l*4+dx/l*17,3.6])});
   // בארות נפט: מעטות, במרחק הוגן מהבסיסים
-  const nOil={S:2,M:3,L:4,X:5}[D.sz],oil=[];
+  const nOil=fix.length?0:{S:2,M:3,L:4,X:5}[D.sz],oil=fix.slice();fix.forEach(a=>M.clear.push([a[0]+.5,a[1]+.5,2.9]));
   const gen=()=>genMap({W,H,seed:D.seed,map:M});let gm=gen();
   const cost=Uint8Array.from(gm.tile,t=>passTerr(t)?1:0),dist=st.map(p=>{const d=new Int32Array(W*H).fill(-1),Q=[p[1]*W+p[0]];d[Q[0]]=0;for(let h=0;h<Q.length;h++){const a=Q[h],x=a%W;for(const b of[x>0?a-1:-1,x<W-1?a+1:-1,a-W,a+W])if(b>=0&&b<W*H&&cost[b]&&d[b]<0){d[b]=d[a]+1;Q.push(b)}}return d});
   for(let n=0;n<nOil;n++){let best=null,bs=-1e9;for(let y=4;y<H-6;y+=2)for(let x=4;x<W-6;x+=2){let ok=1;for(let j=-1;j<3&&ok;j++)for(let i=-1;i<3;i++){const t=gm.tile[(y+j)*W+x+i];if(t===1||t===5||t===4){ok=0;break}}
@@ -875,7 +899,9 @@ function mapDef(id){
   const near=(x,y)=>st.some(p=>Math.hypot(p[0]-x,p[1]-y)<18)||oil.some(p=>Math.hypot(p[0]-x,p[1]-y)<5);
   if(urban){for(let gx=Math.round(W*.2);gx<W*.8;gx+=8)for(let gy=Math.round(H*.2);gy<H*.8;gy+=8){if(rnd()<.14)continue;const jx=Math.floor(rnd()*2),jy=Math.floor(rnd()*2);if(near(gx,gy))continue;if(!put(gx+jx,gy+jy,rnd()<.3?'tower':'house'))put(gx+jx,gy+jy,'house');if(rnd()<.6)put(gx+jx+4,gy+jy+((rnd()*3)|0),'house');if(rnd()<.35)put(gx+jx,gy+jy+4,'house')}}
   else for(let k=0,tr=0;k<town&&tr<400;tr++){const x=Math.floor(8+rnd()*(W-16)),y=Math.floor(8+rnd()*(H-16));if(near(x,y))continue;let c=0;for(let q=0;q<4;q++)if(put(x+(q%2)*4+((rnd()*2)|0),y+((q/2)|0)*4,rnd()<.2?'tower':'house'))c++;if(c)k++}
-  return D.def={W,H,st,map:M,oil,houses:hs,bio:D.bio,seed:D.seed,gm:()=>genMap({W,H,seed:D.seed,map:M})};
+  // יש ים שמחבר בין כל הבסיסים? אז אפשר לשחק עם חיל הים
+  const sc=comps(gm.tile,W,H,t=>t===1),big=st.map(p=>{const v=new Set();for(let y=-20;y<=20;y++)for(let x=-20;x<=20;x++){const X=p[0]+x,Y=p[1]+y;if(X>=0&&Y>=0&&X<W&&Y<H&&Math.hypot(x,y)<=20){const l=sc.L[Y*W+X];if(l&&sc.n[l]>350)v.add(l)}}return v}),nav=[...big[0]].some(l=>big.every(v=>v.has(l)));
+  return D.def={nav,isl:k==='isles'||k==='penin',W,H,st,map:M,oil,houses:hs,bio:D.bio,seed:D.seed,gm:()=>genMap({W,H,seed:D.seed,map:M})};
 }
 const STC=['#3b82f6','#e0553d','#e8c53a','#a05bd8','#8a8f86'];
 // תצוגה מקדימה: שטח, בארות נפט, ונקודת יציאה של כל שחקן
@@ -897,14 +923,17 @@ function makeSkirmish(o){
   const st=[D.st[ps],...D.st.filter((_,i)=>i!==ps)].slice(0,n);
   const names=lv.map((l,i)=>'יריב '+((o.cols?o.cols[i]:i)+1)+' ('+LV[l].n+')');
   return {name:'קרב חופשי',sub:ml.n+' · '+lv.length+' יריבים',W,H,seed:D.seed,bio:D.bio,map:D.map,
-   brief:'כל אחד לעצמו! כולם מתחילים אותו דבר: מרכז בנייה, 6000 כסף וכמה חיילים. בנו בסיס וכלכלה, ייצרו צבא והשמידו את כל הבסיסים של היריבים.<br><br><b>מפה:</b> '+ml.n+' ('+MSZ[ml.sz][1]+')<br><b>יריבים:</b> '+names.join(' · ')+'<br><b>🛢 בארות נפט: '+D.oil.length+'</b>. שלחו מהנדס להשתלט על באר, והיא תיתן '+B.oil.oil+' כסף כל 5 שניות. גם היריבים ינסו.<br>חי״ר יכול להיכנס לבתים אזרחיים ולהילחם משם.',
+   brief:'כל אחד לעצמו! כולם מתחילים אותו דבר: מרכז בנייה, 6000 כסף וכמה חיילים. בנו בסיס וכלכלה, ייצרו צבא והשמידו את כל הבסיסים של היריבים.'+(D.isl?'<br><br><b>🌊 קרב ימי:</b> '+(ml.k==='isles'?'כל אחד על אי משלו. אפשר לתקוף רק מהאוויר ומהים':'הים מפריד בין שתי יבשות. לצד השני מגיעים רק מהאוויר ומהים')+', אז בנו מספנה ושדה תעופה. נחתת מביאה גם מהנדס לבארות שבאיים.':D.nav?'<br><br><b>⚓ יש ים:</b> אפשר לבנות מספנה ליד החוף ולתקוף עם ספינות.':'')+'<br><br><b>מפה:</b> '+ml.n+' ('+MSZ[ml.sz][1]+')<br><b>יריבים:</b> '+names.join(' · ')+'<br><b>🛢 בארות נפט: '+D.oil.length+'</b>. שלחו מהנדס להשתלט על באר, והיא תיתן '+B.oil.oil+' כסף כל 5 שניות. גם היריבים ינסו.<br>חי״ר יכול להיכנס לבתים אזרחיים ולהילחם משם.',
    obj:['השמידו את כל הבסיסים של היריבים','שמרו על מרכז הבנייה שלכם'],
    setup(){
      const free=(x,y)=>{for(const [ox,oy] of SPIR){if(passT(Math.floor(x+ox),Math.floor(y+oy)))return [x+ox,y+oy]}return [x,y]};
      const base=(team,[bx,by])=>{addB(team,'cy',bx-1,by-1);const a=free(bx+(bx<W/2?4:-4),by+(by<H/2?3:-3)),h=free(bx+(bx<W/2?5:-5),by);grp(team,'rifle',4,a[0],a[1],2);grp(team,'hum',1,h[0],h[1],1)};
      G.P[0].cr=6000;base(0,st[0]);G.bots=[];G.start=st[0].slice();
      lv.forEach((l,i)=>{const c=LV[l],team=BOTT[o.cols?o.cols[i]:i];
-       const a=Object.assign(ai0({}),c,{team,sk:1,on:1,cr:6000,bt:5+i*3,step:0,cur:null,name:'יריב '+((o.cols?o.cols[i]:i)+1)});a.mix=Object.assign({},c.mix);G.bots.push(a);base(team,st[i+1])});
+       const a=Object.assign(ai0({}),c,{team,sk:1,on:1,cr:6000,bt:5+i*3,step:0,cur:null,name:'יריב '+((o.cols?o.cols[i]:i)+1)});a.mix=Object.assign({},c.mix);
+       if(D.nav){a.order=c.order.concat(c.order.includes('radar')?['shipyard']:['radar','shipyard']);a.essential=c.essential.concat('shipyard');a.mix.sea=l<2?['missile']:l<3?['missile','missile','aaship','sub']:['missile','missile','aaship','sub','carrier']}
+       if(D.isl){a.mix.inf=[];a.mix.veh=[];if(!a.mix.air)a.mix.air=['heli'];a.order=['power','ref','barracks','power','factory','radar','shipyard','helipad','power'].concat(l>1?['ref','aasite','shipyard']:[]);a.essential=['power','ref','barracks','factory','radar','shipyard','helipad'];a.inc*=l<2?2.2:1.5;a.size=[0,3,4,6][l];a.grow=l>2?2:1;a.max=[0,8,13,20][l]}
+       G.bots.push(a);base(team,st[i+1])});
      for(const p of D.oil)addB(2,'oil',p[0],p[1]);
      for(const h of D.houses)tryHouse(h[0],h[1],h[2]);
    },
@@ -1033,7 +1062,8 @@ function orderMove(us,tx,ty,am,keep){
     let gx=tx,gy=ty;
     if(d.fly){u.path=[[tx+((i%4)-1.5)*.8,ty+(((i/4)|0)-1)*.8]];gx=u.path[0][0];gy=u.path[0][1]}
     else{
-      for(const [ox,oy] of SPIR){const x=Math.floor(tx)+ox,y=Math.floor(ty)+oy;const key=y*G.W+x;if(used.has(key)||!(d.naval?passN(x,y):passT(x,y)))continue;used.add(key);gx=x+.5;gy=y+.5;break}
+      if(d.naval){const n=nearSea(Math.floor(u.x),Math.floor(u.y),Math.floor(tx),Math.floor(ty));if(n){gx=n[0]+.5;gy=n[1]+.5}}const cx=gx,cy=gy;
+      for(const [ox,oy] of SPIR){const x=Math.floor(cx)+ox,y=Math.floor(cy)+oy;const key=y*G.W+x;if(used.has(key)||!(d.naval?passN(x,y):passT(x,y)))continue;used.add(key);gx=x+.5;gy=y+.5;break}
       u.path=findPathU(u,Math.floor(gx),Math.floor(gy))||[];
     }
     u.ord={k:am?'amove':'move',x:gx,y:gy};u.goal=[gx,gy];i++;
@@ -1054,8 +1084,9 @@ function retarget(dt){
 function sendAttack(u){
   const bot=(G.bots||[]).find(b=>b.team===u.team);const foc=bot&&bot.focus!=null?bot.focus:1;
   const pref=Math.random()<foc&&G.ents.size&&[...G.ents.values()].some(e=>!e.dead&&e.team===0);
+  const subs=u.t==='sub'&&G.units.some(e=>!e.dead&&e.team!==u.team&&e.team!==2&&U[e.t].naval&&(!pref||e.team===0));
   let best=null,bd=1e9;
-  for(const e of G.ents.values()){if(e.dead||e.team===u.team||e.team===2)continue;if(pref&&e.team!==0)continue;const [x,y]=pos(e);const d=Math.hypot(x-u.x,y-u.y)+(e.k==='u'?10:0);if(d<bd){bd=d;best=e}}
+  for(const e of G.ents.values()){if(e.dead||e.team===u.team||e.team===2)continue;if(pref&&e.team!==0)continue;if(subs&&cls(e)!==5)continue;const [x,y]=pos(e);const d=Math.hypot(x-u.x,y-u.y)+(e.k==='u'?10:0);if(d<bd){bd=d;best=e}}
   if(best){const [x,y]=pos(best);orderMove([u],x,y,true)}
 }
 function alarm(u,t){
@@ -1063,12 +1094,13 @@ function alarm(u,t){
 }
 
 /* ================= עדכון יחידות ================= */
+const DRONE={scout:1,kamikaze:1};
 function acquire(a,rng){
   const d=DEF(a);const [ax,ay]=pos(a);let best=null,bd=1e9;
   const w=WP[d.wp];if(!w)return null;
   for(const e of G.ents.values()){
     if(e.dead||e.hid||!hostile(a,e))continue;
-    if(w[cls(e)]<=0)continue;
+    if(w[cls(e)]<=0)continue;if(d.dr&&!(e.k==='u'&&DRONE[e.t]))continue;
     const dd=a.k==='u'?distTo(a,e):bdist(a,e);if(dd>rng)continue;
     if(e.k==='u'&&U[e.t].stealth&&dd>U[e.t].stealth)continue;if(d.minr&&dd<d.minr&&!(d.r2&&dd<=d.r2))continue;
     const sc=dd+(e.k==='b'?5:0);if(sc<bd){bd=sc;best=e}
@@ -1179,8 +1211,20 @@ function planeOps(u,d,dt){
       if(xr>=5.6){u.park=false;u.ph=null;u.alt=Math.max(u.alt,.3);return false}return true}
     u.ph=null;return true}
   jetAir(u,d,dt);return true}
+// שיבוש: מל״ט מתאבד בטווח המשבש מאבד קשר, לא תוקף ובסוף נופל
+function jammed(u,d,dt){
+  let j=u.jb?G.ents.get(u.jb):null;if(j&&(j.dead||!hostile(j,u)))j=null;
+  if(!j){u.jb=0;for(const L of[G.blds,G.units])for(const b of L){const J=DEF(b).jam;if(!J||b.dead||b.team===2||b.team===u.team)continue;const [x,y]=pos(b);if(Math.hypot(x-u.x,y-u.y)<=J){j=b;break}}
+    if(!j){u.jo=null;return false}
+    const t=u.tgt?G.ents.get(u.tgt):null,p=t&&!t.dead?pos(t):u.orb?[u.orb.x,u.orb.y]:u.ord?[u.ord.x,u.ord.y]:[u.x+Math.cos(u.ang)*5,u.y+Math.sin(u.ang)*5];
+    u.jb=j.id;u.jt=0;u.jf=0;u.jo={x:p[0],y:p[1],r:1.8};if(u.team===0)toast('המל״ט שלך משובש ואיבד קשר!',1)}
+  u.tgt=0;u.force=false;u.ord=null;u.orb=null;u.gtg=null;u.path=[];u.jt+=dt;u.jf-=dt;
+  if(u.jf<=0){u.jf=.8;G.fx.push({k:'ring',x:u.x,y:u.y,t:0,dur:.5})}
+  if(u.jt>10){u.hp=0;kill(u);return true}
+  flyRound(u,u.jo,d.sp*.55,2.6,dt);return true;
+}
 function unitUpdate(u,dt){
-  const d=U[u.t];u.cd=Math.max(0,u.cd-dt);if(u.cd2>0)u.cd2-=dt;
+  const d=U[u.t];u.cd=Math.max(0,u.cd-dt);if(d.kamikaze&&jammed(u,d,dt))return;if(u.cd2>0)u.cd2-=dt;
   if(u.hid){garUpdate(u,dt,d);return}
   if(u.enter){const b=G.ents.get(u.enter);
     if(!b||b.dead||!(b.team===2||b.team===u.team)){u.enter=0}
@@ -1210,7 +1254,7 @@ function unitUpdate(u,dt){
   if(d.wp&&!d.eng){
     u.scan-=dt;
     if(!tg&&u.scan<=0&&(!u.ord||u.ord.k==='amove')){
-      u.scan=.3+Math.random()*.2;tg=acquire(u,Math.max(d.sight,d.r));
+      u.scan=.3+Math.random()*.2;tg=acquire(u,d.dr?d.r:Math.max(d.sight,d.r));
       if(tg){u.tgt=tg.id;u.force=false;if(u.team!==0&&u.team!==2&&!u.alarmed){u.alarmed=1;alarm(u,tg)}}
     }
   }
@@ -1440,32 +1484,36 @@ function aiBot(a,dt){
   const alive=G.units.filter(u=>u.team===T_&&!u.dead).length;
   for(const b of G.blds){
     if(b.dead||b.team!==T_)continue;
-    const cat={barracks:'inf',factory:'veh',helipad:'air'}[b.t];if(!cat||!a.mix[cat])continue;
+    const cat={barracks:'inf',factory:'veh',helipad:'air',shipyard:'sea'}[b.t];if(!cat||!a.mix[cat])continue;
     if(b.pt==null)b.pt=a.delay*(.5+Math.random());
     b.pt-=dt;if(b.pt>0)continue;
-    if(alive>=a.max){b.pt=3;continue}
-    let arr=a.mix[cat];if(a.sk&&cat==='air'){if(!owns(T_,'radar'))arr=arr.filter(x=>!U[x].req);if(airCnt(T_)>=airCap(T_))arr=arr.filter(x=>!isPlane(x))}if(!arr.length){b.pt=5;continue}
-    const t=arr[Math.floor(Math.random()*arr.length)];const d=U[t];
-    if(a.cr>=d.cost){a.cr-=d.cost;const u=spawnAt(b,t,T_);if(u)u.wave=1;b.pt=d.bt*a.slow}else b.pt=2;
+    if(cat==='sea'?G.units.filter(u=>u.team===T_&&!u.dead&&U[u.t].naval).length>=Math.min(12,Math.max(5,a.max*.5)):alive>=a.max){b.pt=3;continue}
+    let arr=a.mix[cat];if(a.sk&&cat==='air'){if(!owns(T_,'radar'))arr=arr.filter(x=>!U[x].req);if(airCnt(T_)>=airCap(T_))arr=arr.filter(x=>!isPlane(x))}if(cat==='sea'&&!owns(T_,'radar'))arr=arr.filter(x=>!U[x].req);if(!arr.length){b.pt=5;continue}
+    let t=arr[Math.floor(Math.random()*arr.length)];
+    if(cat==='sea'){ // בוט חוסך לספינות, ורובן ספינות תקיפה
+      if(!b.want||!arr.includes(b.want)){const my=G.units.filter(u=>u.team===T_&&!u.dead&&U[u.t].naval),at=my.filter(u=>u.t==='missile'||u.t==='carrier').length;b.want=my.length-at>at?(arr.includes('carrier')&&Math.random()<.25?'carrier':'missile'):t}t=b.want}
+    else{const y=G.blds.find(q=>q.team===T_&&q.t==='shipyard'&&!q.dead&&q.want);if(y&&a.cr-U[t].cost<U[y.want].cost){b.pt=3;continue}}
+    const d=U[t];
+    if(a.cr>=d.cost){if(cat==='sea')b.want=null;a.cr-=d.cost;const u=spawnAt(b,t,T_);if(u)u.wave=1;b.pt=d.bt*a.slow}else b.pt=2;
   }
   if(a.sk){
     a.ot=(a.ot==null?{6.5:110,11:60}[a.inc]||170:a.ot)-dt;
     if(a.ot<=0){a.ot=a.inc>10?35:a.inc>6?60:100;const bk=G.blds.find(b=>b.team===T_&&b.t==='barracks'&&!b.dead);
-      if(bk&&a.cr>=U.eng.cost&&!G.units.some(u=>u.team===T_&&u.t==='eng'&&!u.dead)){let o=null,bd=G.W*(a.inc>10?.75:.6);for(const b of G.blds)if(B[b.t].oil&&!b.dead&&b.team!==T_&&(b.team===2||a.inc>10)){const d=Math.hypot(b.x-bk.x,b.y-bk.y);if(d<bd){bd=d;o=b}}
+      if(bk&&a.cr>=U.eng.cost&&!G.units.some(u=>u.team===T_&&u.t==='eng'&&!u.dead)){let o=null,bd=G.W*(a.inc>10?.75:.6);for(const b of G.blds)if(B[b.t].oil&&!b.dead&&b.team!==T_&&landL()[b.y*G.W+b.x]===landL()[bk.y*G.W+bk.x]&&(b.team===2||a.inc>10)){const d=Math.hypot(b.x-bk.x,b.y-bk.y);if(d<bd){bd=d;o=b}}
         if(o){const u=spawnAt(bk,'eng',T_);if(u){a.cr-=U.eng.cost;u.cap=o.id;u.rp=0}}}}
     const cyb=G.blds.find(b=>b.team===T_&&b.t==='cy'&&!b.dead);
     if(cyb){const [cx,cyy]=pos(cyb);
       if(a.cur){a.cur.left-=dt;
-        if(a.cur.left<=0){const t=a.cur.t,tow=t==='turret'||t==='mgnest'||t==='aasite';
-          const nb=tow?botPlace(a,t,cx+(G.W/2-cx)*.15,cyy+(G.H/2-cyy)*.15,12):botPlace(a,t,cx,cyy,18);
+        if(a.cur.left<=0){const t=a.cur.t,tow=t==='turret'||t==='mgnest'||t==='aasite'||t==='cuas';
+          const nb=tow?botPlace(a,t,cx+(G.W/2-cx)*.15,cyy+(G.H/2-cyy)*.15,12):botPlace(a,t,cx,cyy,t==='shipyard'?26:18);
           if(nb||(a.cur.tries||0)>3){if(nb&&a.order[a.step]===t)a.step++;a.cur=null}else{a.cur.tries=(a.cur.tries||0)+1;a.cur.left=3}}
       }else{
         a.bt-=dt;
         if(a.bt<=0){a.bt=2;let t=null;
           if(a.step<a.order.length)t=a.order[a.step];
           else{for(const e of a.essential)if(!owns(T_,e)){t=e;break}
-            if(!t){const nt=G.blds.filter(b=>b.team===T_&&!b.dead&&(b.t==='turret'||b.t==='mgnest'||b.t==='aasite')).length;
-              if(nt<a.defs){t=['turret','mgnest','aasite'][nt%3];if(t==='aasite'&&!owns(T_,'radar'))t='turret'}}}
+            if(!t){const nt=G.blds.filter(b=>b.team===T_&&!b.dead&&(b.t==='turret'||b.t==='mgnest'||b.t==='aasite'||b.t==='cuas')).length;
+              if(nt<a.defs){t=['turret','mgnest','aasite','cuas'][nt%4];if(t==='aasite'&&!owns(T_,'radar'))t='turret'}}}
           if(t){const need=(B[t].req||[]).find(r=>!owns(T_,r));if(need)t=need;
             if(a.cr>=B[t].cost){a.cr-=B[t].cost;a.cur={t,left:B[t].bt*a.bf}}}
         }
@@ -1478,21 +1526,20 @@ function aiBot(a,dt){
 
 /* ================= לולאת עדכון ================= */
 function projPos(p){if(p.ms)return [p.x,p.y];if(p.t<=0)return null;const k=Math.min(1,p.t/p.dur);return [p.x+(p.tx-p.x)*k,p.y+(p.ty-p.y)*k]}
-function aaIntercept(){
-  if(!G.proj.length)return;
+function aaIntercept(dt){
   const sh=[];for(const u of G.units)if(!u.dead&&!u.hid&&u.team!==2&&U[u.t].wp==='aa')sh.push(u);
   for(const b of G.blds)if(!b.dead&&b.team!==2&&B[b.t].wp==='aa')sh.push(b);
   for(const a of sh){
-    if(a.cd>0)continue;const d=DEF(a),[ax,ay]=pos(a);let best=null,bd=1e9;
+    a.icd=Math.max(0,(a.icd||0)-dt);a.hold=false;if(!G.proj.length)continue;const d=DEF(a),[ax,ay]=pos(a);let best=null,bd=1e9;
     for(const p of G.proj){
       if(p.done||p.team===a.team||p.team===2)continue;
       if(p.wp==='aa'||p.wp==='drone')continue;
       const q=projPos(p);if(!q)continue;
       const dd=Math.hypot(q[0]-ax,q[1]-ay);if(dd>d.r)continue;
-      const tx=p.ms?(()=>{const e=G.ents.get(p.tid);return e?pos(e):[q[0],q[1]]})():[p.tx,p.ty];
-      if(dd<bd){bd=dd;best=[p,q]}
+      if(p.ms&&a.icd>0)a.hold=true;
+      const sc=dd-(p.ms?100:0);if(sc<bd){bd=sc;best=[p,q]}
     }
-    if(best){const [p,q]=best;p.done=1;a.cd=d.cd*.55;a.tang=Math.atan2(q[1]-ay,q[0]-ax);
+    if(best&&a.icd<=0){const [p,q]=best;p.done=1;a.icd=d.cd*.55;a.cd=Math.max(a.cd,.6);a.tang=Math.atan2(q[1]-ay,q[0]-ax);
       G.fx.push({k:'line',x:ax,y:ay,x2:q[0],y2:q[1],t:0,dur:.12,c:'#bfe',w:2});G.fx.push({k:'ring',x:q[0],y:q[1],t:0,dur:.45})}
   }
 }
@@ -1503,7 +1550,7 @@ function step(dt){
   prodUpdate(dt);
   for(const u of G.units)if(!u.dead)unitUpdate(u,dt);
   for(const b of G.blds)if(!b.dead)bldUpdate(b,dt);
-  aaIntercept();
+  aaIntercept(dt);
   // קליעים
   for(const p of G.proj){p.t+=dt;
     if(p.ms){const e=G.ents.get(p.tid);if(!e||e.dead){p.done=1;continue}const [tx,ty]=pos(e),dx=tx-p.x,dy=ty-p.y,dd=Math.hypot(dx,dy),st=(p.aa?15:11)*dt;p.px=p.x;p.py=p.y;p.sm=(p.sm||0)-dt;if(p.sm<=0){p.sm=.05;G.fx.push({k:'smoke',x:p.x,y:p.y,z:1.0,t:0,dur:.7})}
@@ -1543,7 +1590,7 @@ const fmt=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':
 /* ================= תלת-ממד ================= */
 const has3D=typeof THREE!=='undefined';
 const TEAM_ACC=['#2f6df0','#e0402a','#aaaaaa','#e8c53a','#a05bd8'],TEAM_BODY=['#8b8667','#4f5b3b','#9a9a8a','#6b5d3c','#4a5560'],TEAM_D=['#625e48','#364027','#666','#4b4129','#333c44'],TEAM_C=['#a79c78','#6e5c3a','#888','#8a7a4a','#5f6c78'],TEAM_ROOF=['#2c4f8f','#8f3a2a','#666660','#a58a20','#6a3d96'];
-const B3H={oil:1.2,house:1,tower:2.8,mgnest:.4,shipyard:1.3,cy:2.4,hq:2.3,power:1.4,ref:.9,barracks:1.2,factory:1.1,radar:1.4,helipad:.25,turret:.5,aasite:.5,sam:.7,artbat:.7,cpost:1.4,bunker:.5};
+const B3H={oil:1.2,house:1,tower:2.8,mgnest:.4,cuas:.5,shipyard:1.3,cy:2.4,hq:2.3,power:1.4,ref:.9,barracks:1.2,factory:1.1,radar:1.4,helipad:.25,turret:.5,aasite:.5,sam:.7,artbat:.7,cpost:1.4,bunker:.5};
 function initGL(){
   if(!has3D||R)return;
   try{
@@ -1705,7 +1752,7 @@ const U_aa0b=addS(U_aa0,[['c',-.3,.5,.14,.006,.4,0,'#222']]);
 const U_aa1b=addS(U_aa1,[['b',0,.215,.0,.6,.005,.2,'C'],['c',-.4,.36,.12,.006,.4,0,'#222']]);
 const U_harvb=addS(U_harv,[['b',.52,.2,0,.07,.16,.42,'#555'],['b',.5,.1,0,.1,.04,.44,'#444'],['c',.28,.66,.17,.02,.22,0,'#222'],['b',.42,.5,.0,.02,.1,.3,'#2a3a4a'],['b',-.12,.6,0,.5,.02,.4,'#b89530']]);
 const U_truckb=addS(U_truck,[['b',-.14,.64,0,.64,.02,.46,'#6b7255'],['c',.3,.66,.15,.012,.2,0,'#222'],['b',.42,.42,0,.02,.1,.3,'#2a3a4a']]);
-const M3U={rifle:V2(U_rifle0,U_rifle1),at:V2(U_at0,U_at1),eng:U_eng,hum:V2(U_hum0b,U_hum1),ifv:V2(U_ifv0b,U_ifv1b),tank:V2(U_tank0,U_tank1),arty:V2(U_arty0,U_arty1),aa:V2(U_aa0b,U_aa1b),harv:U_harvb,truck:U_truckb,heli:V2(U_apache,U_hind),chinook:V2(U_ch47,U_mi26),fighter:V2(U_f35n,U_mig35n),scout:V2(U_shadow,U_orlan),kamikaze:V2(U_switch,U_lancet)};
+const M3U={rifle:V2(U_rifle0,U_rifle1),at:V2(U_at0,U_at1),eng:U_eng,hum:V2(U_hum0b,U_hum1),ifv:V2(U_ifv0b,U_ifv1b),tank:V2(U_tank0,U_tank1),arty:V2(U_arty0,U_arty1),aa:V2(U_aa0b,U_aa1b),ew:V2(U_hum0b,U_hum1),harv:U_harvb,truck:U_truckb,heli:V2(U_apache,U_hind),chinook:V2(U_ch47,U_mi26),fighter:V2(U_f35n,U_mig35n),scout:V2(U_shadow,U_orlan),kamikaze:V2(U_switch,U_lancet)};
 
 const foam=(L,W)=>['b',0,.012,0,L,.012,W,'#c9dde8'];
 const U_landing=()=>({s:[foam(1.4,.62),['b',0,.1,0,1.25,.12,.5,'#6b7260'],['b',.66,.14,0,.12,.14,.46,'#555',[0,0,-.45]],['b',-.05,.2,0,.8,.06,.42,'#59604f'],['b',.05,.26,.13,.5,.1,.08,'B'],['b',.05,.26,-.13,.5,.1,.08,'B'],['b',-.5,.3,0,.26,.22,.4,'#6b7260'],['b',-.5,.42,0,.28,.03,.42,'T'],['x',.3,.34,0,.02,.3,0,'#222'],['b',-.1,.12,.27,1.1,.02,.03,'T']]});
@@ -1727,6 +1774,7 @@ const M3B={
  radar:()=>({s:[SL(2,2),['b',1,.3,1,1.3,.5,1.3,'#a9a99a'],['b',1,.58,1,1.4,.08,1.4,'R'],['c',1,.9,1,.06,.6,0,'#888']],r:{v:[1,1.25,1],p:[['b',0,0,0,1.0,.07,.5,'#e6e6e6'],['b',0,.1,0,.1,.2,.1,'T']]}}),
  helipad:()=>({s:[['b',3,.03,1.5,5.95,.06,2.95,'#52554d'],['b',3,.07,.55,5.9,.04,.8,'#2f3234'],['b',3,.095,.55,5.2,.012,.05,'#eee'],['b',1.0,.095,.55,.5,.012,.5,'#ddd'],['b',5.0,.095,.55,.5,.012,.5,'#ddd'],['b',.25,.095,.55,.08,.012,.6,'#ddd'],['b',5.75,.095,.55,.08,.012,.6,'#ddd'],['b',.8,.095,.55,.5,.012,.05,'#eee'],['b',2.2,.095,.55,.5,.012,.05,'#eee'],['b',3.6,.095,.55,.5,.012,.05,'#eee'],['b',3,.07,1.2,5.8,.03,.12,'#44484a'],['b',1.2,.08,2.0,.9,.02,.7,'#3d4043'],['b',2.4,.08,2.0,.9,.02,.7,'#3d4043'],['b',3.6,.08,2.0,.9,.02,.7,'#3d4043'],['b',1.2,.1,2.0,.4,.012,.4,'T'],['b',2.4,.1,2.0,.4,.012,.4,'T'],['b',3.6,.1,2.0,.4,.012,.4,'T'],['b',5.2,.42,2.3,1.3,.7,1.1,'#8d9288'],['b',5.2,.8,2.3,1.35,.06,1.15,'R'],['b',5.2,.35,2.9,.9,.5,.04,'#2b2e30'],['c',.5,.5,2.45,.11,1.0,0,'#9aa09a'],['b',.5,1.1,2.45,.42,.26,.42,'#1b2a38'],['b',.5,1.26,2.45,.5,.06,.5,'R'],['c',.5,1.5,2.45,.01,.4,0,'#ccc'],['b',.5,1.44,2.45,.1,.05,.05,'T']]}),
  turret:()=>({s:[['c',.5,.12,.5,.34,.24,0,'#6c6f64'],['b',.5,.28,.5,.62,.07,.62,'#55584f']],t:{v:[.5,.42,.5],p:[['b',0,0,0,.4,.2,.36,'R'],['x',.4,.02,0,.04,.6,0,'#222'],['b',-.1,.12,0,.1,.04,.14,'T']]}}),
+ cuas:()=>({s:[['c',.5,.12,.5,.34,.24,0,'#6c6f64']],t:{v:[.5,.3,.5],p:[['b',0,0,0,.24,.18,.22,'R'],['x',.4,.08,0,.03,.6,0,'#222'],['b',-.12,.22,0,.04,.16,.2,'#ddd']]}}),
  aasite:()=>({s:[['c',.5,.12,.5,.34,.24,0,'#6c6f64']],t:{v:[.5,.3,.5],p:[['b',0,0,0,.22,.14,.3,'R'],['b',.14,.1,.14,.46,.09,.09,'#333'],['b',.14,.1,-.14,.46,.09,.09,'#333'],['s',-.1,.14,0,.09,0,0,'#ddd']]}}),
  sam:()=>({s:[SL(2,2),['b',1,.2,1,1.6,.2,1.2,'#6d6f62'],['b',.4,.15,.4,.3,.2,.3,'T']],t:{v:[1,.45,1],p:[['b',0,0,0,.5,.2,.6,'R'],['x',.4,.12,.2,.07,1.0,0,'#c9c9bb'],['x',.4,.12,-.2,.07,1.0,0,'#c9c9bb'],['x',.4,.3,0,.07,1.0,0,'#c9c9bb']]}}),
  artbat:()=>({s:[SL(2,2),['b',1,.2,1,1.8,.3,1.8,'#77796c'],['b',1,.4,.15,1.8,.18,.12,'#8f8f7a'],['b',1,.4,1.85,1.8,.18,.12,'#8f8f7a'],['b',.15,.4,1,.12,.18,1.6,'#8f8f7a'],['b',1.85,.4,1,.12,.18,1.6,'#8f8f7a'],['b',.5,.45,.5,.3,.18,.3,'T']],t:{v:[1,.55,1],p:[['b',0,0,0,.8,.3,.6,'R'],['x',.9,.06,0,.085,1.5,0,'#2a2a2a'],['b',-.2,.18,0,.3,.04,.3,'T']]}}),
@@ -1932,6 +1980,10 @@ const BN={
    t:{v:[.5,.3,.5],p:F(cyl('',0,-.12,0,.02,.24,'#3a3c3a'),bx('st',0,0,0,.26,.07,.07,'#33363a'),bx('st',.08,.05,0,.02,.2,.3,'#6d7360'),pipe('x',.28,.01,0,.014,.36,'#222'),bx('',-.02,-.03,.07,.1,.08,.06,'#5d6240'),bx('',-.17,-.01,0,.08,.03,.03,'#222'))}}),
  turret:s=>({s:F(cyl('cn',.5,.1,.5,.46,.2,'#9b978b'),cyl('cn',.5,.23,.5,.38,.08,'#87847a'),cyl('st',.5,.29,.5,.27,.05,'#5b5f58'),[0,1,2,3,4,5,6,7].map(i=>cyl('',.5+Math.cos(i*.785)*.33,.275,.5+Math.sin(i*.785)*.33,.018,.02,'#3a3c3a')),stripe(.5,.12,.965,.16,.06)),
    t:{v:[.5,.42,.5],p:F(Pm('st','f',0,-.1,0,[[-.3,0],[.26,0],[.3,.08],[.12,.21],[-.24,.21],[-.32,.1]],.4,0,s===1?'#66705a':'#9c9172'),bx('st',.3,.0,0,.12,.13,.16,'#54584f'),pipe('x',.62,.01,0,.03,.6,'#4d514b'),pipe('x',.93,.01,0,.042,.1,'#3a3d39'),cyl('st',-.08,.13,.08,.07,.04,'#575b52'),bx('gl',.12,.12,-.1,.08,.06,.08,GLS),bx('st',-.22,.12,0,.1,.02,.3,'T'),cyl('',-.22,.3,-.12,.006,.36,'#222'))}}),
+ cuas:s=>({s:F(cyl('cn',.5,.08,.5,.46,.16,'#9b978b'),cyl('st',.5,.2,.5,.26,.08,'#5b5f58'),bags(.5,.9,5),crate(.16,.2,.12,'#5d6240',.1),stripe(.5,.1,.985,.16,.05)),
+   t:{v:[.5,.34,.5],p:F(cyl('st',0,-.06,0,.17,.1,'#54584f'),bx('st',-.04,.08,0,.3,.24,.26,s===1?'#66705a':'#9c9172'),bx('st',.13,.08,0,.08,.14,.16,'#4d524a',[0,0,.3]),
+     [-.045,.045].map(z=>[Pm('st','x',.38,.17,z,.02,.5,0,'#33363a',[0,0,.3]),Pm('','x',.6,.24,z,.032,.07,0,'#1d1f20',[0,0,.3])]),
+     bx('st',-.04,.08,.18,.2,.16,.09,'#565a53'),mast(-.14,.2,0,.2),bx('st',-.14,.42,0,.05,.17,.26,'#cfd1cc',[0,0,-.15]),bx('st',.02,.24,-.1,.08,.08,.08,'#22282c'),bx('st',-.17,.2,.1,.02,.05,.06,'T'),mast(.02,.2,.1,.42),mast(-.02,.2,-.12,.36))}}),
  aasite:s=>({s:F(cyl('cn',.5,.08,.5,.46,.16,'#9b978b'),cyl('st',.5,.2,.5,.24,.08,'#5b5f58'),bags(.5,.9,5),stripe(.5,.1,.985,.16,.05)),
    t:{v:[.5,.34,.5],p:F(cyl('st',0,-.06,0,.14,.1,'#54584f'),bx('st',0,.04,0,.2,.16,.12,s===1?'#66705a':'#9c9172'),[-1,1].map(k=>[bx('st',.06,.12,k*.17,.52,.2,.16,s===1?'#66705a':'#9c9172',[0,0,.32]),[0,1].map(i=>[-1,1].map(j=>Pm('','x',.31+i*-.025,.155+i*.09,k*.17+j*.04,.028,.05,0,'#ddd8c8',[0,0,.32])))]),bx('st',-.1,.24,0,.03,.16,.16,'#cfd1cc'),bx('st',-.12,.24,0,.02,.05,.17,'T'))}}),
  sam:s=>({s:F(base(2,2),bags(1,1.88,9),bags(.13,1,8,1),bags(1.87,1,8,1),cyl('cn',1,.1,1,.62,.1,'#8f8b80'),cyl('st',1,.2,1,.34,.12,'#565a53'),bx('st',.42,.26,.35,.4,.34,.3,'#6f7a68'),mast(.42,.35,.42,.6),crate(1.6,.35,.18),stripe(1,.28,1.95,.3,.05)),
@@ -2130,6 +2182,10 @@ V.carrier=s=>{const c=HC(s),d=HD(s);const dk=[[1.86,-.12],[1.86,.2],[1.5,.42],[.
    mastS(-.36,.79,.4).flat(9).length?FL(mastS(-.36,.79,.4)).map(p=>{p=p.slice();if(p[0]==='P')p[4]=p[4].map(q=>[q[0],q[1],q[2]+.41]);else p[3]+=.41;return p}):[],sp('st',-.24,.84,.41,.05,'#e6e8e6'),bx('st',-.6,.86,.41,.02,.1,.2,'#d3d6d4'),T_(-.4,.793,.41,.1,.006,.12),T_(-.4,.63,.332,.3,.04,.006),
    pm.map(z=>[N(8).map(i=>bx('hl',-1.4+i*.36,.27,z*.41,.16,.05,.05,d))]),[[-1.55,-.32],[1.35,-.22],[-1.6,.36]].map(q=>[cy('c','st',q[0],.39,q[1],.035,.04,'#c9cccb'),sp('st',q[0],.44,q[1],.032,'#e9eae6'),cy('x','',q[0]+.06,.42,q[1],.007,.08,BLK,null,6)]),
    bx('st',-.75,.39,.38,.08,.04,.04,'#d9a62c'),bx('st',-.1,.39,.42,.07,.04,.04,'#d9a62c'),bx('st',.05,.39,.42,.06,.035,.04,'#b8bbb8'))}};
+V.ew=s=>{const h=V.hum(s),B=BC(s),D=DC(s);
+  h.s.push(...FL(bx('cm',-.27,.46,0,.36,.2,.36,B),bx('st',-.27,.57,0,.38,.02,.38,D),pm.map(z=>bx('st',-.27,.45,z*.185,.26,.12,.012,D)),T_(-.27,.585,-.1,.12,.01,.1),ant(-.42,.57,.13,.34),ant(-.42,.57,-.13,.28),ant(-.12,.57,.14,.22)));
+  h.t={v:[-.27,.6,0],p:FL(cy('c','st',0,.03,0,.05,.07,D,null,14),bx('st',.03,.15,0,.05,.2,.3,'#cfd1cc',[0,0,.12]),N(4).map(i=>bx('',.058,.09+i*.042,0,.008,.012,.26,'#5b6066',[0,0,.12])),bx('st',-.04,.13,0,.06,.1,.12,'#4d524a'),pm.map(z=>cy('x','',.1,.06,z*.1,.012,.16,BLK,null,8)))};
+  return h};
 Object.assign(M3U,V);
 }
 const mesh3=g=>{const m=new THREE.Mesh(g,g.userData.mats||R.mat);m.castShadow=m.receiveShadow=true;return m};
@@ -2391,8 +2447,12 @@ function overlay(){
   if(!G||!R)return;
   const poly=(pts,fill,stroke,lw)=>{c.beginPath();for(let i=0;i<pts.length;i++){if(i)c.lineTo(pts[i][0],pts[i][1]);else c.moveTo(pts[i][0],pts[i][1])}c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||2;c.stroke()}};
   const circ=(x,y,r,h)=>{const pts=[];for(let i=0;i<16;i++){const a=i/16*6.283;pts.push(w2s(x+Math.cos(a)*r,y+Math.sin(a)*r,h))}return pts};
+  // קשת הגנה: טווח ירי ויירוט (צהוב), טווח שיבוש (תכלת)
+  const arc=(x,y,r,col,al)=>{c.save();c.beginPath();const z=[];for(let i=0;i<48;i++){const a=i/48*6.2832;z.push(w2s(x+Math.cos(a)*r,y+Math.sin(a)*r,.05))}z.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.globalAlpha=.09*al;c.fillStyle=col;c.fill();c.globalAlpha=.95*al;c.strokeStyle=col;c.lineWidth=2;c.setLineDash([9,6]);c.stroke();c.restore()};
+  const arcs=(d,x,y,al)=>{if(d.jam)arc(x,y,d.jam,'#5fd8ff',al);if(d.r)arc(x,y,d.r,d.jam?'#ff8a5c':'#ffd84a',al)};
+  if(G.place&&B[G.place].cat==='def')for(const b of G.blds)if(!b.dead&&b.team===0&&B[b.t].cat==='def')arcs(B[b.t],...pos(b),.4);
   for(const e of G.sel){
-    if(e.dead)continue;
+    if(e.dead)continue;if(e.k==='b'?B[e.t].cat==='def':U[e.t].wp==='aa'||U[e.t].jam)arcs(DEF(e),...pos(e),G.sel.length>3?.4:1);
     if(e.k==='u')poly(circ(e.x,e.y,U[e.t].sz/T+.16,.03),'rgba(159,211,86,.10)','#9fd356',2);
     else{const d=B[e.t];poly([w2s(e.x-.08,e.y-.08,.03),w2s(e.x+d.bw+.08,e.y-.08,.03),w2s(e.x+d.bw+.08,e.y+d.bh+.08,.03),w2s(e.x-.08,e.y+d.bh+.08,.03)],'rgba(159,211,86,.12)','#9fd356',2)}
   }
@@ -2421,7 +2481,7 @@ function overlay(){
   if(G.place){
     const d=B[G.place];let wx,wy;
     if(G.ghostC){wx=G.ghostC[0];wy=G.ghostC[1]}else if(G.mx){const w=s2w(G.mx,G.my);wx=w[0];wy=w[1]}
-    if(wx!=null){const x=Math.round(wx/T-d.bw/2),y=Math.round(wy/T-d.bh/2),ok=canPlace(G.place,x,y);
+    if(wx!=null){const x=Math.round(wx/T-d.bw/2),y=Math.round(wy/T-d.bh/2),ok=canPlace(G.place,x,y);if(d.cat==='def')arcs(d,x+d.bw/2,y+d.bh/2,1);
       poly([w2s(x,y,.05),w2s(x+d.bw,y,.05),w2s(x+d.bw,y+d.bh,.05),w2s(x,y+d.bh,.05)],ok?'rgba(80,220,80,.45)':'rgba(230,60,50,.45)',ok?'#6f6':'#f66',2)}
   }
   if(G.strike&&G.mx){const w=s2t(G.mx,G.my);poly(circ(w[0],w[1],2.2,.04),'rgba(255,80,50,.15)','#ff5a3c',2)}
@@ -2576,8 +2636,8 @@ function skMenu(){
   $('skGo').onclick=()=>{save();const L=SKO.lv.slice(0,mx);MIS[8]=makeSkirmish({bots:L.filter(x=>x),cols:L.map((l,i)=>l?i:-1).filter(x=>x>=0),map:SKO.map,pos:SKO.pos});startMission(8)};$('mMenu').onclick=menu;
 }
 function mapMenu(){
-  const F=[['','הכל'],['S','קטנה'],['M','בינונית'],['L','גדולה'],['X','ענקית'],['2','2 שחקנים'],['3','3'],['4','4']];
-  const L=MAPL.filter(m=>!SKO.f||(+SKO.f?m.pl===+SKO.f:m.sz===SKO.f));
+  const F=[['','הכל'],['S','קטנה'],['M','בינונית'],['L','גדולה'],['X','ענקית'],['N','🌊 ימיות'],['2','2 שחקנים'],['3','3'],['4','4']];
+  const L=MAPL.filter(m=>!SKO.f||(SKO.f==='N'?mapDef(m.i).nav:+SKO.f?m.pl===+SKO.f:m.sz===SKO.f));
   showModal(`<h2>🗺 בחירת מפה</h2><div class="row" style="margin-top:4px;gap:5px">${F.map(f=>`<button class="b sm ${SKO.f===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>`+
     `<p class="sub">${L.length} מפות. המספרים הם נקודות היציאה, והריבועים הצהובים הם בארות נפט.</p><div class="mgr">${L.map(m=>`<button class="mcd ${SKO.map===m.i?'on':''}" data-mp="${m.i}"><canvas data-cv="${m.i}" width="160" height="160"></canvas><b>${m.n}</b><span>${MSZ[m.sz][1]} · ${m.pl} שחקנים</span></button>`).join('')}</div>`+
     `<div class="row"><button class="b" id="mMenu">חזרה</button></div>`);

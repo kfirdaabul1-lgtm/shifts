@@ -6,14 +6,16 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 const NAMES=['דניאל','נועה','איתי','מאיה','יונתן','שירה','עומר','טליה','רון','ליאור','אביגיל','גיא','הילה','נדב','רותם','אלון','יעל','עידו','שקד','מתן','דנה','אסף','כרמל','ברק','אורי','ענבר','תומר','ליה','שגיא','נטע'];
 const UP={
-  land:{ic:'🏞️',n:'הרחבת המתחם',max:4,base:45,d:l=>`מתחם בגודל ${l}. +${(l-1)*4} מקומות, +${(l-1)*2} אוכל ומים בבוקר`},
+  land:{ic:'🏞️',n:'הרחבת המתחם',max:4,base:45,d:l=>`מתחם בגודל ${l}. +${(l-1)*4} מקומות${unlockedAt(l).length?`. פותח לבנייה: ${unlockedAt(l).join(', ')}`:''}`},
   wall:{ic:'🧱',n:'חומה',max:6,base:30,d:l=>`חוזק ${wallMax(l)}. ${l<3?'עץ':l<5?'אבן':'פלדה'}`},
   tower:{ic:'🗼',n:'מגדלי שמירה',max:4,base:40,d:l=>l?`${l} מגדלים שיורים לבד`:'מגדל שיורה לבד, בלי אנשים'},
   gun:{ic:'🔫',n:'נשקייה',max:5,base:35,d:l=>`נזק של שומרים ושלך: דרגה ${l}`},
   house:{ic:'🛏️',n:'מגורים',max:6,base:25,d:l=>`מקום ל-${capOf(l)} אנשים`},
-  farm:{ic:'🌱',n:'חממה',max:5,base:25,d:l=>`+${l*2} אוכל בכל בוקר`},
-  well:{ic:'🚰',n:'באר ומשאבה',max:5,base:25,d:l=>`+${l*2} מים בכל בוקר`},
+  farm:{ic:'🌱',n:'חממה',max:5,base:25,d:l=>`+${l*2} אוכל בכל בוקר, ומקום ל-${l} גננים (+3 לכל גנן)`},
+  well:{ic:'🚰',n:'באר ומשאבה',max:5,base:25,d:l=>`+${l*2} מים בכל בוקר, ומקום ל-${l} שואבים (+3 לכל שואב)`},
   shop:{ic:'🪚',n:'סדנה',max:5,base:30,d:l=>`+${l*6} חומרים בכל בוקר`},
+  kitchen:{ic:'🍲',n:'מטבח',max:3,base:25,d:l=>`${l===1?'מקום לטבח אחד':`מקום ל-${l} טבחים`}. כל טבח חוסך עד 3 מנות אוכל ביום`},
+  wire:{ic:'⛓️',n:'תיל ומלכודות',max:3,base:30,d:l=>`זומבים נתקעים ליד החומה: איטיים ב-${l*18}% ונפגעים`},
   fuel:{ic:'⛽',n:'מאגר דלק',max:5,base:30,d:l=>`מחזיק עד ${fuelCap(l)} ⛽ לרכבים${l>1?`, ומוסיף ${l-1} ⛽ בכל בוקר`:''}`},
   clinic:{ic:'⛑️',n:'מרפאה',max:3,base:35,d:l=>l?`פצועים מחלימים מהר (דרגה ${l})`:'מקצרת את זמן ההחלמה'},
   radio:{ic:'📻',n:'מכשיר קשר',max:3,base:40,d:l=>l?`סיכוי ${l*25}% לניצול בשער בכל בוקר`:'מושך ניצולים למחנה'},
@@ -42,13 +44,23 @@ let S, zs=[], shots=[], fx=[], spawnLeft=0, spawnT=0, tab='base', paused=false, 
 function wallMax(l){return 120+(l-1)*130}
 function capOf(l){return 6+(l-1)*3+((S&&S.up.land||1)-1)*4}
 const homeMax=300;
+/* camp size needed before a building can be put up */
+const REQ={farm:1,well:1,house:1,kitchen:1,wire:1,fuel:2,shop:2,gun:2,clinic:3,radio:3};
+const unlockedAt=l=>Object.keys(REQ).filter(k=>REQ[k]===l&&l>1).map(k=>UP[k].n);
+const locked=k=>(REQ[k]||1)>S.up.land;
+/* camp jobs: slots come from the building */
+const JOBS={guard:{ic:'💂',n:'שומר',t:'יורה על זומבים בלילה'},gardener:{ic:'🌱',n:'גנן',t:'+3 אוכל בבוקר',b:'farm'},water:{ic:'🚰',n:'שואב מים',t:'+3 מים בבוקר',b:'well'},
+  cook:{ic:'🍲',n:'טבח',t:'חוסך עד 3 מנות אוכל',b:'kitchen'},builder:{ic:'🔨',n:'בנאי',t:'מתקן 10% מהחומה בבוקר',max:3},rest:{ic:'😴',n:'מנוחה',t:'לא עובד'}};
+const slots=j=>JOBS[j].b?S.up[JOBS[j].b]:JOBS[j].max||99;
+const inJob=j=>S.ppl.filter(p=>p.job===j).length;
+const workers=j=>S.ppl.filter(p=>p.job===j&&!p.away&&!p.hurt).length;
 function fuelCap(l){return 5+l*5}
-function migrate(){S.up.land=S.up.land||1;S.up.fuel=S.up.fuel||1;if(S.fuel==null)S.fuel=6;S.hero=S.hero||{hurt:0}}
+function migrate(){S.up.land=S.up.land||1;S.up.fuel=S.up.fuel||0;S.up.kitchen=S.up.kitchen||0;S.up.wire=S.up.wire||0;if(S.fuel==null)S.fuel=6;S.hero=S.hero||{hurt:0}}
 const heroAway=()=>S.trips.some(t=>t.hero);
 function person(){const used=new Set(S.ppl.map(p=>p.name));const free=NAMES.filter(n=>!used.has(n));
   return {id:++S.nid,name:free.length?free[rint(0,free.length-1)]:'ניצול '+S.nid,job:'guard',hurt:0,away:false,cd:0}}
-function fresh(){S={day:1,night:false,t:0,food:24,water:24,mat:45,fuel:6,hero:{hurt:0},gren:2,gear:0,nid:0,ppl:[],
-  up:{land:1,fuel:1,wall:1,tower:0,gun:1,house:1,farm:1,well:1,shop:0,clinic:0,radio:0},wall:wallMax(1),home:homeMax,
+function fresh(){S={day:1,night:false,t:0,food:24,water:24,mat:75,fuel:0,hero:{hurt:0},gren:2,gear:0,nid:0,ppl:[],
+  up:{land:1,fuel:0,kitchen:0,wire:0,wall:1,tower:0,gun:1,house:1,farm:0,well:0,shop:0,clinic:0,radio:0},wall:wallMax(1),home:homeMax,
   visits:{},trips:[],kills:0,final:false,won:false};
   for(let i=0;i<4;i++)S.ppl.push(person());zs=[];shots=[];fx=[];spawnLeft=0;sel=null}
 function save(){if(!playing)return;try{localStorage.setItem(KEY,JSON.stringify({S,zs,spawnLeft}))}catch(e){}}
@@ -71,14 +83,14 @@ const homePpl=()=>S.ppl.filter(p=>!p.away);
 function guardPos(i,n){const a=-Math.PI/2+i*TAU/Math.max(n,1);const k=WR()*.84/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return[C0+Math.cos(a)*k,C0+Math.sin(a)*k]}
 const towerPos=i=>{const W=WR();return[[C0-W,C0-W],[C0+W,C0+W],[C0+W,C0-W],[C0-W,C0+W]][i]};
 
-function startNight(){if(S.night||!playing)return;S.snap=null;S.snap=JSON.stringify(S);S.night=true;S.t=0;spawnLeft=S.final?100:Math.min(90,4+S.day*4);spawnT=.5;
+function startNight(){if(S.night||!playing)return;S.snap=null;S.snap=JSON.stringify(S);S.night=true;S.t=0;spawnLeft=S.final?65:Math.min(70,4+S.day*3);spawnT=.5;
   toast(S.final?'📡 השידור יצא... כל הזומבים בדרך! החזק מעמד!':`🌙 לילה ${S.day}: ${spawnLeft} זומבים מתקרבים`);beep(110,.6,.09,'sawtooth');setTab('base')}
 function spawn(){const side=rint(0,3),E=WR()+rnd(110,150),p=C0+rnd(-E,E),lo=C0-E,hi=C0+E;
   const [x,y]=side===0?[p,lo]:side===1?[hi,p]:side===2?[p,hi]:[lo,p];
   const d=S.final?14:S.day, roll=Math.random();
   const kind=d>=6&&roll<.1?'big':d>=3&&roll<.3?'fast':'norm';
-  const hp=(26+d*8)*(kind==='big'?3.5:kind==='fast'?.6:1);
-  zs.push({x,y,hp,max:hp,kind,v:(kind==='fast'?34:kind==='big'?11:19)*rnd(.85,1.15),dmg:(kind==='big'?12:4)+d*.45,w:rnd(0,TAU),in:false})}
+  const hp=(24+d*6.5)*(kind==='big'?3.5:kind==='fast'?.6:1);
+  zs.push({x,y,hp,max:hp,kind,v:(kind==='fast'?34:kind==='big'?11:19)*rnd(.85,1.15),dmg:(kind==='big'?12:4)+d*.35,w:rnd(0,TAU),in:false})}
 function hit(z,d){z.hp-=d;fx.push({x:z.x+rnd(-3,3),y:z.y+rnd(-3,3),t:.35,c:'#8fbf3a',r:2.5});
   if(z.hp<=0){const i=zs.indexOf(z);if(i>=0){zs.splice(i,1);S.kills++;fx.push({x:z.x,y:z.y,t:6,c:'#3d5a1f',r:z.kind==='big'?11:7,pool:1})}}}
 function nearest(x,y,range){let best=null,bd=range*range;for(const z of zs){const d=(z.x-x)**2+(z.y-y)**2;if(d<bd){bd=d;best=z}}return best}
@@ -95,11 +107,12 @@ function step(dt){
   for(const f of fx)f.t-=dt;fx=fx.filter(f=>f.t>0);for(const s of shots)s.t-=dt;shots=shots.filter(s=>s.t>0);
   if(!S.night){if(S.t>=DAY)startNight();return}
   spawnT-=dt;if(spawnLeft>0&&spawnT<=0){spawn();spawnLeft--;spawnT=S.final?.45:clamp(1.5-S.day*.08,.5,1.5)}
-  for(const z of zs){
+  for(const z of zs.slice()){
     const dx=C0-z.x,dy=C0-z.y,cheb=Math.max(Math.abs(dx),Math.abs(dy));
     const W=WR(),stop=z.in?28:(S.wall>0?W+9:28);
     z.w+=dt*7;
-    if(cheb>stop){const d=Math.hypot(dx,dy);z.x+=dx/d*z.v*dt;z.y+=dy/d*z.v*dt}
+    const snag=S.up.wire&&!z.in&&cheb<W+40;if(snag){z.hp-=S.up.wire*2.2*dt;if(z.hp<=0){hit(z,0);continue}}
+    if(cheb>stop){const d=Math.hypot(dx,dy),v=z.v*(snag?1-S.up.wire*.18:1);z.x+=dx/d*v*dt;z.y+=dy/d*v*dt}
     else if(!z.in&&S.wall>0){S.wall=Math.max(0,S.wall-z.dmg*dt);if(S.wall===0){toast('💥 החומה נפרצה!');beep(70,.5,.12,'sawtooth')}}
     else{S.home-=z.dmg*dt;if(S.home<=0){S.home=0;return lose('הזומבים פרצו למקלט.')}}
     if(cheb<=W-4)z.in=true;
@@ -116,10 +129,12 @@ function dawn(){
   S.night=false;S.t=0;morning()}
 function morning(){
   S.day++;const u=S.up,rep=[];
-  const food=u.farm*2+((u.land||1)-1)*2,water=u.well*2+((u.land||1)-1)*2,mat=u.shop*6;S.food+=food;S.water+=water;S.mat+=mat;S.fuel=Math.min(fuelCap(u.fuel),S.fuel+u.fuel-1);S.hero.hurt=Math.max(0,S.hero.hurt-1);
+  const gard=Math.min(workers('gardener'),u.farm),pump=Math.min(workers('water'),u.well),cooks=Math.min(workers('cook'),u.kitchen),bld=Math.min(workers('builder'),3);
+  const food=u.farm*2+gard*3,water=u.well*2+pump*3,mat=u.shop*6;S.food+=food;S.water+=water;S.mat+=mat;S.fuel=Math.min(fuelCap(u.fuel),S.fuel+Math.max(0,u.fuel-1));S.hero.hurt=Math.max(0,S.hero.hurt-1);
   rep.push(`ייצור: 🥫${food} 💧${water} 🧱${mat}`);
-  const n=S.ppl.length,sf=Math.max(0,n-S.food),sw=Math.max(0,n-S.water);S.food=Math.max(0,S.food-n);S.water=Math.max(0,S.water-n);
-  rep.push(`האנשים אכלו ושתו: ${n} מנות`);
+  const n=S.ppl.length,eat=n-Math.min(cooks*3,Math.floor(n*.4)),sf=Math.max(0,eat-S.food),sw=Math.max(0,n-S.water);S.food=Math.max(0,S.food-eat);S.water=Math.max(0,S.water-n);
+  rep.push(`אכלו ${eat} מנות ושתו ${n}${cooks?` (הטבחים חסכו ${n-eat})`:''}`);
+  if(bld){S.wall=Math.min(wallMax(u.wall),S.wall+wallMax(u.wall)*.1*bld);rep.push('🔨 הבנאים תיקנו את החומה')}
   const short=Math.max(sf,sw);
   if(short){const gone=Math.ceil(short/3);for(let i=0;i<gone;i++){const h=homePpl();if(!h.length)break;const p=h[rint(0,h.length-1)];S.ppl.splice(S.ppl.indexOf(p),1);rep.push(`⚠️ ${p.name} עזב/ה: חסר ${sf?'אוכל':'מים'}`)}}
   for(const p of S.ppl)if(p.hurt){p.hurt=Math.max(0,p.hurt-1);if(!p.hurt)rep.push(`${p.name} החלים/ה`)}
@@ -140,11 +155,12 @@ const injuryP=(l,n,car,hero)=>clamp((l.r*1.25-power(n))/(l.r*1.25)*.5+.04,.04,.6
 const FUEL={houses:1,gas:8,factory:4,police:3,army:8,mall:4,farm:2,camp:2,tower:2};
 const fuelCost=l=>Math.ceil(l.t/20);
 function send(id,n,car,hero){
+  if(car&&!S.up.fuel)return;
   const l=L[id];const free=S.ppl.filter(p=>!p.away&&!p.hurt);
   if(!l||!visible(id)||n<1||n>free.length||S.trips.some(t=>t.id===id))return;
   if(car&&S.fuel<fuelCost(l))return;if(hero&&(heroAway()||S.hero.hurt))return;
   if(car)S.fuel-=fuelCost(l);
-  const crew=free.slice(-n);crew.forEach(p=>p.away=true);
+  const rank=p=>p.job==='rest'?2:p.job==='guard'?1:0;const crew=[...free].sort((a,b)=>rank(a)-rank(b)).slice(-n);crew.forEach(p=>p.away=true);
   const dur=Math.round(l.t*(car?.4:1));S.trips.push({id,who:crew.map(p=>p.id),left:dur,dur,car:!!car,hero:!!hero});toast(`${car?'🚗':'🚶'} ${n}${hero?' + הגיבור':''} יצאו אל ${l.n}`);save();render()}
 function arrive(tr){
   S.trips.splice(S.trips.indexOf(tr),1);const l=L[tr.id];
@@ -166,14 +182,14 @@ function arrive(tr){
   if(v===0&&l.to.length)lines.push('🗺️ התגלו מקומות חדשים');
   toast(`✅ חזרו מ${l.n}: 🥫${f} 💧${w} 🧱${m}${fu>0?` ⛽${fu}`:''}`);lines.forEach(toast);beep(740,.12);
   save();
-  if(l.goal&&v===0&&!S.won){S.final=true;modal('<h1>📡 תחנת השידור</h1><p>שלחתם קריאת חילוץ. המסוקים יגיעו עם שחר, אבל השידור משך את כל הזומבים באזור.</p><p>תקנו את החומה, השאירו שומרים, והחזיקו מעמד בלילה האחרון.</p>',[['להתכונן',()=>{if(S.night){spawnLeft+=100;S.final=true}render()}]])}
+  if(l.goal&&v===0&&!S.won){S.final=true;modal('<h1>📡 תחנת השידור</h1><p>שלחתם קריאת חילוץ. המסוקים יגיעו עם שחר, אבל השידור משך את כל הזומבים באזור.</p><p>תקנו את החומה, השאירו שומרים, והחזיקו מעמד בלילה האחרון.</p>',[['להתכונן',()=>{if(S.night){spawnLeft+=65;S.final=true}render()}]])}
   render()}
 
 /* ---------- actions ---------- */
-const costOf=k=>Math.round(UP[k].base*Math.pow(1.6,S.up[k]-(['land','wall','gun','house','farm','well','fuel'].includes(k)?1:0)));
-const EXTRA={house:['food','water'],land:['food','water'],clinic:['water'],radio:['food'],farm:['water'],shop:['food'],fuel:['food']};
+const costOf=k=>Math.round(UP[k].base*Math.pow(1.6,S.up[k]-(['land','wall','gun','house'].includes(k)?1:0)));
+const EXTRA={house:['food','water'],land:['food','water'],clinic:['water'],radio:['food'],farm:['water'],shop:['food'],fuel:['food'],kitchen:['water']};
 function price(k){const c=costOf(k),p={mat:c,food:0,water:0};for(const r of EXTRA[k]||[])p[r]=Math.max(2,Math.round(c/12));return p}
-const canPay=k=>{if(S.up[k]>=UP[k].max)return false;const p=price(k);return S.mat>=p.mat&&S.food>=p.food&&S.water>=p.water};
+const canPay=k=>{if(S.up[k]>=UP[k].max||(!S.up[k]&&locked(k)))return false;const p=price(k);return S.mat>=p.mat&&S.food>=p.food&&S.water>=p.water};
 function upgrade(k){const u=UP[k];if(!canPay(k))return;const p=price(k);S.mat-=p.mat;S.food-=p.food;S.water-=p.water;
   const before=wallMax(S.up.wall);S.up[k]++;if(k==='wall')S.wall+=wallMax(S.up.wall)-before;
   toast(`⬆️ ${u.n}: דרגה ${S.up[k]}`);beep(520,.1);save();render()}
@@ -186,10 +202,10 @@ function grenade(x,y){if(S.gren<1||!zs.length)return;S.gren--;
 let lastTap=0;
 function tapAt(px,py){
   if(!playing||modalOpen)return;
-  if(!S.night){const t=(R3.tags||[]).find(q=>Math.abs(q.x-px)<q.w/2+6&&Math.abs(q.y-py)<q.h/2+6);
-    if(t){if(t.key==='map'||t.key==='crew')setTab(t.key);else building(t.key)}return}
+  if(!S.night){const k=hitBuilding(px,py);if(k){if(k==='map'||k==='crew')setTab(k);else building(k)}return}
   tapShoot(pickZombie(px,py))}
 function building(k){const u=UP[k],l=S.up[k],full=l>=u.max,p=full?null:price(k),ok=canPay(k);
+  if(!l&&locked(k))return modal(`<div class="big">🔒</div><h1>${u.n}</h1><p style="text-align:center">קודם צריך להרחיב את המחנה לדרגה ${REQ[k]}.</p>`,[['🏞️ להרחבת המתחם',()=>building('land')],['סגור',()=>{}]]);
   const chip=(ic,need,have)=>need?`<span class="${have<need?'no':''}">${ic} ${need}</span>`:'';
   modal(`<div class="big">${u.ic}</div><h1>${u.n}</h1><p style="text-align:center">${l?`דרגה ${l} מתוך ${u.max}<br>עכשיו: ${u.d(l)}`:'עוד לא נבנה'}${full?'':`<br><b>${l?'אחרי השיפור':'אחרי הבנייה'}: ${u.d(l+1)}</b>`}</p>`+
    (full?'<p style="text-align:center">✅ בדרגה הגבוהה ביותר</p>':`<div class="cost">${chip('🧱',p.mat,S.mat)}${chip('🥫',p.food,S.food)}${chip('💧',p.water,S.water)}</div>`+(ok?'':'<p style="text-align:center">חסרים מצרכים. שלחו צוות למסע דרך המפה.</p>')),
@@ -219,7 +235,10 @@ function goal(){
   if(!seen&&!S.trips.length)return['צעד ראשון: להביא אוכל ומים','פתחו את המפה, בחרו עיגול כתום ושלחו 2 אנשים','🗺️ למפה','map'];
   if(!S.trips.length&&free>=2&&left>18)return[S.food<n||S.water<n?'⚠️ חסר אוכל או מים!':'שלחו צוות למסע',prog,'🗺️ למפה','map'];
   if(miss>wallMax(S.up.wall)*.35&&S.mat>0)return['🧱 החומה פגועה','תקנו אותה לפני הלילה','תקן','fix'];
-  if(Object.keys(UP).some(has))return['אפשר לשפר מבנה','לחצו על שלט ירוק ⬆️ בתוך המחנה','',''];
+  if(!S.up.farm&&has('farm'))return['בנו חממה','בלי חממה אין אוכל בבוקר. לחצו על המגרש המסומן במחנה','',''];
+  if(!S.up.well&&has('well'))return['בנו באר','בלי באר אין מים בבוקר. לחצו על המגרש המסומן במחנה','',''];
+  if(workers('guard')>2&&['gardener','water','cook'].some(k=>inJob(k)<Math.min(slots(k),1)))return['יש עבודה פנויה','תנו לשורד תפקיד: גנן, שואב מים או טבח','👥 תפקידים','crew'];
+  if(Object.keys(UP).some(has))return['אפשר לשפר מבנה','לחצו על מבנה עם חץ ירוק ⬆️','',''];
   if(S.trips.length)return['🚶 הצוות בדרך',`חוזר בעוד ${Math.ceil(Math.max(...S.trips.map(t=>t.left)))} שניות. ${prog}`,'',''];
   return['אפשר להביא את הלילה',`או לחכות: הלילה מגיע בעוד ${Math.max(0,left)} שניות`,'🌙 לילה','night']}
 let goalAct='';
@@ -231,7 +250,7 @@ $('res').addEventListener('click',e=>{if(e.target.closest('#bCrew')){audio();set
 /* ---------- story + help ---------- */
 const STORY=[['🧟','מה קרה?','לפני שלושה שבועות פרצה מגפה. העיר מלאה זומבים. אתם <b>הגיבור</b>, בראש קבוצה קטנה של ניצולים שהתבצרה בכנסייה ישנה.'],
  ['📡','לאן רוצים להגיע?','בצפון יש <b>תחנת שידור</b>. אם תגיעו אליה ותשרדו עוד לילה אחד, יבואו מסוקים לחלץ את כולם. בשביל להגיע צריך לגלות את הדרך, מקום אחרי מקום.'],
- ['☀️','מה עושים ביום?','1. 🗺️ <b>מפה</b>: שולחים אנשים להביא אוכל, מים, חומרים וניצולים.<br>2. 🏗️ <b>מבנים</b>: לוחצים על שלט במחנה כדי לבנות או לשפר. שלט ירוק ⬆️ = יש מספיק מצרכים.<br>3. 🚗 למסע אפשר לצאת ברגל או ברכב (צריך ⛽), ואפשר לצאת עם הגיבור ולהילחם בדרך.<br>בכל בוקר כל אדם אוכל ושותה מנה אחת.'],
+ ['☀️','מה עושים ביום?','1. 🗺️ <b>מפה</b>: שולחים אנשים להביא אוכל, מים, חומרים וניצולים.<br>2. 🏗️ <b>מבנים</b>: בהתחלה יש רק כנסייה וחומה. בונים לבד, וכדי לפתוח עוד מבנים מרחיבים את המחנה.  לוחצים על מבנה במחנה (או על החומה) כדי לבנות או לשפר. חץ ירוק ⬆️ = יש מספיק מצרכים. מגרש מסומן בחבל = עוד לא נבנה.<br>3. 👥 <b>תפקידים</b>: לוחצים על הכנסייה ונותנים לשורדים עבודה: שומר, גנן, טבח ועוד.<br>4. 🚗 למסע אפשר לצאת ברגל או ברכב (צריך ⛽), ואפשר לצאת עם הגיבור ולהילחם בדרך.<br>בכל בוקר כל אדם אוכל ושותה מנה אחת.'],
  ['🌙','ומה בלילה?','הזומבים תוקפים. מי שנשאר במחנה שומר ויורה לבד, ואתם עוזרים: <b>נוגעים בזומבי</b> כדי לירות בו.<br>גרירה מסובבת את המצלמה, שתי אצבעות מקרבות.']];
 function story(i,done){const[ic,h,t]=STORY[i],last=i===STORY.length-1;
   modal(`<div class="big">${ic}</div><h1>${h}</h1><p>${t}</p>`,[[last?'יאללה, מתחילים':`הבא (${i+1}/${STORY.length})`,()=>last?done():story(i+1,done)],...(last?[]:[['דלג',done]])])}
@@ -239,7 +258,9 @@ $('bHelp').onclick=()=>{audio();if(!modalOpen)story(0,()=>{})};
 
 function render(){
   hud();goalBar();const p=$('panel');p.style.display=tab==='base'?'none':'block';$('panelX').style.display=tab==='base'?'none':'block';$('actions').style.display=tab==='base'?'flex':'none';
-  if(tab==='crew'){setHTML(p,`<h2>האנשים במחנה (${S.ppl.length})</h2><div class="card"><span class="tx">בכל בוקר כל אדם אוכל 🥫1 ושותה 💧1. שומרים יורים בלילה. מי שנח לא נלחם.</span></div>`+S.ppl.map(q=>`<div class="card"><span class="ic">${q.away?'🎒':q.hurt?'🩹':q.job==='guard'?'💂':'😴'}</span><span class="tx"><b>${esc(q.name)}</b>${q.away?'במסע':q.hurt?`פצוע/ה, עוד ${q.hurt} ימים`:q.job==='guard'?'בשמירה':'במנוחה'}</span>${q.away||q.hurt?'':`<span class="seg"><button data-job="guard:${q.id}" class="${q.job==='guard'?'on':''}">שמירה</button><button data-job="rest:${q.id}" class="${q.job==='rest'?'on':''}">מנוחה</button></span>`}</div>`).join('')+'<button data-act="new">🔄 משחק חדש</button>')}
+  if(tab==='crew'){const jobs=Object.entries(JOBS);
+    setHTML(p,`<h2>האנשים במחנה (${S.ppl.length}) · תפקידים</h2><div class="card"><span class="tx">${jobs.map(([k,j])=>`${j.ic} <b class="in">${j.n}</b> ${j.t} · ${inJob(k)}${j.b||j.max?`/${slots(k)}`:''}${j.b&&!S.up[j.b]?` (צריך לבנות ${UP[j.b].n})`:''}`).join('<br>')}</span></div>`+
+    S.ppl.map(q=>`<div class="card col"><span class="tx"><b>${q.away?'🎒':q.hurt?'🩹':(JOBS[q.job]||JOBS.rest).ic} ${esc(q.name)}</b>${q.away?'במסע':q.hurt?`פצוע/ה, עוד ${q.hurt} ימים`:''}</span>${q.away||q.hurt?'':`<div class="jobs">${jobs.map(([k,j])=>`<button data-job="${k}:${q.id}" class="${q.job===k?'on':''}" ${q.job!==k&&inJob(k)>=slots(k)?'disabled':''}>${j.ic} ${j.n}</button>`).join('')}</div>`}</div>`).join('')+'<button data-act="new">🔄 משחק חדש</button>')}
   else if(tab==='map'){
     if(!$('map')){p._h=null;p.innerHTML='<canvas id="map"></canvas><div id="loc"></div>';$('map').addEventListener('click',mapTap)}
     drawMap();locCard()}
@@ -263,12 +284,12 @@ function locCard(){
   const box=$('loc');if(!box)return;const free=S.ppl.filter(p=>!p.away&&!p.hurt).length;
   if(!sel){setHTML(box,'<div class="card"><span class="ic">👆</span><span class="tx"><b>בחרו מקום במפה</b>כתום = עוד לא ביקרתם (יש ניצולים). כל ביקור ראשון חושף מקומות חדשים.</span></div>');return}
   const l=L[sel],tr=S.trips.find(t=>t.id===sel),v=S.visits[sel]||0;team=clamp(team,1,Math.max(1,free));
-  const cost=fuelCost(l),heroFree=!heroAway()&&!S.hero.hurt;if(S.fuel<cost)byCar=false;if(!heroFree)heroGo=false;
+  const cost=fuelCost(l),heroFree=!heroAway()&&!S.hero.hurt;if(S.fuel<cost||!S.up.fuel)byCar=false;if(!heroFree)heroGo=false;
   const dur=Math.round(l.t*(byCar?.4:1)),risk=injuryP(l,team,byCar,heroGo),rt=risk<.12?'🟢 נמוך':risk<.28?'🟡 בינוני':'🔴 גבוה';
   const loot=[l.food>=20?'הרבה אוכל':l.food>=8?'אוכל':'',l.water>=20?'הרבה מים':l.water>=8?'מים':'',l.mat>=30?'הרבה חומרים':l.mat>=10?'חומרים':'',l.gear?'נשק':''].filter(Boolean).join(', ');
   setHTML(box,`<div class="card"><span class="ic">${l.ic}</span><span class="tx"><b>${l.n}</b>${loot} · ${v?'כבר ביקרתם (פחות שלל)':'🙋 יש שם ניצולים'}${FUEL[l.id]?', דלק':''}<br>זמן הלוך ושוב: ${dur} שניות</span></div>`+
    (tr?`<div class="card"><span class="ic">🚶</span><span class="tx"><b>הצוות בדרך</b>חוזר בעוד ${Math.ceil(tr.left)} שניות</span></div>`:
-   `<div class="pick"><button data-mode="foot" class="${byCar?'':'on'}">🚶 רגלי<small>חינם, לאט</small></button><button data-mode="car" class="${byCar?'on':''}" ${S.fuel<cost?'disabled':''}>🚗 רכב · ⛽${cost}<small>${S.fuel<cost?'אין מספיק דלק':'מהר, בטוח, יותר שלל'}</small></button></div><button class="hero ${heroGo?'on':''}" data-hero="1" ${heroFree?'':'disabled'}>🦸 ${heroGo?'✓ הגיבור מצטרף':'לצרף את הגיבור'}<small>${S.hero.hurt?'הגיבור פצוע, ינוח עד הבוקר':heroAway()?'הגיבור כבר במסע':'בדרך תילחמו בזומבים. כשהוא בחוץ אין ירי בנגיעה במחנה'}</small></button><div class="step"><button data-team="-1">−</button><span>${free?team:0} אנשים</span><button data-team="1">+</button></div><div style="text-align:center;margin-bottom:8px;font-size:13px">סיכון לפציעה לכל אדם: ${rt} (${Math.round(risk*100)}%) · יותר אנשים = בטוח יותר ויותר שלל</div><button class="go" style="width:100%" data-send="${l.id}" ${free?'':'disabled'}>${byCar?'🚗':'🎒'} שלח למסע</button>`))}
+   `<div class="pick"><button data-mode="foot" class="${byCar?'':'on'}">🚶 רגלי<small>חינם, לאט</small></button><button data-mode="car" class="${byCar?'on':''}" ${S.fuel<cost||!S.up.fuel?'disabled':''}>🚗 רכב · ⛽${cost}<small>${!S.up.fuel?'צריך לבנות מאגר דלק':S.fuel<cost?'אין מספיק דלק':'מהר, בטוח, יותר שלל'}</small></button></div><button class="hero ${heroGo?'on':''}" data-hero="1" ${heroFree?'':'disabled'}>🦸 ${heroGo?'✓ הגיבור מצטרף':'לצרף את הגיבור'}<small>${S.hero.hurt?'הגיבור פצוע, ינוח עד הבוקר':heroAway()?'הגיבור כבר במסע':'בדרך תילחמו בזומבים. כשהוא בחוץ אין ירי בנגיעה במחנה'}</small></button><div class="step"><button data-team="-1">−</button><span>${free?team:0} אנשים</span><button data-team="1">+</button></div><div style="text-align:center;margin-bottom:8px;font-size:13px">סיכון לפציעה לכל אדם: ${rt} (${Math.round(risk*100)}%) · יותר אנשים = בטוח יותר ויותר שלל</div><button class="go" style="width:100%" data-send="${l.id}" ${free?'':'disabled'}>${byCar?'🚗':'🎒'} שלח למסע</button>`))}
 function setTab(t){tab=t;const p=$('panel');p._h=null;p.innerHTML='';p.scrollTop=0;render()}
 
 /* taps: pointerdown keeps buttons responsive while the panel refreshes */
@@ -329,7 +350,7 @@ addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(playing&&!paused)$('bPause').click()}});
 addEventListener('pagehide',save);
 boot();requestAnimationFrame(frame);
-window.__z={get S(){return S},get zs(){return zs},step,send,upgrade,repair,grenade,startNight,newGame,get playing(){return playing},closeModal(){for(let i=0;i<9&&modalOpen;i++)$('box').querySelector('button').click()},get modalOpen(){return modalOpen},injuryP,visible,LOC,costOf,shoot:tapShoot,setTab,R3,toScreen};
+window.__z={get S(){return S},get zs(){return zs},step,send,upgrade,repair,grenade,startNight,newGame,get playing(){return playing},closeModal(){for(let i=0;i<9&&modalOpen;i++)$('box').querySelector('button').click()},get modalOpen(){return modalOpen},injuryP,visible,LOC,costOf,shoot:tapShoot,setTab,R3,toScreen,hotspots,hitBuilding};
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;save();location.reload()}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}

@@ -63,7 +63,7 @@ button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
 <div id="set"><div><h2>⚙️ הגדרות</h2>
 <button class="big" id="resume">▶ להמשיך לשחק</button>
 <button class="big" id="refresh">🔄 לרענן את האפליקציה</button>
-<p id="setnote">הרענון טוען את הגרסה החדשה. ההתקדמות נשמרת, והשלב הנוכחי יתחיל מהתחלה.</p></div></div>
+<p id="setnote">הרענון טוען את הגרסה החדשה. ההתקדמות נשמרת, והשלב הנוכחי יתחיל מהתחלה.</p><p>גרסה 26/12 13:54</p></div></div>
 </div>
 <script src="three.min.js"></script>
 <script>
@@ -690,7 +690,7 @@ function tapFry(i,swiped){
   if(p>=1.5){S.fry[i]=null;return say('נשרף… לפח')}
   if(!swiped)return say('החליקי למעלה להרים את הסל');
   const r=rate(p);if(!r)return say('עוד לא מוכן');
-  ribbon(baskets[i].g.position.x,-.6,r);S.fry[i]=null;S.fries=(S.fries||0)+2;stash('fries',r[2],2);
+  ribbon(baskets[i].g.position.x,-.6,r);S.fry[i]=null;if(c.k){S.x[c.k]+=2;stash(c.k,r[2],2)}else{S.fries=(S.fries||0)+2;stash('fries',r[2],2)}
 }
 function tapDish(k){
   const c=S.cx[k];if(!c)return;
@@ -701,6 +701,12 @@ function tapDish(k){
 }
 function takeBin(k){
   if(isX(k)){
+    /* everything fried goes into the big fryer, like the chips */
+    if(WAY[rest()][k[1]-1]==='oil'){
+      if(S.x[k]){if(add(k)){S.x[k]--;unstash(k)}return}
+      if(S.fry.some(c=>c&&c.k===k))return say('כבר בטיגון: כשהמחוג ירוק החליקי את הסל למעלה');
+      const i=S.fry.indexOf(null);if(i<0)return say('שני הסלים תפוסים');
+      S.fry[i]={t:0,k};return say(NAMES()[k]+': בסל הטיגון 🔥')}
     if(S.x[k]){if(add(k)){S.x[k]--;unstash(k)}return}
     if(!S.cx[k]){S.cx[k]={t:0};return say(NAMES()[k]+': '+WAYSAY[WAY[rest()][k[1]-1]])}
     if(S.cx[k].t/(cookT()+1)>=1.5)return tapDish(k);
@@ -794,7 +800,12 @@ function step(dt){
     if(c){const p=c.t/cookT(),C=[[0xd06a62,0x8a4a2a,0x7a3d18,0x5a2a10],[0xf0705a,0xd8402a,0xc62f1c,0xa82010],[0xffffff,0xf7f4ea,0xf7f4ea,0xf0e8d0],[0xfff2a8,0xffd84a,0xf7c83a,0xdc9c20]][rest()],col=new T3.Color(C[c.side?2:0]).lerp(new T3.Color(C[c.side?3:1]),Math.min(1,p));if(p>1.25)col.lerp(new T3.Color(0x0d0705),Math.min(1,(p-1.25)*4));v.g.traverse(o=>{if(o.isMesh&&(!rest()||o.material.color.g>.01))o.material===v.mat?o.material.color.copy(col):rest()===2&&o.material.color.copy(col)});
       v.flip=Math.max(0,v.flip-dt*2.5);v.g.position.y=.08+Math.sin(v.flip*Math.PI)*1.3;v.g.rotation.x=rest()===1||rest()===2?0:v.flip*Math.PI}
     setGauge(i,c,cookT(),GX[i],-.6,c&&c.side?REST[rest()].cook2:REST[rest()].cook)});
-  baskets.forEach((b,i)=>{const c=S.fry[i];b.food.visible=!!c;const y=c?.04:.55;b.g.position.y+=(y-b.g.position.y)*Math.min(1,dt*10);
+  baskets.forEach((b,i)=>{const c=S.fry[i];b.food.visible=!!c&&!c.k;
+    const want=c&&c.k||'';
+    if(b.kind!==want){b.kind=want;if(b.alt){b.g.remove(b.alt);b.alt=null}
+      if(want){b.alt=grp(0,.02,0,b.g);b.parts=[];for(const z of[-.55,.55]){const it=makeItem(want,b.alt);it.position.z=z;it.scale.setScalar(.66);it.traverse(o=>{if(!o.isMesh)return;if(o.userData.dish){o.visible=false;return}o.material=o.material.clone();b.parts.push([o.material,o.material.color.clone()])})}
+        b.alt.traverse(o=>o.userData.hit='fry'+i)}}
+    if(want){const p=c.t/(cookT()+1);for(const[m,col]of b.parts){m.color.copy(RAW).lerp(col,.22+.78*Math.min(1,p));if(p>1.25)m.color.lerp(BURNT,Math.min(1,(p-1.25)*4))}}const y=c?.04:.55;b.g.position.y+=(y-b.g.position.y)*Math.min(1,dt*10);
     if(c){const p=c.t/(cookT()+1),col=new T3.Color(0xf4e3a1).lerp(new T3.Color(0xe09a1c),Math.min(1,p));if(p>1.25)col.lerp(new T3.Color(0x241004),Math.min(1,(p-1.25)*4));b.food.children.forEach(f=>f.material.color.copy(col))}
     setGauge(3+i,c,cookT()+1,b.g.position.x,-.9,'⬆ להרים!')});
   bubbles.forEach((b,i)=>{const n=i%2;if(!S.fry[n]){b.position.y=-5;return}const k=(time*2+i*.37)%1;b.position.set(baskets[n].g.position.x+Math.sin(i*12.9)*.65,.12+k*.3,-.6+Math.cos(i*7.3)*1.1);b.scale.setScalar(.5+k)});
@@ -804,7 +815,7 @@ function step(dt){
     if(on&&b.cook){const p=c?c.t/(cookT()+1):S.x[k]?1:0;
       b.food.position.y=b.cook.y+(c&&p<1.5?Math.abs(Math.sin(time*11+i))*.07:0);
       if(Math.abs(p-b.cook.p)>.02){b.cook.p=p;for(const[m,col]of b.cook.parts){m.color.copy(RAW).lerp(col,.22+.78*Math.min(1,p));if(p>1.25)m.color.lerp(BURNT,Math.min(1,(p-1.25)*4))}}}
-    label(k,on?NAMES()[k]+'\n'+(c?'מתבשל…':S.x[k]?'מוכן: '+S.x[k]:VERB[way]):'',BINS[k][0],.6,2.55)});
+    label(k,on?NAMES()[k]+'\n'+(c?'מתבשל…':S.fry.some(f=>f&&f.k===k)?'בטיגון…':S.x[k]?'מוכן: '+S.x[k]:VERB[way]):'',BINS[k][0],.6,2.55)});
   label('patty',NAMES().patty+(pz?'':': '+(S.ready||0)),BINS.patty[0],.6,3.9);
   label('lettuce',NAMES().lettuce+': '+S.stock.lettuce,BINS.lettuce[0],.6,3.9);
   label('tomato',menu().includes('tomato')?NAMES().tomato+': '+S.stock.tomato:'',BINS.tomato[0],.6,3.9);
@@ -828,7 +839,7 @@ function intro(){
   const L=save.level;
   if(L===120)return show(paper('גמר תחרות השף! 🏆','כל העיר באה לראות את תמר. צריך להגיש לפחות 80% מהמנות כדי לזכות בגביע.'),'לגמר!',startDay);
   if(stage()===1)return show(storefront()+paper('מסעדה חדשה בעיר!',`תמר פותחת את ${REST[rest()].name}. 30 שלבים מחכים.`),'לפתוח את הדלת ▶',startDay);
-  const n=NEW.indexOf(stage()),fresh=n<0?'':`<p style="font-size:17px"><b>${REST[rest()].ic[n]} מנה חדשה: ${REST[rest()].n['x'+(n+1)]}!</b><br>הקישי על המגש כדי לבשל, כשהמחוג ירוק החליקי למעלה, ואז הקישי שוב לשים בצלחת</p>`;
+  const n=NEW.indexOf(stage()),fresh=n<0?'':`<p style="font-size:17px"><b>${REST[rest()].ic[n]} מנה חדשה: ${REST[rest()].n['x'+(n+1)]}!</b><br>${rest()?'הקישי על המגש כדי לבשל':'הקישי על המגש כדי לשים בסל הטיגון'}, כשהמחוג ירוק החליקי למעלה, ואז הקישי על המגש לשים בצלחת</p>`;
   show(fresh+`<h1>${REST[rest()].icon} שלב ${stage()} מתוך 30</h1><p>${REST[rest()].name} · ⭐ להגיש 60% · ⭐⭐ 80% · ⭐⭐⭐ את כולם<br>${HOW[rest()]}${stage()%5===0?'<br>🎩 מבקר האוכל צפוי להגיע':''}</p>`,'להתחיל ▶',startDay);
 }
 function endDay(){

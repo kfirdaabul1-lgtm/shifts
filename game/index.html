@@ -153,7 +153,7 @@ const U={
  zboss:{n:['מפלצת','מפלצת'],hp:3600,sp:.75,r:1.3,sight:6,dmg:190,cd:1.7,wp:'zb',cls:2,sz:17,zmb:1,rw:1000,vs:3.6},
  kamikaze:{vs:1.9,n:['מל״ט תקיפה חד-פעמי','לנצט תקיפה חד-פעמי'],hp:40,sp:3.3,r:.8,sight:9,dmg:170,cd:1,wp:'drone',splash:1.6,kamikaze:1,cls:3,cost:300,bt:6,from:'helipad',sz:6,fly:1},
  landing:{n:['נחתת LCAC','נחתת זובר'],hp:420,sp:3,r:5,sight:8,dmg:8,cd:.35,wp:'bullet',cls:5,cost:700,bt:12,from:'shipyard',sz:14,naval:1,cargo:['rifle','rifle','rifle','at','at','eng']},
- aaship:{n:['ספינת נ״מ אלמוג','ספינת נ״מ פנצירי'],hp:480,sp:2.3,r:16,sight:15,dmg:600,cd:4,wp:'aa',cls:5,cost:800,bt:12,from:'shipyard',sz:16,naval:1},
+ aaship:{n:['ספינת נ״מ אלמוג','ספינת נ״מ פנצירי'],hp:480,sp:2.3,r:12,sight:12,dmg:600,cd:4,wp:'aa',cls:5,cost:800,bt:12,from:'shipyard',sz:16,naval:1},
  missile:{n:['ספינת טילים ארלי ברק','ספינת טילים מולניה'],hp:650,sp:2,r:16,minr:4,r2:6,dmg2:48,cd2:1.6,sight:12,dmg:120,cd:1,ammo:1,rearm:4,inplace:1,wp:'msl',cls:5,cost:1500,bt:18,from:'shipyard',sz:18,naval:1},
  sub:{n:['צוללת וירג׳יניה','צוללת יאסן'],hp:320,sp:2.2,r:8,sight:8,dmg:90,cd:3.5,wp:'torp',cls:5,cost:900,bt:14,from:'shipyard',sz:14,naval:1,stealth:4},
  carrier:{n:['נושאת מטוסים פורד','נושאת מטוסים קוזנצוב'],hp:1500,sp:1.2,r:15,minr:3,sight:13,dmg:150,cd:2.5,ammo:3,rearm:12,inplace:1,wp:'sortie',cls:5,cost:2200,bt:26,from:'shipyard',req:['lab'],sz:24,naval:1}
@@ -175,14 +175,14 @@ const B={
  mgnest:{cat:'def',n:'עמדת מקלע',bw:1,bh:1,hp:320,cost:250,pw:-5,bt:5,r:6.5,dmg:8,cd:.22,wp:'bullet',ic:'✦',req:['barracks'],sight:8},
  turret:{cat:'def',n:'עמדת תותח',bw:1,bh:1,hp:400,cost:350,pw:-10,bt:6,r:7.5,dmg:30,cd:1.2,wp:'cannon',ic:'◉',req:['factory'],sight:8},
  aasite:{cat:'def',n:'עמדת נ״מ',bw:1,bh:1,hp:350,cost:450,pw:-10,bt:6,r:13,dmg:600,cd:5,wp:'aa',ic:'✚',req:['radar'],sight:13},
- cuas:{cat:'def',n:'עמדת ל״א נגד רחפנים',bw:1,bh:1,hp:320,cost:300,pw:-15,bt:5,r:4.5,jam:9,dmg:60,cd:.7,wp:'cuas',dr:1,ic:'🛰',req:['barracks'],sight:10},
+ cuas:{cat:'def',n:'עמדת ל״א נגד רחפנים',bw:1,bh:1,hp:320,cost:300,pw:-15,bt:5,r:4.5,jam:9,dmg:60,cd:.7,wp:'cuas',dr:1,ic:'🛰',req:['barracks','lab'],sight:10},
  sam:{n:'סוללת SAM',bw:2,bh:2,hp:450,r:14,dmg:600,cd:7,wp:'aa',ic:'🚀',nb:1,sight:14},
  artbat:{n:'סוללת ארטילריה',bw:2,bh:2,hp:650,r:14,rkt:1,minr:3,dmg:38,cd:5,wp:'shell',splash:1.5,ic:'💥',nb:1,sight:8},
  hq:{n:'מפקדת האויב',bw:3,bh:3,hp:2200,ic:'★',nb:1,sight:8},
  cpost:{n:'עמדת פיקוד',bw:2,bh:2,hp:550,ic:'⚑',nb:1,sight:7},
  bunker:{n:'מתחם שבויים',bw:2,bh:2,hp:500,ic:'⛓',nb:1,sight:6}
 };
-const INFO={chinook:'מסוק תובלה – נושא 6 חיילים (3 חי״ר, 2 נ״ט, 1 נ״מ). ללא נשק. הנחיתו אותו על יבשה ולחצו ⬇ פרוק. פגיע לנ״מ.',fighter:'מטוס קרב – טיל אחד בכל גיחה, ואז חוזר למנחת לטעינה (5 שניות). פוגע גם במטוסים ומסוקים. דורש מכ״ם ומנחת. פגיע לנ״מ.',scout:'רחפן תצפית – ללא נשק, טווח ראייה גדול. זול וחד-פעמי למעשה.',kamikaze:'מל״ט תקיפה – טס אל היעד ומתפוצץ (חד-פעמי). נזק שטח חזק. פגיע לנ״מ.',rifle:'חי״ר – יעיל נגד חי״ר. חלש מול שריון. לא פוגע במטוסים או מסוקים.',at:'צוות נ״ט – קטלני נגד טנקים ורכבים, אבל חלש נגד חי״ר. לא פוגע באוויר.',aainf:'צוות נ״מ – היחיד בחי״ר שפוגע במטוסים ומסוקים. לא פוגע בקרקע.',eng:'מהנדס – כובש מבנים (שלחו אותו אל מבנה). ללא נשק.',hum:'רכב סיור – מהיר עם שדה ראייה רחב. חלש מול שריון. לא פוגע באוויר.',ifv:'נגמ״ש קרב – אש אוטומטית מצוינת נגד חי״ר ורכבים קלים, חלש מול טנקים. לא פוגע באוויר.',tank:'טנק קרב – חזק נגד שריון ומבנים. יורה רק על הקרקע.',arty:'מערכת רקטות (MLRS / קטיושה) – רקטה אחת בכל פעם לטווח ארוך מאוד. דורשת מעבדת פיתוח. נזק שטח נגד חי״ר ומבנים. לא יורה מקרוב ולא באוויר. פגיעה חלשה במטרה בודדת',aa:'נ״מ – היחיד מבין הרכבים שפוגע במטוסים ומסוקים. חסר אונים מול הקרקע.',heli:'מסוק תקיפה – מהיר וקטלני נגד רכבים ומבנים. פגיע לנ״מ ולא יורה על מסוקים.',harv:'משאית כרייה – אוספת משאבים. ללא נשק.',truck:'משאית אספקה – ללא נשק.',landing:'נחתת – נושאת 6 חיילים (3 חי״ר, 2 נ״ט ומהנדס). טווח קצר. בחרו אותה ולחצו ⬇ פרוק ליד החוף. ',aaship:'ספינת נ״מ – הטווח הארוך ביותר, מיירטת טילים ורקטות ומגינה על הצי מפני מטוסים ומסוקים בלבד.',missile:'ספינת טילים – טיל מתביית אחד בכל פעם, טעינה מחדש 4 שניות במקום. טווח 16. מקרוב (מתחת ל-4) מגינה על עצמה בתותח כמו של טנק.',sub:'צוללת – חמקנית: נראית רק מטווח 4. טורפדו קטלני נגד ספינות בלבד.',carrier:'נושאת מטוסים – מכילה 3 מטוסים. כל גיחה היא טיל אחד מתביית (טווח 15), אחרי 3 גיחות המטוסים חוזרים וטעינה אורכת 12 שניות. משמשת גם בסיס לטעינה של מטוסי הקרב. דורשת מעבדת פיתוח. ללא הגנה אווירית.',mgnest:'עמדת מקלע – חזקה נגד חי״ר, חלשה מול שריון.',turret:'עמדת תותח – מול רכבים ומבנים. לא יורה באוויר.',lab:'מעבדת פיתוח – פותחת את הכוחות המתקדמים: MLRS, רכב ל״א ונושאת מטוסים.',ew:'רכב ל״א – משבש נייד. דורש מעבדת פיתוח. מל״ט מתאבד שנכנס לטווח שלו מאבד קשר ולא תוקף, ורחפן ממש קרוב נורה. טווח קצר מהעמדה הקבועה. לא עוצר טילים או רקטות.',cuas:'עמדת ל״א – מל״ט מתאבד שנכנס לטווח שלו מאבד קשר ולא יכול לתקוף. רחפן שמתקרב ממש נורה. לא עוצר טילים או רקטות.',aasite:'עמדת נ״מ – טווח ארוך. מיירטת טילים ורקטות ויורה על מטוסים ומסוקים.',sam:'סוללת SAM – יורה על מטוסים ומסוקים בלבד.',artbat:'ארטילריה קבועה – הפגזה לטווח ארוך.',cy:'מרכז הבנייה – אם יפול המשימה אבודה.'};
+const INFO={chinook:'מסוק תובלה – נושא 6 חיילים (3 חי״ר, 2 נ״ט, 1 נ״מ). ללא נשק. הנחיתו אותו על יבשה ולחצו ⬇ פרוק. פגיע לנ״מ.',fighter:'מטוס קרב – טיל אחד בכל גיחה, ואז חוזר למנחת לטעינה (5 שניות). פוגע גם במטוסים ומסוקים. דורש מכ״ם ומנחת. פגיע לנ״מ.',scout:'רחפן תצפית – ללא נשק, טווח ראייה גדול. זול וחד-פעמי למעשה.',kamikaze:'מל״ט תקיפה – טס אל היעד ומתפוצץ (חד-פעמי). נזק שטח חזק. פגיע לנ״מ.',rifle:'חי״ר – יעיל נגד חי״ר. חלש מול שריון. לא פוגע במטוסים או מסוקים.',at:'צוות נ״ט – קטלני נגד טנקים ורכבים, אבל חלש נגד חי״ר. לא פוגע באוויר.',aainf:'צוות נ״מ – היחיד בחי״ר שפוגע במטוסים ומסוקים. לא פוגע בקרקע.',eng:'מהנדס – כובש מבנים (שלחו אותו אל מבנה). ללא נשק.',hum:'רכב סיור – מהיר עם שדה ראייה רחב. חלש מול שריון. לא פוגע באוויר.',ifv:'נגמ״ש קרב – אש אוטומטית מצוינת נגד חי״ר ורכבים קלים, חלש מול טנקים. לא פוגע באוויר.',tank:'טנק קרב – חזק נגד שריון ומבנים. יורה רק על הקרקע.',arty:'מערכת רקטות (MLRS / קטיושה) – רקטה אחת בכל פעם לטווח ארוך מאוד. דורשת מעבדת פיתוח. נזק שטח נגד חי״ר ומבנים. לא יורה מקרוב ולא באוויר. פגיעה חלשה במטרה בודדת',aa:'נ״מ – היחיד מבין הרכבים שפוגע במטוסים ומסוקים. חסר אונים מול הקרקע.',heli:'מסוק תקיפה – מהיר וקטלני נגד רכבים ומבנים. פגיע לנ״מ ולא יורה על מסוקים.',harv:'משאית כרייה – אוספת משאבים. ללא נשק.',truck:'משאית אספקה – ללא נשק.',landing:'נחתת – נושאת 6 חיילים (3 חי״ר, 2 נ״ט ומהנדס). טווח קצר. בחרו אותה ולחצו ⬇ פרוק ליד החוף. ',aaship:'ספינת נ״מ – טווח ארוך, קצת פחות מעמדת הנ״מ הקרקעית. מיירטת טילים ורקטות ומגינה על הצי מפני מטוסים ומסוקים בלבד.',missile:'ספינת טילים – טיל מתביית אחד בכל פעם, טעינה מחדש 4 שניות במקום. טווח 16. מקרוב (מתחת ל-4) מגינה על עצמה בתותח כמו של טנק.',sub:'צוללת – חמקנית: נראית רק מטווח 4. טורפדו קטלני נגד ספינות בלבד.',carrier:'נושאת מטוסים – מכילה 3 מטוסים. כל גיחה היא טיל אחד מתביית (טווח 15), אחרי 3 גיחות המטוסים חוזרים וטעינה אורכת 12 שניות. משמשת גם בסיס לטעינה של מטוסי הקרב. דורשת מעבדת פיתוח. ללא הגנה אווירית.',mgnest:'עמדת מקלע – חזקה נגד חי״ר, חלשה מול שריון.',turret:'עמדת תותח – מול רכבים ומבנים. לא יורה באוויר.',lab:'מעבדת פיתוח – פותחת את הכוחות המתקדמים: MLRS, רכב ל״א, עמדת ל״א ונושאת מטוסים.',ew:'רכב ל״א – משבש נייד. דורש מעבדת פיתוח. מל״ט מתאבד שנכנס לטווח שלו מאבד קשר ולא תוקף, ורחפן ממש קרוב נורה. טווח קצר מהעמדה הקבועה. לא עוצר טילים או רקטות.',cuas:'עמדת ל״א – דורשת מעבדה. מל״ט מתאבד שנכנס לטווח שלו מאבד קשר ולא יכול לתקוף. רחפן שמתקרב ממש נורה. לא עוצר טילים או רקטות.',aasite:'עמדת נ״מ – טווח ארוך. מיירטת טילים ורקטות ויורה על מטוסים ומסוקים.',sam:'סוללת SAM – יורה על מטוסים ומסוקים בלבד.',artbat:'ארטילריה קבועה – הפגזה לטווח ארוך.',cy:'מרכז הבנייה – אם יפול המשימה אבודה.'};
 const TEAMC=['#3b82f6','#e0553d','#9a9a8a','#e8c53a','#a05bd8'];
 const TEAMD=['#1d3f78','#6e241a','#4d4d44'];
 const CATS={bld:'מבנים',def:'הגנה',gnd:'יבשה',air:'אוויר',sea:'ים'};
@@ -1298,7 +1298,7 @@ function planeOps(u,d,dt){
 // שיבוש: מל״ט מתאבד בטווח המשבש מאבד קשר, לא תוקף ובסוף נופל
 function jammed(u,d,dt){
   let j=u.jb?G.ents.get(u.jb):null;if(j&&(j.dead||!hostile(j,u)))j=null;
-  if(!j){u.jb=0;for(const L of[G.blds,G.units])for(const b of L){const J=DEF(b).jam;if(!J||b.dead||b.team===2||b.team===u.team)continue;const [x,y]=pos(b);if(Math.hypot(x-u.x,y-u.y)<=J){j=b;break}}
+  if(!j){u.jb=0;for(const L of[G.blds,G.units])for(const b of L){const J=DEF(b).jam;if(!J||b.dead||b.team===2||b.team===u.team||noPow(b))continue;const [x,y]=pos(b);if(Math.hypot(x-u.x,y-u.y)<=J){j=b;break}}
     if(!j){u.jo=null;return false}
     const t=u.tgt?G.ents.get(u.tgt):null,p=t&&!t.dead?pos(t):u.orb?[u.orb.x,u.orb.y]:u.ord?[u.ord.x,u.ord.y]:[u.x+Math.cos(u.ang)*5,u.y+Math.sin(u.ang)*5];
     u.jb=j.id;u.jt=0;u.jf=0;u.jo={x:p[0],y:p[1],r:1.8};if(u.team===0)toast('המל״ט שלך משובש ואיבד קשר!',1)}
@@ -1448,6 +1448,7 @@ function bldUpdate(b,dt){
   if(b.rep&&b.team===0)repairTick(b,dt);
   const d=B[b.t];b.cd=Math.max(0,b.cd-dt);
   if(!d.wp)return;
+  if(noPow(b)){b.tgt=0;return}
   b.scan-=dt;
   let tg=b.tgt?G.ents.get(b.tgt):null;if(tg&&(tg.dead||bdist(b,tg)>d.r))tg=null;
   if(!tg&&b.scan<=0){b.scan=.35;tg=acquire(b,d.r);b.tgt=tg?tg.id:0;
@@ -1488,6 +1489,14 @@ function separate(dt){
 
 /* ================= כלכלה ובנייה ================= */
 function pwr(team){let g=0,u=0;for(const b of G.blds){if(b.dead||b.team!==team)continue;const p=B[b.t].pw||0;if(p>0)g+=p;else u-=p}return [g,u]}
+// אין מספיק חשמל = עמדות ההגנה כבויות. אויב במשימה נכבה רק אם נהרסה לו תחנת כוח
+function pwTick(){
+  const L=G.pwl=G.pwl||{},M=G.pwm=G.pwm||{};
+  for(const t of [0,1,3,4]){const [g,u]=pwr(t);M[t]=Math.max(M[t]||0,g);
+    const low=u>g&&(t===0?M[0]>0||owns(0,'cy'):(G.bots||[]).some(a=>a.team===t&&a.sk)?M[t]>0:g<M[t]);
+    if(t===0&&low!==!!L[0]&&G.blds.some(b=>b.team===0&&!b.dead&&B[b.t].wp))toast(low?'⚡ אין מספיק חשמל – עמדות ההגנה כבויות! בנו תחנת כוח':'⚡ החשמל חזר – עמדות ההגנה פועלות',low?1:0);
+    L[t]=low}}
+const noPow=e=>e.k==='b'&&!!B[e.t].wp&&!!(G.pwl&&G.pwl[e.team]);
 function owns(team,t){return G.blds.some(b=>b.team===team&&b.t===t&&!b.dead)}
 function owns2(t){return owns(0,t)}
 function missing(t,c){
@@ -1612,6 +1621,7 @@ function aiBot(a,dt){
             if(!t){const nt=G.blds.filter(b=>b.team===T_&&!b.dead&&(b.t==='turret'||b.t==='mgnest'||b.t==='aasite'||b.t==='cuas')).length;
               if(nt<a.defs){t=['turret','mgnest','aasite','cuas'][nt%4];if(t==='aasite'&&!owns(T_,'radar'))t='turret'}}}
           if(t){const need=(B[t].req||[]).find(r=>!owns(T_,r));if(need)t=need;
+            {const [g,u]=pwr(T_),p=B[t].pw||0;if(p<=0&&t!=='cy'&&u-p>g)t='power'}
             if(a.cr>=B[t].cost){a.cr-=B[t].cost;a.cur={t,left:B[t].bt*a.bf}}}
         }
       }
@@ -1625,7 +1635,7 @@ function aiBot(a,dt){
 function projPos(p){if(p.ms)return [p.x,p.y];if(p.t<=0)return null;const k=Math.min(1,p.t/p.dur);return [p.x+(p.tx-p.x)*k,p.y+(p.ty-p.y)*k]}
 function aaIntercept(dt){
   const sh=[];for(const u of G.units)if(!u.dead&&!u.hid&&u.team!==2&&U[u.t].wp==='aa')sh.push(u);
-  for(const b of G.blds)if(!b.dead&&b.team!==2&&B[b.t].wp==='aa')sh.push(b);
+  for(const b of G.blds)if(!b.dead&&b.team!==2&&B[b.t].wp==='aa'&&!noPow(b))sh.push(b);
   for(const a of sh){
     a.icd=Math.max(0,(a.icd||0)-dt);a.hold=false;if(!G.proj.length)continue;const d=DEF(a),[ax,ay]=pos(a);let best=null,bd=1e9;
     for(const p of G.proj){
@@ -1644,7 +1654,7 @@ function step(dt){
   G.time+=dt;
   const P0=G.P[0];if(P0.ps&&P0.ps.cd>0)P0.ps.cd=Math.max(0,P0.ps.cd-dt);
   aiTick(dt);retarget(dt);
-  prodUpdate(dt);
+  prodUpdate(dt);pwTick();
   for(const u of G.units)if(!u.dead)unitUpdate(u,dt);
   for(const b of G.blds)if(!b.dead)bldUpdate(b,dt);
   aaIntercept(dt);
@@ -2567,21 +2577,22 @@ function overlay(){
     ln(z.x0,z.y0,z.x1,z.y0,h(0));ln(z.x1,z.y0,z.x1,z.y1,h(1));ln(z.x0,z.y1,z.x1,z.y1,h(2));ln(z.x0,z.y0,z.x0,z.y1,h(3))}
   // קשת הגנה: טווח ירי ויירוט (צהוב), טווח שיבוש (תכלת)
   const arc=(x,y,r,col,al)=>{c.save();c.beginPath();const z=[];for(let i=0;i<48;i++){const a=i/48*6.2832;z.push(w2s(x+Math.cos(a)*r,y+Math.sin(a)*r,.05))}z.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.globalAlpha=.09*al;c.fillStyle=col;c.fill();c.globalAlpha=.95*al;c.strokeStyle=col;c.lineWidth=2;c.setLineDash([9,6]);c.stroke();c.restore()};
-  const arcs=(d,x,y,al)=>{if(d.jam)arc(x,y,d.jam,'#5fd8ff',al);if(d.r)arc(x,y,d.r,d.jam?'#ff8a5c':'#ffd84a',al)};
-  if(G.place&&B[G.place].cat==='def')for(const b of G.blds)if(!b.dead&&b.team===0&&B[b.t].cat==='def')arcs(B[b.t],...pos(b),.4);
+  const arcs=(d,x,y,al,off)=>{if(d.jam)arc(x,y,d.jam,off?'#8a8f88':'#5fd8ff',al);if(d.r)arc(x,y,d.r,off?'#8a8f88':d.jam?'#ff8a5c':'#ffd84a',al)};
+  if(G.place&&B[G.place].cat==='def')for(const b of G.blds)if(!b.dead&&b.team===0&&B[b.t].cat==='def')arcs(B[b.t],...pos(b),.4,noPow(b));
   for(const e of G.sel){
-    if(e.dead)continue;if(e.k==='b'?B[e.t].cat==='def':U[e.t].wp==='aa'||U[e.t].jam)arcs(DEF(e),...pos(e),G.sel.length>3?.4:1);
+    if(e.dead)continue;if(e.k==='b'?B[e.t].cat==='def':U[e.t].wp==='aa'||U[e.t].jam)arcs(DEF(e),...pos(e),G.sel.length>3?.4:1,noPow(e));
     if(e.k==='u')poly(circ(e.x,e.y,U[e.t].sz/T+.16,.03),'rgba(159,211,86,.10)','#9fd356',2);
     else{const d=B[e.t];poly([w2s(e.x-.08,e.y-.08,.03),w2s(e.x+d.bw+.08,e.y-.08,.03),w2s(e.x+d.bw+.08,e.y+d.bh+.08,.03),w2s(e.x-.08,e.y+d.bh+.08,.03)],'rgba(159,211,86,.12)','#9fd356',2)}
   }
   for(const e of G.ents.values()){
     if(e.dead||!e.mesh||!e.mesh.visible)continue;
+    if(noPow(e)&&(G.time*1.5|0)%2===0){const [x,y]=pos(e),p=w2s(x,y,(B3H[e.t]||1)+.35);if(p[2]<=1){c.globalAlpha=1;c.fillStyle='#ffd24a';c.font='24px sans-serif';c.textAlign='center';c.fillText('⚡',p[0],p[1])}}
     const sel=G.sel.includes(e);if(e.hp>=e.mhp&&!sel&&!e.pow)continue;
     const [x,y]=pos(e);const top=e.k==='b'?(B3H[e.t]||1):(U[e.t].fly?1.6:(U[e.t].cls===0?.6:.8));
     const p=w2s(x,y,top+.1);if(p[2]>1)continue;
     const k=ppt(x,y),w=e.k==='b'?Math.max(26,B[e.t].bw*k*.8):Math.max(20,k*.75);
     if(e.hp<e.mhp||sel){const f=Math.max(0,e.hp/e.mhp);c.fillStyle='#000a';c.fillRect(p[0]-w/2-1,p[1]-1,w+2,5);c.fillStyle=f>.5?'#6fd04b':f>.25?'#e8c33a':'#e0553d';c.fillRect(p[0]-w/2,p[1],w*f,3)}
-    if(e.rep&&(G.time*2|0)%2===0){c.font='16px sans-serif';c.textAlign='center';c.fillText('🔧',p[0],p[1]-5)}
+    if(e.rep&&(G.time*2|0)%2===0){c.fillStyle='#fff';c.font='16px sans-serif';c.textAlign='center';c.fillText('🔧',p[0],p[1]-5)}
     if(e.pow){c.fillStyle='#ffd24a';c.beginPath();c.moveTo(p[0],p[1]-10);c.lineTo(p[0]+5,p[1]-3);c.lineTo(p[0]-5,p[1]-3);c.fill()}
   }
   for(const f of G.fx){

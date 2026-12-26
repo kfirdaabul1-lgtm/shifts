@@ -1,4 +1,4 @@
-const C='jets-d5f27240',F=['./','index.html','game.js','three.min.js','manifest.json','icon192.png','icon512.png'];
+const C='jets-ec18eabd',F=['./', 'index.html', 'models.js', 'world.js', 'game.js', 'three.min.js', 'manifest.json', 'icon192.png', 'icon512.png', 'models/f14.bin', 'models/f14_0.jpg', 'models/f14_1.jpg', 'models/f14_2.jpg', 'models/f14_3.jpg', 'models/f14_4.jpg', 'models/f15.bin', 'models/f15_0.jpg', 'models/f15_1.jpg', 'models/f15e.bin', 'models/f15e_0.jpg', 'models/f15e_1.jpg', 'models/f16.bin', 'models/f16_0.jpg', 'models/f16_1.jpg', 'models/f16_2.png', 'models/viggen.bin', 'models/viggen_0.jpg', 'models/viggen_1.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('jets-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 /* online: always the latest files; offline or a very slow line: the saved copy */

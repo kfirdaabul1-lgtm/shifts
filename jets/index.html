@@ -13,7 +13,7 @@
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#0b131c;color:#e8f4ff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overscroll-behavior:none;touch-action:none}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
-#c3{z-index:0}#hud{z-index:1;pointer-events:none}
+#c3{z-index:0}#vig{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0007 100%)}#hud{z-index:1;pointer-events:none}
 button{font:inherit;color:#e8f4ff;border:1px solid #7fd4ff55;background:#0d1b2acc;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;touch-action:none}
 button.on{background:#1d6fb8;border-color:#9fe0ff}
 button.go{background:#c8572b;border-color:#ffb08a;font-size:18px;padding:13px 30px}
@@ -29,7 +29,7 @@ button.go{background:#c8572b;border-color:#ffb08a;font-size:18px;padding:13px 30
 #bWing{left:calc(80px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:56px!important;height:56px!important}
 #bPause{left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);width:40px!important;height:40px!important}
 @media (orientation:portrait){#bBoost{bottom:calc(124px + env(safe-area-inset-bottom))}#bBrake{bottom:calc(300px + env(safe-area-inset-bottom))}#bWing{left:calc(14px + env(safe-area-inset-left));bottom:calc(366px + env(safe-area-inset-bottom))}}
-#menu{position:fixed;inset:0;z-index:3;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#0b131c33,#0b131cee 70%);padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));text-align:center}
+#menu{position:fixed;inset:0;z-index:3;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#0b131c00,#0b131c22 34%,#0b131cee 75%);padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));text-align:center}
 #menu .box{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 h1{font-size:34px;letter-spacing:1px;text-shadow:0 2px 12px #000}
 h2{font-size:22px}
@@ -42,16 +42,19 @@ p{font-size:14px;line-height:1.5;text-shadow:0 1px 4px #000}
 .grid button{padding:8px 0}
 .grid button:disabled{opacity:.3}
 .sp{height:26vh}
+@media (orientation:portrait){.plane{flex:1 1 40%}.sp{height:22vh}}
 </style>
 </head>
 <body>
-<canvas id="c3"></canvas><canvas id="hud"></canvas>
+<canvas id="c3"></canvas><div id="vig"></div><canvas id="hud"></canvas>
 <div id="touch">
 <button id="bFire">תותח</button><button id="bMsl">טיל</button><button id="bFlr">נורים</button><button id="bBoost">מבער</button>
 <button id="bOff">תמרון</button><button id="bTgt">מטרה</button><button id="bBrake">בלם</button><button id="bWing">צוות</button><button id="bPause">II</button>
 </div>
 <div id="menu"></div>
 <script src="three.min.js"></script>
+<script src="models.js"></script>
+<script src="world.js"></script>
 <script src="game.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>

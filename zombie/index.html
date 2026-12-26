@@ -22,9 +22,10 @@ button:disabled{opacity:.38}
 #row1 button{padding:5px 10px;font-size:14px}
 #clock{height:6px;background:#0006;border-radius:3px;margin:5px 0;overflow:hidden}
 #clock i{display:block;height:100%;background:#e0b450}
-#res{display:flex;justify-content:space-between;font-size:13px;font-weight:800;gap:4px}
-#res span{background:#0005;border-radius:8px;padding:3px 7px;white-space:nowrap}
+#res{display:flex;justify-content:space-between;font-size:12px;font-weight:800;gap:2px}
+#res span{background:#0005;border-radius:8px;padding:4px 5px;white-space:nowrap}
 #res .low{background:#8c2f22}
+#res .full{background:#3f6b2a}
 #goal{display:flex;align-items:center;gap:8px;padding:7px 8px;background:#3a3220;border-bottom:2px solid #e0b450;min-height:56px}
 #goalTx{flex:1;font-size:13px;line-height:1.35}
 #goalTx b{display:block;font-size:14px;color:#ffd97a}
@@ -49,7 +50,6 @@ h2{font-size:16px;margin:2px 0 8px}
 .card .tx{flex:1;font-size:12px;opacity:.95;line-height:1.45}
 .card .tx b{font-size:14px;display:block}
 .card button{font-size:12px;min-width:92px}
-#map{width:100%;display:block;border-radius:12px;background:#2a3328;margin-bottom:8px;touch-action:manipulation}
 .step{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0;font-size:18px;font-weight:800}
 .step button{width:44px;font-size:20px}
 .card.col{flex-direction:column;align-items:stretch;gap:7px}
@@ -76,6 +76,11 @@ button small{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top
 #skip{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;display:none;z-index:6;background:#000a;font-size:13px}
 .street #skip{display:block}
 .street #goal,.street #actions,.street #toast,.street #panel,.street #panelX{display:none!important}
+#mapwrap{position:relative;margin:-10px -10px 8px}
+#map{width:100%;height:52vh;display:block;touch-action:none}
+#mapbtns{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:5px}
+#mapbtns button{width:40px;height:40px;padding:0;font-size:20px;background:#000b}
+#res span{cursor:pointer}
 #box button{width:100%;margin-top:6px;padding:12px}
 </style>
 </head>
@@ -100,6 +105,7 @@ button small{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top
 <script src="three.min.js"></script>
 <script src="r3d.js"></script>
 <script src="street.js"></script>
+<script src="world.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

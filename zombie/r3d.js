@@ -224,7 +224,7 @@ function kitchen(p,u,x,z){const wd=mat('wood'),st=mat('stone'),iron=mat(null,'#2
 /* barbed wire and spikes outside the wall */
 function traps(p,u,W){const wd=mat('bark'),wire=mat('metal','#8d9296'),R=W+17;
   if(!u.wire){for(const x of[W*.45,W*.62,W*.79]){beam(p,wd,1,[x,0,R-2],[x+1,7,R-2])}return}
-  for(let s=0;s<4;s++)for(let t=-W;t<=W;t+=17-u.wire*2){if((s===2||s===0)&&Math.abs(t)<30)continue;if(s%2&&Math.abs(t)<30)continue;
+  for(let s=0;s<4;s++)for(let t=-W;t<=W;t+=Math.max(9,17-u.wire*2)){if((s===2||s===0)&&Math.abs(t)<30)continue;if(s%2&&Math.abs(t)<30)continue;
     const P=(a,off)=>s===0?[a,-R-off]:s===1?[R+off,a]:s===2?[-a,R+off]:[-R-off,-a],[x,z]=P(t,0),[x1,z1]=P(t-3,-3),[x2,z2]=P(t+3,3),[x3,z3]=P(t+3,-3),[x4,z4]=P(t-3,3);
     beam(p,wd,.8,[x1,0,z1],[x2,8,z2]);beam(p,wd,.8,[x3,0,z3],[x4,8,z4]);const c=add(p,geo('coil',()=>new T.TorusGeometry(1,.07,5,14)),wire,x,4,z,4,4,4);c.rotation.y=s%2?0:Math.PI/2;
     if(u.wire>2){const[a,b]=P(t,9);add(p,cylG(0,1,7),wd,a,3,b,1.4,7,1.4)}}}
@@ -235,7 +235,7 @@ function buildBase(){
   const path=mat('stone','#c2ae8a');for(let z=56;z<W-4;z+=9)box(baseG,path,20-(z%2)*3,.5,7,0,.8,z);
   church(baseG);
   if(!u.farm)plot(baseG,...LAYOUT.farm);
-  for(let b=0;b<(u.farm?Math.min(u.farm+(u.land||1)-1,6):0);b++){const x=-92+(b%2)*34,z=30+Math.floor(b/2)*29;if(z>W-14)continue;greenhouse(baseG,x,z)}
+  for(let b=0;b<Math.min(u.farm,6);b++){const x=-92+(b%2)*34,z=30+Math.floor(b/2)*29;if(z>W-14)continue;greenhouse(baseG,x,z)}
   if(u.well)well(baseG,u,W);else plot(baseG,...LAYOUT.well);
   if(u.fuel)fuelDepot(baseG,u);else if(!locked('fuel'))plot(baseG,...LAYOUT.fuel);
   if(u.gun>1)armory(baseG,u,W);else if(!locked('gun'))plot(baseG,W*.66,W*.72);
@@ -254,7 +254,7 @@ function buildBase(){
   bake(baseG);
 }
 function buildWall(){
-  clearG(wallG);const u=S.up,W=WR(),lv=u.wall,hpw=S.wall/wallMax(lv),H=13+lv*2.4;
+  clearG(wallG);const u=S.up,W=WR(),lv=u.wall,hpw=S.wall/wallMax(lv),H=13+Math.min(lv,6)*2.4;
   const logM=[mat('bark','#c9a27c'),mat('bark','#e0bd94')],tipM=mat('wood','#e8c896'),stM=[mat('stone','#d9d0bc'),mat('stone','#c3b9a4')],steel=[mat('metal','#9fb0bb'),mat('metal','#8697a3')],wd=mat('wood'),dark=mat('wood','#7d5a3c'),iron=mat(null,'#2c2e30',{metalness:.7,roughness:.4});
   const n=Math.round(W*2/(lv<3?7.2:17)),step=W*2/n;
   for(let s=0;s<4;s++)for(let i=0;i<n;i++){const p=-W+step*(i+.5),[x,z]=s===0?[p,-W]:s===1?[W,p]:s===2?[-p,W]:[-W,-p],k=s*100+i,side=s%2===1;
@@ -334,7 +334,7 @@ function avatar(key,skin,gun){
     rifleG.userData.shared=1;const rf=new T.Mesh(rifleG,skinned);rf.castShadow=true;rf.position.set(-.07,.04,.33);rf.rotation.set(.04,.16,0);B[1].add(rf);
     B[3].rotation.set(-.55,0,-.12);B[4].rotation.set(-1.05,0,-.5);B[5].rotation.set(-.3,0,.12);B[6].rotation.set(-1.25,0,.35)}
   return G0}
-const MODEL={guard:p=>'guard'+(p.id%2),gardener:()=>'gardener',cook:()=>'cook',builder:()=>'builder',water:()=>'water'};
+const MODEL={guard:p=>'guard'+(p.id%2),gardener:()=>'gardener',cook:()=>'cook',builder:()=>'builder',water:()=>'water',scav:()=>'civ0'};
 const modelOf=p=>MODEL[p.job]?MODEL[p.job](p):'civ'+(p.id%5);
 
 /* ---------- per frame ---------- */
@@ -352,7 +352,7 @@ function sync(now){
   const hp=S.wall/wallMax(u.wall),wk=[u.wall,u.tower,u.land,S.wall<=0?0:hp<.25?1:hp<.5?2:hp<.75?3:4].join();
   if(wk!==wallKey){wallKey=wk;buildWall()}
   const W=WR(),gs=S.night?guards():[],keep=new Set(),list=S.night?gs:homePpl();
-  const AT={gardener:[-74,46],water:[50,42],cook:[46,18],builder:[-W+22,-20]},JC={gardener:'#3f8a3a',water:'#2f7fc0',cook:'#e8e4da',builder:'#d4761f'},seen={};
+  const AT={scav:[-W+24,30],gardener:[-74,46],water:[50,42],cook:[46,18],builder:[-W+22,-20]},JC={gardener:'#3f8a3a',water:'#2f7fc0',cook:'#e8e4da',builder:'#d4761f',scav:'#8a7a50'},seen={};
   list.forEach((p,i)=>{const col=p.hurt?'#9a3a34':S.night?'#3d566b':JC[p.job]||['#3d5f7a','#7a5670','#a8773a','#54724c'][i%4],model=modelOf(p),key=p.id+col+model+(S.night?'n':'d');keep.add(key);let m=PM.get(key);
     if(!m){if(avReady){m=avatar(model,null,!!S.night);m.scale.setScalar(21)}else{m=person3(col,!!S.night,p.id);m.scale.setScalar(1.4)}PM.set(key,m);scene.add(m)}
     if(S.night){const[x,y]=guardPos(i,gs.length);m.position.set(x-200,0,y-200);const z=nearest(x,y,guardRange());m.rotation.y=z?Math.atan2(z.x-x,z.y-y):Math.atan2(x-200,y-200);walk(m,0)}
@@ -384,7 +384,7 @@ function sync(now){
     let f=flashes[n];if(!f){f=new T.Mesh(fxG,flatMat('#fff2a8'));f.scale.setScalar(2.2);scene.add(f);flashes[n]=f}f.visible=true;f.position.set(s.x-200,tall,s.y-200);n++}
   for(let i=n;i<flashes.length;i++)flashes[i].visible=false;
   shotGeo.setDrawRange(0,n*2);shotGeo.attributes.position.needsUpdate=true;if(!shotLines.parent)scene.add(shotLines)}
-const H0=()=>13+S.up.wall*2.4;
+const H0=()=>13+Math.min(S.up.wall,6)*2.4;
 
 /* ---------- camera + frame ---------- */
 function resize(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2.5);R3.w=r.width||1;R3.h=r.height||1;cv.width=R3.w*d;cv.height=R3.h*d;g.setTransform(d,0,0,d,0,0);

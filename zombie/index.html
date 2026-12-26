@@ -26,8 +26,8 @@ button:disabled{opacity:.38}
 #res span{background:#0005;border-radius:8px;padding:3px 7px;white-space:nowrap}
 #res .low{background:#8c2f22}
 #stage{flex:1;position:relative;min-height:0}
-#cv{display:block;width:100%;height:100%;touch-action:none}
-#toast{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:5}
+#gl,#cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#toast{position:absolute;top:40px;left:8px;right:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:5}
 #toast div{background:#000c;border-radius:9px;padding:7px 10px;font-size:13px;text-align:center}
 #actions{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:6px}
 #actions button{flex:1;font-size:13px;padding:10px 4px;box-shadow:0 2px 8px #0008}
@@ -62,7 +62,7 @@ h2{font-size:16px;margin:2px 0 8px}
     <div id="res"></div>
   </div>
   <div id="stage">
-    <canvas id="cv"></canvas>
+    <canvas id="gl"></canvas><canvas id="cv"></canvas>
     <div id="actions"><button id="bFix">🔧 תיקון חומה</button><button id="bGre">💣 רימון</button><button id="bNight" class="go">🌙 הבא את הלילה</button></div>
     <div id="panel"></div>
     <div id="toast"></div>
@@ -75,6 +75,8 @@ h2{font-size:16px;margin:2px 0 8px}
   </div>
 </div>
 <div id="modal"><div id="box"></div></div>
+<script src="three.min.js"></script>
+<script src="r3d.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

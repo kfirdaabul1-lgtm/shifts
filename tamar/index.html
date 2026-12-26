@@ -19,8 +19,9 @@ button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
 <canvas id="gl"></canvas>
 <style>
 #tickets{position:absolute;inset:0;pointer-events:none}
-.tk{position:absolute;top:12px;width:92px;margin-left:-46px;background:linear-gradient(#fffef4,#f1e6bd);border-radius:3px 3px 9px 9px;box-shadow:0 3px 7px #0007;text-align:center;padding:8px 3px 4px;pointer-events:auto}
-.tk:before{content:"";position:absolute;top:-2px;left:42px;width:20px;height:9px;background:#8d969d;border-radius:3px}
+.tk{position:absolute;top:12px;width:108px;margin-left:-54px;background:linear-gradient(#fffef4,#f1e6bd);border-radius:3px 3px 9px 9px;box-shadow:0 3px 7px #0007;text-align:center;padding:8px 3px 4px;pointer-events:auto}
+.tk .ch{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:1px 0 3px}.tk .ch b{flex:1 1 46%;font-size:13px;line-height:17px;border-radius:5px;white-space:nowrap;padding:0 3px;border:1px solid #0003}
+.tk:before{content:"";position:absolute;top:-2px;left:50px;width:20px;height:9px;background:#8d969d;border-radius:3px}
 .tk canvas{display:block;margin:0 auto;width:84px;height:49px}
 .tk .bar{height:5px;background:#0002;border-radius:3px;margin:2px 6px 0;overflow:hidden}.tk .bar i{display:block;height:100%}
 .tk.match{box-shadow:0 0 0 4px #38d46a,0 3px 7px #0007}
@@ -267,7 +268,7 @@ function makePerson(critic){
 function drop(p){scene.remove(p);Object.values(p.userData.tx).forEach(t=>t.dispose())}
 
 /* ---------- game state ---------- */
-let S=null;const SEATX=[-4.6,0,4.6];
+let S=null;const SEATX=[-4,1.4,6.8];
 const leaving=[];
 const menu=()=>{const d=stage()+(rest()?2:0),m=['bunB','patty','bunT','cheese','lettuce'];if(d>=2)m.push('tomato','drink');if(d>=3)m.push('fries');return m};
 function makeOrder(){
@@ -315,11 +316,15 @@ function arrive(){
   S.customers.push({seat,items,t:max,max,critic,p:makePerson(critic),el:null});if(critic)say('מבקר האוכל הגיע! 🎩');return true;
 }
 function ticket(c){
-  const d=document.createElement('div');d.className='tk';d.innerHTML='<canvas></canvas><div class="bar"><i></i></div>';
+  const d=document.createElement('div');d.className='tk';/* every extra is also written out, in its own colour */
+  const col=[{cheese:['#ffd21f','#3a2318'],lettuce:['#2e9e3a','#fff'],tomato:['#d93a2b','#fff']},{cheese:['#fff1ad','#3a2318'],lettuce:['#a9825b','#fff'],tomato:['#33303a','#fff']},{cheese:['#b5d94c','#22300c'],lettuce:['#2f7a34','#fff'],tomato:['#f2703f','#fff']}][rest()];
+  Object.assign(col,{fries:['#f08c1e','#3a2318'],drink:['#2f74c0','#fff']});
+  const chips=c.items.filter(i=>col[i]).map(i=>`<b style="background:${col[i][0]};color:${col[i][1]}">${NAMES()[i]}</b>`).join('')||'<b style="background:#e6dcc2">בלי תוספות</b>';
+  d.innerHTML=`<canvas></canvas><div class="ch">${chips}</div><div class="bar"><i></i></div>`;
   drawOrder(d.firstChild,c.items);if(c.critic)d.style.background='linear-gradient(#ffe9a0,#f0c440)';$('#tickets').appendChild(d);c.el=d;
   /* shrink the ticket on narrow gaps so it never covers a head */
-  const x=proj(SEATX[c.seat],2,-4.75).x,gap=x-proj(SEATX[c.seat]-4.6,2,-4.75).x,head=proj(SEATX[c.seat]+.85,2.7,-4.75).x-proj(SEATX[c.seat],2.7,-4.75).x,k=Math.min(1,(gap-2*head-4)/92);
-  d.style.left=(x-head-2-46*k)+'px';d.style.transformOrigin='50% 0';d.style.transform=`scale(${k})`;
+  const x=proj(SEATX[c.seat],2,-4.75).x,gap=x-proj(SEATX[c.seat]-5.4,2,-4.75).x,head=proj(SEATX[c.seat]+.85,2.7,-4.75).x-proj(SEATX[c.seat],2.7,-4.75).x,k=Math.min(1,(gap-2*head-4)/108);
+  d.style.left=(x-head-2-54*k)+'px';d.style.transformOrigin='50% 0';d.style.transform=`scale(${k})`;
   d.onpointerdown=e=>{e.stopPropagation();serve(c)};
 }
 const same=(a,b)=>[...a].sort().join()===[...b].sort().join();

@@ -223,6 +223,32 @@ function dishModel(t,n,g,bits){
     ()=>{plate();for(let i=-3;i<=3;i++){const a=i*.36,b=ball(.3-Math.abs(i)*.045,i%2?0xc9842a:0xe3a94a,Math.sin(a)*.62,.3,.35-Math.cos(a)*.55,g);b.scale.y=.8}}]
   ][t][n]();
 }
+/* ---------- every food has its own way of cooking ---------- */
+const WAY=[['oil','oil','oil'],['oven','pot','oven'],['pot','steam','pot'],['pan','iron','oven']]; // the three later dishes
+const WAYTIP={oil:'⬆ להוציא מהשמן!',pot:'⬆ לסנן!',oven:'⬆ להוציא מהתנור!',pan:'⬆ להפוך!',iron:'⬆ לפתוח!',steam:'⬆ להוריד מהאדים!'};
+const WAYSAY={oil:'מטוגן בשמן',pot:'מתבשל בסיר מים',oven:'נאפה בתנור',pan:'על המחבת',iron:'במכשיר הוופלים',steam:'מתאדה בסל אידוי'};
+const HOW=['🍔 קציצה על הפלנצ׳ה · מטוגנים בשמן','🍕 מרכיבים ואז אופים בתנור · פסטה בסיר מים','🍣 אורז בסיר מים · מגלגלים בהחלקה על הצלחת','🍳 חביתה ופנקייק במחבת · וופל במכשיר · קרואסון בתנור'];
+const water=M(0x3f9ad6,{roughness:.25,transparent:true,opacity:.85}),oilM=M(0xd9a21c,{roughness:.2}),brick=M(0xb5523a,{roughness:.9}),stone=M(0x8d8378),
+  fire=M(0xff8a1c,{emissive:0xff5a00,emissiveIntensity:.9}),bamboo=M(0xd8a95a),coal=M(0x1d1712);
+/* builds one piece of gear inside g and returns the height the food sits at */
+function gear(way,g){
+  const ring=(r,t,m,y)=>{const o=mesh(new T3.TorusGeometry(r,t,8,32),m,0,y,0,g);o.rotation.x=1.5708;return o};
+  if(way==='pot'||way==='oil'){const liquid=way==='pot'?water:oilM;
+    mesh(new T3.CylinderGeometry(.98,.9,.46,32,1,true),M(0xaab3bb,{metalness:.55,roughness:.35,side:T3.DoubleSide}),0,.23,0,g);
+    cyl(.93,.93,.05,liquid,0,.16,0,g);ring(.98,.06,steel,.46);for(const x of[-1.1,1.1])box(.26,.1,.22,dark,x,.42,0,g);return .12}
+  if(way==='pan'){cyl(.95,.85,.1,coal,0,.06,0,g);ring(.95,.07,dark,.14);box(.22,.1,.9,dark,.55,.12,1.15,g).rotation.y=.5;return .1}
+  if(way==='oven'){box(2.3,.2,1.9,stone,0,.08,0,g);
+    for(let i=0;i<=10;i++){const a=i/10*Math.PI,b=box(.4,.3,.55,brick,-Math.cos(a)*1.12,.2+Math.sin(a)*.85,-.75,g);b.rotation.z=1.5708-a}
+    box(2.1,.8,.1,coal,0,.55,-1,g);for(let i=-2;i<=2;i++){const f=ball(.17,fire,i*.34,.3,-.8,g);f.scale.y=1.5+(i&1)*.6}return .18}
+  if(way==='iron'){box(1.9,.22,1.7,dark,0,.11,0,g);for(let i=-2;i<=2;i++){box(1.7,.04,.06,steel,0,.24,i*.33,g);box(.06,.04,1.5,steel,i*.33,.24,0,g)}
+    const lid=box(1.9,.18,1.6,dark,0,.85,-1.05,g);lid.rotation.x=1.15;return .22}
+  /* bamboo steamer */
+  mesh(new T3.CylinderGeometry(.98,.98,.34,32,1,true),M(0xd8a95a,{side:T3.DoubleSide}),0,.17,0,g);cyl(.93,.93,.04,bamboo,0,.1,0,g);ring(.98,.07,bamboo,.36);ring(.98,.05,M(0xa87a34),.2);return .1;
+}
+/* the pizza oven and the rice pot / frying pan take the place of the griddle rings */
+const ovenG=grp(-.7,.05,-.65);ovenG.scale.set(1.5,1.2,1.25);gear('oven',ovenG);ovenG.traverse(o=>o.userData.hit='oven');
+const ovenFood=grp(0,.2,0,ovenG);
+const stoves=GX.map((x,i)=>grp(x,.02,-.6));
 /* plate being assembled */
 const plateG=grp(.2,-.18,3.15);
 cyl(1.35,1.15,.12,M(0xffffff,{roughness:.25}),0,0,0,plateG);mesh(new T3.TorusGeometry(1.2,.05,8,40),0x3b76c4,0,.07,0,plateG).rotation.x=1.5708;
@@ -234,7 +260,7 @@ for(const k in BINS){const[x,z]=BINS[k];const g=grp(x,-.15,z),small=k==='bunT'||
   box(1.55*s,.28,1.5*s,steel,0,0,0,g);box(1.38*s,.05,1.33*s,dark,0,.13,0,g);
   const food=grp(0,.16,0,g),it=makeItem(k,food);it.scale.setScalar((k==='fries'?.85:k==='drink'?.7:.68)*s);
   if(k==='bunB'||k==='cheese'){const a=makeItem(k,food);a.scale.setScalar(.66);a.position.set(.08,it.userData.h*.6,-.08)}
-  g.traverse(o=>o.userData.hit='bin:'+k);bins[k]={g,food}}
+  const app=grp(0,.12,0,g);g.traverse(o=>o.userData.hit='bin:'+k);bins[k]={g,food,app}}
 /* bin: serving bell and sink */
 const sink=grp(-7.5,-.3,.9);box(1.7,.3,1.5,steel,0,0,0,sink);box(1.45,.05,1.25,M(0x55b7e6,{roughness:.1}),0,.16,0,sink);
 const dirtyG=grp(0,.22,0,sink);cyl(.07,.07,.8,steel,0,.45,-.75,sink);box(.1,.1,.5,steel,0,.85,-.55,sink);
@@ -367,7 +393,7 @@ function drawOrder(c,items){
 }
 function startDay(){
   if(S)S.customers.concat(leaving.splice(0)).forEach(c=>{drop(c.p);c.el&&c.el.remove()});
-  S={qs:{},pq:{},rates:[],customers:[],plate:[],grill:Array(2+lv('slot')).fill(null),fry:[null,null],x:{x1:0,x2:0,x3:0},cx:{x1:null,x2:null,x3:null},stock:{lettuce:2,tomato:2},chop:0,chopV:'lettuce',
+  S={oven:null,baked:null,roll:0,qs:{},pq:{},rates:[],customers:[],plate:[],grill:Array(2+lv('slot')).fill(null),fry:[null,null],x:{x1:0,x2:0,x3:0},cx:{x1:null,x2:null,x3:null},stock:{lettuce:2,tomato:2},chop:0,chopV:'lettuce',
     clean:5+lv('plates')*2,dirty:0,scrub:0,served:0,lost:0,earned:0,total:Math.min(4+stage(),12)+rest(),made:0,next:.5,mouseT:0,mouseIn:18+Math.random()*12,run:true};
   $('#over').style.display='none';say(save.level===120?'תחרות השף! 🏆':'בהצלחה תמר! '+REST[rest()].icon);dress();mouse.visible=false;
   const m=menu();for(const k in bins)bins[k].g.visible=m.includes(k);
@@ -393,9 +419,41 @@ function ticket(c){
   d.onpointerdown=e=>{e.stopPropagation();serve(c)};
 }
 const same=(a,b)=>[...a].sort().join()===[...b].sort().join();
+function tapOven(swiped){
+  if(rest()!==1||!S.run)return;
+  const c=S.oven;
+  if(!c){if(swiped)return;
+    if(S.baked!=null)return say('הפיצה כבר אפויה');
+    if(!S.plate.includes('bunT'))return say('קודם מרכיבים פיצה: בצק, רוטב, תוספות ובזיליקום');
+    S.oven={t:0};showPlate();return say('הפיצה בתנור 🔥')}
+  const p=c.t/(cookT()+1);
+  if(p>=1.5){S.oven=null;S.plate=S.plate.filter(k=>k==='fries'||k==='drink'||isX(k));showPlate();return say('הפיצה נשרפה… מרכיבים מחדש')}
+  if(!swiped)return say('כשהמחוג ירוק החליקי למעלה');
+  const q=rate(p);if(!q)return say('עוד לא מוכן');
+  ribbon(-.7,-.6,q);S.baked=q[2];S.oven=null;showPlate();
+}
+function roll(){
+  if(rest()!==2||!S.run||S.roll>=3)return;
+  if(!S.plate.includes('bunT'))return say('קודם מרכיבים: אצה, אורז, מילוי ושומשום');
+  S.roll++;showPlate();say(S.roll<3?'מגלגלים… עוד '+(3-S.roll):'מגולגל וחתוך! 🍣');
+}
+/* finished rolls, cut and standing up */
+function maki(){
+  const fill=[['cheese',0x9ccc4a],['lettuce',0x2f7a34],['tomato',0xf2703f]].filter(f=>S.plate.includes(f[0]));
+  [[-.55,-.35],[.05,-.45],[.62,-.3],[-.3,.3],[.32,.34],[-.85,.25]].forEach(([x,z])=>{
+    cyl(.27,.27,.34,M(0x14301f),x,.17,z,stack);cyl(.22,.22,.03,M(0xf7f4ea),x,.35,z,stack);
+    fill.forEach((f,i)=>ball(.075,f[1],x+(i-(fill.length-1)/2)*.12,.37,z,stack));
+    if(S.plate.includes('bunT'))ball(.03,0xf3e3b0,x+.12,.38,z+.1,stack)});
+}
 function showPlate(){
-  [stack,sideF,sideD,sideX].forEach(g=>{while(g.children.length)g.remove(g.children[0])});
-  let y=0;for(const k of S.plate){if(isX(k)){const n=+k[1]-1,it=makeItem(k,sideX);it.scale.setScalar(.62);it.position.set((n-1)*1.15,0,n===1?-1.6:-1.3)}else if(k==='fries')makeItem(k,sideF);else if(k==='drink')makeItem(k,sideD);else{const it=makeItem(k,stack);it.position.y=y;y+=it.userData.h}}
+  [stack,sideF,sideD,sideX,ovenFood].forEach(g=>{while(g.children.length)g.remove(g.children[0])});
+  let y=0;const base=S.oven?ovenFood:stack,rolled=rest()===2&&S.roll>=3;if(rolled)maki();
+  for(const k of S.plate){if(isX(k)){const n=+k[1]-1,it=makeItem(k,sideX);it.scale.setScalar(.62);it.position.set((n-1)*1.15,0,n===1?-1.6:-1.3)}else if(k==='fries')makeItem(k,sideF);else if(k==='drink')makeItem(k,sideD);else if(!rolled){const it=makeItem(k,base);it.position.y=y;y+=it.userData.h}}
+  if(rest()===2&&S.roll&&!rolled){stack.scale.set(1-S.roll*.22,1+S.roll*.7,1)}else stack.scale.set(1,1,1);
+  if(S.oven){ovenFood.scale.setScalar(.62);ovenFood.traverse(o=>o.userData.hit='oven')}
+  /* a baked pizza is browner */
+  if(rest()===1&&S.baked!=null)stack.traverse(o=>{if(o.material&&o.material.color){o.material=o.material.clone();o.material.color.multiply(new T3.Color([0x6b4a38,0xf6eee0,0xf0c890,0xe6b070][S.baked]))}});
+  plateG.traverse(o=>o.userData.hit='plate');
 }
 function showDirty(){while(dirtyG.children.length)dirtyG.remove(dirtyG.children[0]);for(let i=0;i<Math.min(S.dirty,6);i++){const c=cyl(.45,.4,.08,0xe9e4d8,(i%2)*.1,i*.09,0,dirtyG);c.userData.hit='sink';cyl(.14,.14,.01,0x8a5a2a,.1,.05,.05,c).userData.hit='sink'}}
 function showVeg(){
@@ -414,24 +472,30 @@ function add(k){
   if(S.plate.includes(k))return say('כבר יש בצלחת'),false;
   if(main&&k!=='bunB'&&!S.plate.includes('bunB'))return say('קודם '+NAMES().bunB+' למטה'),false;
   if(main&&S.plate.includes('bunT'))return say('המנה כבר סגורה'),false;
-  S.plate.push(k);showPlate();return true;
+  S.plate.push(k);showPlate();
+  if(k==='bunT'&&rest()===1)say('עכשיו לתנור! הקישי על התנור 🔥');
+  if(k==='bunT'&&rest()===2)say('החליקי על הצלחת כדי לגלגל 🍣');
+  return true;
 }
 function serve(c){
   if(!S.run)return;
   if(!c)c=S.customers.filter(o=>same(o.items,S.plate)).sort((a,b)=>a.t-b.t)[0];
   if(!c||!same(c.items,S.plate))return say('זו לא ההזמנה 🤔');
+  if(rest()===1&&S.baked==null)return say('קודם אופים את הפיצה בתנור 🔥');
+  if(rest()===2&&S.roll<3)return say('קודם מגלגלים: החליקי על הצלחת 🍣');
   if(!S.clean)return say('אין צלחות נקיות! שפשפי בכיור');
   const v=review(S.plate),price=c.items.length*3,base=price+Math.round(price*(c.t/c.max*.5+v.avg*.2))+(c.critic?price*3:0),
     pay=Math.round(base*v.mult),lost=base-pay;
   save.money+=pay;S.earned+=pay;S.served++;S.clean--;S.dirty++;S.plate=[];showPlate();showDirty();S.rates.push(v.stars);
-  showReview(v,pay,lost);leave(c,true);
+  S.baked=null;S.roll=0;showReview(v,pay,lost);leave(c,true);
 }
 /* cooked items only: 3 perfect, 2 good, 1 undercooked, 0 charred */
 function review(plate){
-  const cooked=plate.filter(k=>k==='patty'||k==='fries'||isX(k)),qs=cooked.map(k=>({k,q:S.pq[k]??3}));
+  const cooked=plate.filter(k=>k==='patty'&&rest()!==1||k==='fries'||isX(k)),qs=cooked.map(k=>({k,q:S.pq[k]??3}));
+  if(rest()===1&&S.baked!=null)qs.push({k:'bake',q:S.baked});
   const under=qs.filter(o=>o.q===1),burnt=qs.filter(o=>o.q===0),avg=qs.length?qs.reduce((t,o)=>t+o.q,0)/qs.length:3;
   const mult=Math.max(.4,1-under.length*.25-burnt.length*.4),stars=under.length+burnt.length?Math.max(1,4-under.length-burnt.length*2):avg>=2.5?5:4;
-  const name=o=>NAMES()[o.k],notes=[];
+  const name=o=>o.k==='bake'?'הפיצה (אפייה)':NAMES()[o.k],notes=[];
   if(under.length)notes.push('לא מוכן מספיק: '+under.map(name).join(', '));
   if(burnt.length)notes.push('שרוף מדי: '+burnt.map(name).join(', '));
   return{avg,mult,stars,face:stars===5?'😍':stars===4?'🙂':stars===3?'😕':'😖',text:notes.join(' · ')||(stars===5?'מושלם!':'טעים מאוד')};
@@ -450,15 +514,18 @@ const gauge=()=>{const d=document.createElement('div');d.className='g';
   d.innerHTML=`<svg width="96" height="56" viewBox="0 0 96 56"><g fill="none" stroke-width="12"><path d="M8 44A44 44 0 0 1 31 14" stroke="#2f8fe0"/><path d="M31 14A44 44 0 0 1 50 10" stroke="#e8c92e"/><path d="M50 10A44 44 0 0 1 70 16" stroke="#35b64a"/><path d="M70 16A44 44 0 0 1 88 44" stroke="#d8322a"/></g><path class="n" d="M45 50L48 12L51 50Z" fill="#fff" stroke="#222"/></svg><b></b>`;$('#hot').appendChild(d);return d};
 function dress(){
   wallM.color.setHex(REST[rest()].wall);frontM.color.setHex(REST[rest()].front);
-  for(const k in bins){const f=bins[k].food,small=k==='bunT'||k==='drink',s=small?.72:k[0]==='x'?.95:1;while(f.children.length)f.remove(f.children[0]);const it=makeItem(k,f);it.scale.setScalar((k==='fries'?.85:k==='drink'?.7:.68)*s);it.traverse(o=>o.userData.hit='bin:'+k)}
+  for(const k in bins){const f=bins[k].food,small=k==='bunT'||k==='drink',s=small?.72:k[0]==='x'?.95:1;while(f.children.length)f.remove(f.children[0]);const it=makeItem(k,f);it.scale.setScalar((k==='fries'?.85:k==='drink'?.7:.68)*s);it.traverse(o=>o.userData.hit='bin:'+k);
+    const a=bins[k].app;while(a.children.length)a.remove(a.children[0]);f.position.y=.16;
+    if(k[0]==='x'){a.scale.setScalar(WAY[rest()][k[1]-1]==='oven'?.62:.72);const y=gear(WAY[rest()][k[1]-1],a);f.position.y=.12+y*.72;it.scale.setScalar(.56);a.traverse(o=>o.userData.hit='bin:'+k)}}
+  ovenG.visible=rest()===1;stoves.forEach((g,i)=>{g.visible=rest()>=2&&i<2+lv("slot");while(g.children.length)g.remove(g.children[0]);if(rest()>=2){gear(rest()===2?'pot':'pan',g);g.traverse(o=>o.userData.hit='grill'+i)}});
   baskets.forEach(b=>{const f=b.food;while(f.children.length)f.remove(f.children[0]);const t=rest(),n=t?(t===1?14:t===2?7:9):46;
     for(let i=0;i<n;i++){const m=M(0xf4e3a1),x=(Math.random()-.5)*1.05,z=(Math.random()-.5)*1.5,o=t===1?ball(.2,m,x,.1,z,f):t===2?cyl(.13,.16,.7,m,-.45+(i%4)*.3,.1,i<4?-.45:.45,f,10):t===3?cyl(.24,.24,.1,m,-.45+(i%3)*.45,.08,-.55+(i/3|0)*.55,f,10):box(.1,.1,.6+Math.random()*.25,m,x,Math.random()*.18,z,f);if(t===2)o.rotation.x=1.5708;else if(t!==3) o.rotation.y=(Math.random()-.5)*2.4;o.userData.hit=b.g.userData.hit}});
   patties.forEach(v=>{v.g.remove(v.g.children[0]);const it=makeItem('patty',v.g);it.scale.setScalar(.95);v.mat=it.children[0].material});
 }
 const patties=GX.map((x,i)=>{const g=grp(x,.08,-.6),it=makeItem('patty',g);it.scale.setScalar(.95);
   const mat=it.children[0].material;const ring=mesh(new T3.TorusGeometry(.85,.04,8,36),0xb9bcc4,x,.08,-.6);ring.rotation.x=1.5708;ring.userData.hit='grill'+i;
-  const hit=cyl(.9,.9,.5,new T3.MeshBasicMaterial({visible:false}),x,.25,-.6);hit.userData.hit='grill'+i;g.visible=false;return{g,mat,ring,flip:0}});
-const gauges=[0,1,2,3,4,5,6,7].map(gauge);
+  const hit=cyl(.9,.9,.5,new T3.MeshBasicMaterial({visible:false}),x,.25,-.6);hit.userData.hit='grill'+i;g.visible=false;return{g,mat,ring,hit,flip:0}});
+const gauges=[0,1,2,3,4,5,6,7,8].map(gauge);
 /* needle position: 0..1.4 of cooking time; green zone is .9–1.2 */
 const rate=p=>p<.6?null:p<.9?['חצי מוכן','#2a9fd8',1]:p<1.05?['טוב!','#d9a514',2]:p<1.25?['מושלם!','#2fa844',3]:['חרוך','#d8322a',0];
 function ribbon(x,z,r){const p=proj(x,1,z),d=document.createElement('div');d.className='rib';d.textContent=r[0];d.style.cssText=`left:${p.x}px;top:${p.y}px;background:${r[1]}`;$('#hot').appendChild(d);setTimeout(()=>d.remove(),1200)}
@@ -496,10 +563,11 @@ function tapDish(k){
 function takeBin(k){
   if(isX(k)){
     if(S.x[k]){if(add(k)){S.x[k]--;unstash(k)}return}
-    if(!S.cx[k]){S.cx[k]={t:0};return say(NAMES()[k]+': בבישול')}
+    if(!S.cx[k]){S.cx[k]={t:0};return say(NAMES()[k]+': '+WAYSAY[WAY[rest()][k[1]-1]])}
     if(S.cx[k].t/(cookT()+1)>=1.5)return tapDish(k);
     return say('כשהמחוג ירוק החליקי למעלה');
   }
+  if(k==='patty'&&rest()===1){if(add(k))S.pq.patty=3;return}
   if(k==='patty'){if(!S.ready)return say('אין '+NAMES().patty+', בשלי על האש');if(add(k)){S.ready--;unstash(k)}return}
   if(k==='fries'){if(!S.fries)return say('אין '+NAMES().fries+', טגני בסל');if(add(k)){S.fries--;unstash(k)}return}
   if(k==='lettuce'||k==='tomato'){if(!S.stock[k]){S.chopV=k;S.chop=0;showVeg();return say('נגמר! חתכי על הקרש')}if(add(k))S.stock[k]--;S.chopV=S.stock.lettuce<=S.stock.tomato||!menu().includes('tomato')?'lettuce':'tomato';showVeg();return}
@@ -522,17 +590,21 @@ $('#gl').addEventListener('pointermove',e=>{
     if(++S.chop>=5-lv('knife')){S.stock[S.chopV]+=3;S.chop=0;say(NAMES()[S.chopV]+' +3')}showVeg()}
   else if(d.h==='sink'&&Math.hypot(dx,dy)>40){d.x=p.x;d.y=p.y;d.used=true;
     if(S.dirty&&++S.scrub>=3){S.scrub=0;S.dirty--;S.clean++;say('צלחת נקייה ✨');showDirty()}}
+  else if(d.h==='plate'&&Math.hypot(dx,dy)>40){d.x=p.x;d.y=p.y;d.used=true;roll()}
+  else if(!d.used&&dy<-24&&d.h==='oven'){d.used=true;tapOven(true)}
   else if(!d.used&&dy<-24&&/^bin:x/.test(d.h)){d.used=true;tapDish(d.h.slice(4))}
   else if(!d.used&&dy<-24&&/^(grill|fry)/.test(d.h)){d.used=true;(d.h[0]==='g'?tapGrill:tapFry)(+d.h.slice(-1),true)}
 });
 function up(e){const d=drags.get(e.pointerId);drags.delete(e.pointerId);if(!d||d.used||!S.run)return;
   if(d.h.startsWith('grill'))tapGrill(+d.h.slice(5),false);
   if(d.h.startsWith('fry'))tapFry(+d.h.slice(3),false);
+  if(d.h==='oven')tapOven(false);
+  if(d.h==='plate'&&rest()===2&&S.roll<3&&S.plate.includes('bunT'))say('החליקי על הצלחת כדי לגלגל 🍣');
   if(d.h==='chop')say('החליקי על הקרש לחיתוך');
   if(d.h==='sink')say(S.dirty?'שפשפי בתנועות אצבע':'אין כלים מלוכלכים')}
 $('#gl').addEventListener('pointerup',up);$('#gl').addEventListener('pointercancel',e=>drags.delete(e.pointerId));
 $('#serve').onclick=()=>S&&serve();
-$('#trash').onclick=()=>{if(!S)return;if(S.plate.includes('patty')){S.ready++;(S.qs.patty=S.qs.patty||[]).unshift(S.pq.patty||3)}S.plate=[];showPlate()};
+$('#trash').onclick=()=>{if(!S)return;if(S.plate.includes('patty')){S.ready++;(S.qs.patty=S.qs.patty||[]).unshift(S.pq.patty||3)}S.plate=[];S.oven=null;S.baked=null;S.roll=0;showPlate()};
 
 /* ---------- settings ---------- */
 let paused=false;
@@ -578,7 +650,12 @@ function step(dt){
     if(c.happy&&c.gone<.7)p.y=-.65+Math.abs(Math.sin(c.gone*12))*.5;else{p.x-=dt*6;p.y=-.65+Math.abs(Math.sin(time*9))*.18;c.p.rotation.y=-.9}
     if(p.x<-11){drop(c.p);leaving.splice(leaving.indexOf(c),1)}}
   if(!S)return;
-  patties.forEach((v,i)=>{const c=S.grill[i];v.ring.visible=i<S.grill.length;v.g.visible=!!c;
+  const pz=rest()===1;ovenG.visible=pz;
+  stoves.forEach((g,i)=>g.visible=rest()>=2&&i<S.grill.length);
+  if(S.oven)S.oven.t+=S.run?dt:0;
+  setGauge(8,pz?S.oven:null,cookT()+1,-.7,-.6,'⬆ להוציא מהתנור!');
+  label('oven',pz?(S.oven?'':S.baked!=null?'הפיצה מוכנה · להגיש':'🔥 תנור'):'',-.7,.2,.75);
+  patties.forEach((v,i)=>{const c=S.grill[i];v.ring.visible=!pz&&rest()<2&&i<S.grill.length;v.hit.userData.hit=pz?'oven':'grill'+i;v.g.visible=!!c&&!pz;
     if(c){const p=c.t/cookT(),C=[[0xd06a62,0x8a4a2a,0x7a3d18,0x5a2a10],[0xf0705a,0xd8402a,0xc62f1c,0xa82010],[0xffffff,0xf7f4ea,0xf7f4ea,0xf0e8d0],[0xfff2a8,0xffd84a,0xf7c83a,0xdc9c20]][rest()],col=new T3.Color(C[c.side?2:0]).lerp(new T3.Color(C[c.side?3:1]),Math.min(1,p));if(p>1.25)col.lerp(new T3.Color(0x0d0705),Math.min(1,(p-1.25)*4));v.g.traverse(o=>{if(o.isMesh&&(!rest()||o.material.color.g>.01))o.material===v.mat?o.material.color.copy(col):rest()===2&&o.material.color.copy(col)});
       v.flip=Math.max(0,v.flip-dt*2.5);v.g.position.y=.08+Math.sin(v.flip*Math.PI)*1.3;v.g.rotation.x=rest()===1||rest()===2?0:v.flip*Math.PI}
     setGauge(i,c,cookT(),GX[i],-.6,c&&c.side?REST[rest()].cook2:REST[rest()].cook)});
@@ -587,9 +664,9 @@ function step(dt){
     setGauge(3+i,c,cookT()+1,b.g.position.x,-.9,'⬆ להרים!')});
   bubbles.forEach((b,i)=>{const n=i%2;if(!S.fry[n]){b.position.y=-5;return}const k=(time*2+i*.37)%1;b.position.set(baskets[n].g.position.x+Math.sin(i*12.9)*.65,.12+k*.3,-.6+Math.cos(i*7.3)*1.1);b.scale.setScalar(.5+k)});
   XK.forEach((k,i)=>{const on=menu().includes(k),c=on?S.cx[k]:null;
-    setGauge(5+i,c,cookT()+1,BINS[k][0],1.25,'⬆ להוציא!');
+    setGauge(5+i,c,cookT()+1,BINS[k][0],1.25,WAYTIP[WAY[rest()][i]]);
     label(k,on?NAMES()[k]+': '+S.x[k]:'',BINS[k][0],.6,2.55)});
-  label('patty',NAMES().patty+': '+(S.ready||0),BINS.patty[0],.6,3.9);
+  label('patty',NAMES().patty+(pz?'':': '+(S.ready||0)),BINS.patty[0],.6,3.9);
   label('lettuce',NAMES().lettuce+': '+S.stock.lettuce,BINS.lettuce[0],.6,3.9);
   label('tomato',menu().includes('tomato')?NAMES().tomato+': '+S.stock.tomato:'',BINS.tomato[0],.6,3.9);
   label('fries',menu().includes('fries')?NAMES().fries+': '+(S.fries||0):'',BINS.fries[0],.6,4);
@@ -613,7 +690,7 @@ function intro(){
   if(L===120)return show(paper('גמר תחרות השף! 🏆','כל העיר באה לראות את תמר. צריך להגיש לפחות 80% מהמנות כדי לזכות בגביע.'),'לגמר!',startDay);
   if(stage()===1)return show(storefront()+paper('מסעדה חדשה בעיר!',`תמר פותחת את ${REST[rest()].name}. 30 שלבים מחכים.`),'לפתוח את הדלת ▶',startDay);
   const n=NEW.indexOf(stage()),fresh=n<0?'':`<p style="font-size:17px"><b>${REST[rest()].ic[n]} מנה חדשה: ${REST[rest()].n['x'+(n+1)]}!</b><br>הקישי על המגש כדי לבשל, כשהמחוג ירוק החליקי למעלה, ואז הקישי שוב לשים בצלחת</p>`;
-  show(fresh+`<h1>${REST[rest()].icon} שלב ${stage()} מתוך 30</h1><p>${REST[rest()].name} · ⭐ להגיש 60% · ⭐⭐ 80% · ⭐⭐⭐ את כולם${stage()%5===0?'<br>🎩 מבקר האוכל צפוי להגיע':''}</p>`,'להתחיל ▶',startDay);
+  show(fresh+`<h1>${REST[rest()].icon} שלב ${stage()} מתוך 30</h1><p>${REST[rest()].name} · ⭐ להגיש 60% · ⭐⭐ 80% · ⭐⭐⭐ את כולם<br>${HOW[rest()]}${stage()%5===0?'<br>🎩 מבקר האוכל צפוי להגיע':''}</p>`,'להתחיל ▶',startDay);
 }
 function endDay(){
   S.run=false;const q=S.served/S.total,L=save.level,need=L===120?.8:.6,pass=q>=need,stars=!pass?0:q>=1?3:q>=.8?2:1;

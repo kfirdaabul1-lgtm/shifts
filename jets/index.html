@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b131c">
+<title>שליטי השמיים</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b131c;color:#e8f4ff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overscroll-behavior:none;touch-action:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#c3{z-index:0}#hud{z-index:1;pointer-events:none}
+button{font:inherit;color:#e8f4ff;border:1px solid #7fd4ff55;background:#0d1b2acc;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;touch-action:none}
+button.on{background:#1d6fb8;border-color:#9fe0ff}
+button.go{background:#c8572b;border-color:#ffb08a;font-size:18px;padding:13px 30px}
+#touch{position:fixed;inset:0;z-index:2;display:none;direction:ltr}
+#touch button{position:absolute;border-radius:50%;width:66px;height:66px;font-size:12px;padding:0;line-height:1.15}
+#bFire{right:calc(16px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important;background:#7a2a1acc!important;font-size:15px!important}
+#bMsl{right:calc(116px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:76px!important;height:76px!important}
+#bFlr{right:calc(30px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom))}
+#bBoost{right:calc(110px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom))}
+#bOff{right:calc(30px + env(safe-area-inset-right));bottom:calc(208px + env(safe-area-inset-bottom))}
+#bTgt{right:calc(188px + env(safe-area-inset-right));bottom:calc(56px + env(safe-area-inset-bottom));width:56px!important;height:56px!important}
+#bBrake{left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:56px!important;height:56px!important}
+#bWing{left:calc(80px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:56px!important;height:56px!important}
+#bPause{left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);width:40px!important;height:40px!important}
+@media (orientation:portrait){#bBoost{bottom:calc(124px + env(safe-area-inset-bottom))}#bBrake{bottom:calc(300px + env(safe-area-inset-bottom))}#bWing{left:calc(14px + env(safe-area-inset-left));bottom:calc(366px + env(safe-area-inset-bottom))}}
+#menu{position:fixed;inset:0;z-index:3;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#0b131c33,#0b131cee 70%);padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));text-align:center}
+#menu .box{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+h1{font-size:34px;letter-spacing:1px;text-shadow:0 2px 12px #000}
+h2{font-size:22px}
+p{font-size:14px;line-height:1.5;text-shadow:0 1px 4px #000}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card{background:#0d1b2ad9;border:1px solid #7fd4ff44;border-radius:12px;padding:10px}
+.plane{flex:1;min-width:96px;font-size:14px}
+.plane small{display:block;font-weight:500;font-size:11px;opacity:.85;margin-top:4px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.grid button{padding:8px 0}
+.grid button:disabled{opacity:.3}
+.sp{height:26vh}
+</style>
+</head>
+<body>
+<canvas id="c3"></canvas><canvas id="hud"></canvas>
+<div id="touch">
+<button id="bFire">תותח</button><button id="bMsl">טיל</button><button id="bFlr">נורים</button><button id="bBoost">מבער</button>
+<button id="bOff">תמרון</button><button id="bTgt">מטרה</button><button id="bBrake">בלם</button><button id="bWing">צוות</button><button id="bPause">II</button>
+</div>
+<div id="menu"></div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>

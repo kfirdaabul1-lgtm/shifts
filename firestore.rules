@@ -196,11 +196,12 @@ service cloud.firestore {
         && (!a.get('greq', false) || roleApp('greq'))
         && (!a.get('cxl', false) || roleApp('cxl') || roleApp('gm'))
         && (!a.get('bk', false) || roleApp('bk'))
+        && (!a.get('ten', false) || roleApp('ten'))
         && (!a.get('stock', false) || roleApp('stock') || roleApp('gm') || roleApp('shifts'));
     }
     function grantOk(n) {
       return n.apps is map
-        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'cxl', 'bk', 'stock'])
+        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'cxl', 'bk', 'stock', 'ten'])
         && n.get('hotels', []) is list
         && n.get('depts', []) is list
         && (isOwner() || roleApp('shifts') || n.get('depts', []).hasOnly(roleDepts()))
@@ -217,7 +218,7 @@ service cloud.firestore {
     function chainTarget(uid) { return exists(/databases/$(database)/documents/employees/$(uid)) && get(/databases/$(database)/documents/employees/$(uid)).data.get('hotel', 'main') == 'chain'; }
     function chainGrantOk(n) {
       return n.apps is map
-        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'cxl', 'bk', 'stock'])
+        && n.apps.keys().hasOnly(['shifts', 'events', 'leads', 'perms', 'ceo', 'dept', 'mkt', 'exp', 'gm', 'brief', 'front', 'maint', 'fin', 'hk', 'hr', 'spa', 'grp', 'cmp', 'vch', 'vchr', 'hkchk', 'rates', 'greq', 'cxl', 'bk', 'stock', 'ten'])
         && n.get('hotels', []) is list && n.get('hotels', []).size() == 0
         && n.get('depts', []) is list
         && (isOwner() || roleApp('shifts') || n.get('depts', []).hasOnly(roleDepts()))
@@ -981,7 +982,7 @@ service cloud.firestore {
     // Optima agent freshness (last sync per hotel + heartbeat), written by the server only
     // Optima 220 vs the app (server only; Dec 8)
     match /optima220/{h} {
-      allow read: if isOwner() || gmIn(h) || manages(h) || frontIn(h);
+      allow read: if isOwner() || gmIn(h) || manages(h) || frontIn(h) || (hasRole() && roleApp('ten') && (roleHotels().size() == 0 || h in roleHotels()));
     }
     match /optimaLive/{id} {
       allow read: if signedIn();

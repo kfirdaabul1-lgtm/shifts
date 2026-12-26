@@ -56,7 +56,7 @@ function beep(f,d=.08,v=.05,type='square'){if(muted||!ac)return;const o=ac.creat
   g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
 
-function toast(msg){const d=document.createElement('div');d.textContent=msg;const t=$('toast');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),3800)}
+function toast(msg){const d=document.createElement('div');d.textContent=msg;const t=$('toast');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),5200)}
 
 /* ---------- world (units: 400x400 square around the shelter) ---------- */
 const C0=200;
@@ -123,7 +123,8 @@ function morning(){
   S.gren=Math.min(5,S.gren+1);
   if(u.radio&&S.ppl.length<capOf(u.house)&&Math.random()<u.radio*.25){const p=person();S.ppl.push(p);rep.push(`📻 ${p.name} הגיע/ה לשער`)}
   if(!S.ppl.length)return lose('לא נשאר אף אחד במחנה.');
-  save();toast(`☀️ יום ${S.day}`);rep.forEach(r=>toast(r));beep(660,.15);beep(880,.25);render()}
+  save();beep(660,.15);beep(880,.25);render();
+  modal(`<div class="big">☀️</div><h1>שרדתם את הלילה! יום ${S.day}</h1><ul>${rep.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`,[['ליום חדש',()=>{}]])}
 function lose(why){playing=false;const snap=S.snap;try{localStorage.removeItem(KEY)}catch(e){}
   modal(`<h1>☠️ המחנה נפל</h1><p>${why}<br>שרדתם ${S.day} ימים וחיסלתם ${S.kills} זומבים.</p>`,[...(snap?[['🔁 לנסות את הלילה שוב',()=>retry(snap)]]:[]),['משחק חדש',newGame]])}
 function retry(snap){S=JSON.parse(snap);S.up.land=S.up.land||1;zs=[];shots=[];fx=[];spawnLeft=0;S.t=Math.min(S.t,DAY-25);S.wall=Math.max(S.wall,wallMax(S.up.wall)*.6);S.home=Math.max(S.home,150);playing=true;setTab('base');save();toast('יש לכם עוד כמה רגעים להתכונן')}
@@ -185,8 +186,34 @@ function hud(){
   $('bNight').disabled=S.night;$('bNight').textContent=S.night?`🔫 נגעו בזומבים`:'🌙 הבא את הלילה';
   const gb=$('bGre');gb.textContent=`💣 רימון (${S.gren})`;gb.disabled=!S.night||S.gren<1||!zs.length;
   $('bFix').disabled=S.mat<1||wallMax(S.up.wall)-S.wall<1}
+const has=k=>S.up[k]<UP[k].max&&S.mat>=costOf(k);
+function goal(){
+  const n=S.ppl.length,free=S.ppl.filter(p=>!p.away&&!p.hurt).length,left=Math.ceil(DAY-S.t),seen=Object.keys(S.visits).length;
+  const miss=wallMax(S.up.wall)-S.wall,prog=`המטרה: 📡 תחנת השידור · ביקרתם ב־${seen} מתוך ${LOC.length-1} מקומות`;
+  if(S.night){if(S.wall<wallMax(S.up.wall)*.35&&S.mat>0)return['🧱 החומה נשברת!','לחצו "תיקון חומה" למטה','תקן','fix'];
+    return['🌙 זומבים תוקפים!','נגעו בזומבי (חץ אדום) כדי לירות בו'+(S.gren?'. יש גם רימון':''),S.gren&&zs.length>4?'💣 רימון':'','gre']}
+  if(S.final)return['📡 הלילה האחרון!',`תקנו את החומה, שדרגו, ואז הביאו את הלילה`,'🌙 לילה','night'];
+  if(!seen&&!S.trips.length)return['צעד ראשון: להביא אוכל ומים','פתחו "מסעות", בחרו עיגול כתום ושלחו 2 אנשים','🗺️ למפה','map'];
+  if(!S.trips.length&&free>=2&&left>18)return[S.food<n||S.water<n?'⚠️ חסר אוכל או מים!':'שלחו צוות למסע',prog,'🗺️ למפה','map'];
+  if(miss>wallMax(S.up.wall)*.35&&S.mat>0)return['🧱 החומה פגועה','תקנו אותה לפני הלילה','תקן','fix'];
+  if(Object.keys(UP).some(has))return['יש לכם חומרים לבנות','שדרגו חומה, מגדל, גינה או את המתחם','⬆️ לשדרג','up'];
+  if(S.trips.length)return['🚶 הצוות בדרך',`חוזר בעוד ${Math.ceil(Math.max(...S.trips.map(t=>t.left)))} שניות. ${prog}`,'',''];
+  return['אפשר להביא את הלילה',`או לחכות: הלילה מגיע בעוד ${Math.max(0,left)} שניות`,'🌙 לילה','night']}
+let goalAct='';
+function goalBar(){const[h,t,b,a]=goal();goalAct=a;setHTML($('goalTx'),`<b>${h}</b>${t}`);setHTML($('goalBtn'),b)}
+$('goalBtn').onclick=()=>{audio();if(goalAct==='fix')repair();else if(goalAct==='gre')grenade();else if(goalAct==='night'){startNight();render()}else if(goalAct)setTab(goalAct)};
+
+/* ---------- story + help ---------- */
+const STORY=[['🧟','מה קרה?','לפני שלושה שבועות פרצה מגפה. העיר מלאה זומבים. אתם קבוצה קטנה של ניצולים שהתבצרה בכנסייה ישנה.'],
+ ['📡','לאן רוצים להגיע?','בצפון יש <b>תחנת שידור</b>. אם תגיעו אליה ותשרדו עוד לילה אחד, יבואו מסוקים לחלץ את כולם. בשביל להגיע צריך לגלות את הדרך, מקום אחרי מקום.'],
+ ['☀️','מה עושים ביום?','1. 🗺️ <b>מסעות</b>: שולחים אנשים להביא אוכל, מים, חומרים וניצולים.<br>2. ⬆️ <b>שדרוגים</b>: בונים חומה, מגדלים וגינה.<br>בכל בוקר כל אדם אוכל ושותה מנה אחת.'],
+ ['🌙','ומה בלילה?','הזומבים תוקפים. מי שנשאר במחנה שומר ויורה לבד, ואתם עוזרים: <b>נוגעים בזומבי</b> כדי לירות בו.<br>גרירה מסובבת את המצלמה, שתי אצבעות מקרבות.']];
+function story(i,done){const[ic,h,t]=STORY[i],last=i===STORY.length-1;
+  modal(`<div class="big">${ic}</div><h1>${h}</h1><p>${t}</p>`,[[last?'יאללה, מתחילים':`הבא (${i+1}/${STORY.length})`,()=>last?done():story(i+1,done)],...(last?[]:[['דלג',done]])])}
+$('bHelp').onclick=()=>{audio();if(!modalOpen)story(0,()=>{})};
+
 function render(){
-  hud();const p=$('panel');p.style.display=tab==='base'?'none':'block';$('actions').style.display=tab==='base'?'flex':'none';
+  hud();goalBar();const p=$('panel');p.style.display=tab==='base'?'none':'block';$('actions').style.display=tab==='base'?'flex':'none';
   if(tab==='up'){setHTML(p,'<h2>שדרוגים · יש לך 🧱 '+S.mat+'</h2>'+Object.entries(UP).map(([k,u])=>{const l=S.up[k],full=l>=u.max,c=costOf(k);
     return `<div class="card"><span class="ic">${u.ic}</span><span class="tx"><b>${u.n} · דרגה ${l}/${u.max}</b>${u.d(l)}${full?'':`<br>אחרי שדרוג: ${u.d(l+1)}`}</span><button class="go" data-up="${k}" ${full||S.mat<c?'disabled':''}>${full?'מקסימום':`שדרג 🧱${c}`}</button></div>`}).join(''))}
   else if(tab==='crew'){setHTML(p,`<h2>האנשים במחנה (${S.ppl.length})</h2><div class="card"><span class="tx">בכל בוקר כל אדם אוכל 🥫1 ושותה 💧1. שומרים יורים בלילה. מי שנח לא נלחם.</span></div>`+S.ppl.map(q=>`<div class="card"><span class="ic">${q.away?'🎒':q.hurt?'🩹':q.job==='guard'?'💂':'😴'}</span><span class="tx"><b>${esc(q.name)}</b>${q.away?'במסע':q.hurt?`פצוע/ה, עוד ${q.hurt} ימים`:q.job==='guard'?'בשמירה':'במנוחה'}</span>${q.away||q.hurt?'':`<span class="seg"><button data-job="guard:${q.id}" class="${q.job==='guard'?'on':''}">שמירה</button><button data-job="rest:${q.id}" class="${q.job==='rest'?'on':''}">מנוחה</button></span>`}</div>`).join('')+'<button data-act="new">🔄 משחק חדש</button>')}
@@ -233,23 +260,22 @@ $('bSnd').onclick=()=>{muted=!muted;audio();$('bSnd').textContent=muted?'🔇':'
 
 let modalOpen=false;
 function modal(html,btns){modalOpen=true;const b=$('box');b.innerHTML=html;btns.forEach(([t,fn],i)=>{const x=document.createElement('button');x.textContent=t;if(!i)x.className='go';x.onclick=()=>{audio();$('modal').style.display='none';modalOpen=false;fn()};b.appendChild(x)});$('modal').style.display='flex'}
-function newGame(){modalOpen=false;$('modal').style.display='none';fresh();playing=true;setTab('base');save();toast('☀️ יום 1. שלחו צוות למסע לפני שיורד הלילה')}
+function newGame(){modalOpen=false;$('modal').style.display='none';fresh();playing=true;setTab('base');save();story(0,()=>{})}
 function boot(){
   const d=load();fresh();resize();render();
-  const help='<p>🏚️ הגנו על המקלט. בלילה הזומבים תוקפים, והשומרים יורים. <b>נגעו בזומבים</b> כדי לירות גם אתם. גררו כדי לסובב, שתי אצבעות לזום.</p><p>🗺️ שלחו אנשים למסעות להביא אוכל, מים, חומרים וניצולים, ולגלות מקומות חדשים.</p><p>⬆️ שדרגו את המחנה. המטרה: להגיע ל<b>תחנת השידור</b> ולהזעיק חילוץ.</p><p>⚠️ מי שיוצא למסע לא שומר בלילה.</p>';
-  modal('<h1>🧟 המקלט האחרון</h1>'+help,d?[[`להמשיך מיום ${d.S.day}`,()=>{S=d.S;S.up.land=S.up.land||1;zs=d.zs||[];spawnLeft=d.spawnLeft||0;playing=true;render()}],['משחק חדש',newGame]]:[['להתחיל',newGame]])}
+  modal('<div class="big">🧟</div><h1>המקלט האחרון</h1><p style="text-align:center">להחזיק את הכנסייה, למצוא ניצולים, ולהגיע לתחנת השידור.</p>',d?[[`להמשיך מיום ${d.S.day}`,()=>{S=d.S;S.up.land=S.up.land||1;zs=d.zs||[];spawnLeft=d.spawnLeft||0;playing=true;render()}],['משחק חדש',newGame]]:[['להתחיל',newGame]])}
 
 let last=0,ui=0,sv=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(playing&&!modalOpen)for(let i=0;i<speed;i++)step(dt);
   if(S){draw(now);ui+=dt;sv+=dt;
-    if(ui>.25){ui=0;hud();if(tab==='map')render();else if(tab!=='base')render()}
+    if(ui>.25){ui=0;hud();goalBar();if(tab==='map')render();else if(tab!=='base')render()}
     if(sv>4){sv=0;save()}}
   requestAnimationFrame(frame)}
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(playing&&!paused)$('bPause').click()}});
 addEventListener('pagehide',save);
 boot();requestAnimationFrame(frame);
-window.__z={get S(){return S},get zs(){return zs},step,send,upgrade,repair,grenade,startNight,newGame,get playing(){return playing},closeModal(){const b=$('box').querySelector('button');if(modalOpen&&b)b.click()},get modalOpen(){return modalOpen},injuryP,visible,LOC,costOf,shoot:tapShoot,setTab,R3,toScreen};
+window.__z={get S(){return S},get zs(){return zs},step,send,upgrade,repair,grenade,startNight,newGame,get playing(){return playing},closeModal(){for(let i=0;i<9&&modalOpen;i++)$('box').querySelector('button').click()},get modalOpen(){return modalOpen},injuryP,visible,LOC,costOf,shoot:tapShoot,setTab,R3,toScreen};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

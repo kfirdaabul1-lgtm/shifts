@@ -1,7 +1,7 @@
 'use strict';
 /* 3D view. Game units: x,y on a plane; 3D: X = x-200, Z = y-200. #cv is a transparent 2D layer on top (bars + touch). */
 const cv=document.getElementById('cv'),g=cv.getContext('2d'),gl=document.getElementById('gl');
-const R3={yaw:.62,pitch:.95,zoom:1,w:1,h:1};
+const R3={yaw:.14,pitch:1.02,zoom:1,w:1,h:1};
 const T=THREE, V=new T.Vector3();
 let ren=null,scene,cam,sun,hemi,fire,lamp,baseG,wallG,fireMesh,flames=[];
 try{ren=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'})}catch(e){}
@@ -31,13 +31,13 @@ function init3d(){
   flat('#4e4d48',34,2600,0,0,.3);flat('#4e4d48',2600,34,0,0,.31);
   for(let i=-1200;i<1200;i+=32){flat('#bdb690',3,14,0,i,.4);flat('#bdb690',14,3,i,0,.41)}
   /* forest, rocks, ruined houses, car wrecks */
-  const spots=[];for(let i=0;spots.length<190&&i<900;i++){const a=srnd(i*3)*TAU,r=255+srnd(i*3+1)*430,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<34||Math.abs(z)<34)continue;spots.push([x,z,.7+srnd(i*3+2)*.8])}
+  const spots=[];for(let i=0;spots.length<150&&i<900;i++){const a=srnd(i*3)*TAU,r=285+srnd(i*3+1)*430,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<34||Math.abs(z)<34)continue;spots.push([x,z,.7+srnd(i*3+2)*.8])}
   const inst=(geo,c,list)=>{const m=new T.InstancedMesh(geo,mat(c),list.length),d=new T.Object3D();list.forEach(([x,y,z,sx,sy,sz],i)=>{d.position.set(x,y,z);d.scale.set(sx,sy,sz);d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.castShadow=true;scene.add(m)};
-  const trees=spots.slice(0,160);
+  const trees=spots.slice(0,125);
   inst(G.cyl,'#5a3f2a',trees.map(([x,z,s])=>[x,7*s,z,3*s,14*s,3*s]));
   inst(G.cone,'#2f4d2a',trees.map(([x,z,s])=>[x,24*s,z,14*s,28*s,14*s]));
   inst(G.cone,'#3b5f33',trees.map(([x,z,s])=>[x,36*s,z,10*s,22*s,10*s]));
-  inst(G.sph,'#7b7b70',spots.slice(160).map(([x,z,s])=>[x,3,z,8*s,5*s,7*s]));
+  inst(G.sph,'#7b7b70',spots.slice(125).map(([x,z,s])=>[x,3,z,8*s,5*s,7*s]));
   [[-300,-90],[300,110],[-110,310],[120,-330],[330,-300],[-340,300]].forEach(([x,z],i)=>{const h=new T.Group();h.position.set(x,0,z);h.rotation.y=i*1.3;scene.add(h);
     box(['#8d8272','#7d6b5c','#84807a'][i%3],46,24,34,0,0,0,h);const r=M('pyr','#5c3a31',36,18,28,0,33,0,h);r.rotation.y=Math.PI/4;
     for(const k of[-12,12])box('#1d2224',9,9,1,k,9,17.5,h,{nc:1});box('#2a1c14',8,15,1,0,0,17.5,h,{nc:1})});
@@ -113,13 +113,13 @@ function person3(shirt,gun){
   if(gun){m.userData.arms[1].rotation.x=-1.35;m.userData.arms[0].rotation.x=-1.1;box('#1c1e20',1.4,1.8,11,2.6,11,6,m)}
   return m}
 function zombie3(kind){
-  const m=new T.Group(),skin='#8fae6c',shirt=kind==='big'?'#4d5637':kind==='fast'?'#8a4a3a':['#5e6b52','#52606b','#6b5d6e'][Math.floor(Math.random()*3)];
+  const m=new T.Group(),skin='#a9d46f',shirt=kind==='big'?'#4d5637':kind==='fast'?'#8a4a3a':['#5e6b52','#52606b','#6b5d6e'][Math.floor(Math.random()*3)];
   m.userData.legs=[limb(m,'#3a3b30',-2,7,2.7,7),limb(m,'#3a3b30',2,7,2.7,7)];
   const t=box(shirt,7.4,8,4.4,0,6.6,.4,m);t.rotation.x=.22;ball(skin,3.3,0,17,2.4,m);
   for(const s of[-1.3,1.3])box(bmat('#ff2a1a'),.9,.9,.6,s,17.2,5.4,m,{nc:1});
   m.userData.arms=[limb(m,skin,-4.6,13.6,2,7.5,1),limb(m,skin,4.6,13.6,2,7.5,1)];
   m.userData.arms.forEach(a=>a.rotation.x=-1.45);
-  m.scale.setScalar(kind==='big'?1.75:kind==='fast'?.95:1.2);return m}
+  m.scale.setScalar(kind==='big'?2.3:kind==='fast'?1.35:1.65);return m}
 
 let baseKey='',wallKey='';const ZM=new Map(),PM=new Map(),FXM=new Map();
 const shotGeo=new T.BufferGeometry();shotGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(3*2*80),3));
@@ -137,7 +137,7 @@ function sync(now){
   const list=S.night?gs:homePpl();
   list.forEach((p,i)=>{const key=p.id+(S.night?'g':'d');keep.add(key);let m=PM.get(key);
     const col=p.hurt?'#a33a3a':S.night?'#35566e':['#35566e','#7a5a9a','#b07a30','#4d7a52'][i%4];
-    if(!m){m=person3(col,S.night);PM.set(key,m);scene.add(m)}
+    if(!m){m=person3(col,S.night);m.scale.setScalar(1.45);PM.set(key,m);scene.add(m)}
     if(S.night){const[x,y]=guardPos(i,gs.length);m.position.set(x-200,0,y-200);const z=nearest(x,y,guardRange());m.rotation.y=z?Math.atan2(z.x-x,z.y-y):Math.atan2(x-200,y-200)}
     else{const a=now/(3600+i*170)*(i%2?1:-1)+i*2.1,r=Math.min(W-20,54+(i*23)%Math.max(30,W-70)),x=Math.cos(a)*r,z=Math.sin(a)*r;
       m.position.set(x,0,z);m.rotation.y=Math.atan2(-Math.sin(a)*(i%2?1:-1),Math.cos(a)*(i%2?1:-1));
@@ -167,12 +167,12 @@ const H0=()=>13+S.up.wall*2.4;
 
 /* ---------- camera + frame ---------- */
 function resize(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);R3.w=r.width||1;R3.h=r.height||1;cv.width=R3.w*d;cv.height=R3.h*d;g.setTransform(d,0,0,d,0,0);
-  if(ren){ren.setPixelRatio(Math.min(d,1.6));ren.setSize(R3.w,R3.h,false)}}
+  if(ren){ren.setPixelRatio(d);ren.setSize(R3.w,R3.h,false)}}
 function placeCam(){
-  const asp=R3.w/R3.h;cam.aspect=asp;const need=WR()*1.58+28,tv=Math.tan(cam.fov*Math.PI/360),dist=clamp(need/(tv*Math.min(asp*1.05,1.25)),260,1500)/R3.zoom;
+  const asp=R3.w/R3.h;cam.aspect=asp;const need=(WR()+16)*1.13,tv=Math.tan(cam.fov*Math.PI/360),dist=clamp(need/(tv*Math.min(asp*1.05,1.25)),260,1500)/R3.zoom;
   const cp=Math.cos(R3.pitch);cam.position.set(Math.sin(R3.yaw)*cp*dist,Math.sin(R3.pitch)*dist,Math.cos(R3.yaw)*cp*dist);cam.lookAt(0,8,0);cam.updateProjectionMatrix();
   scene.fog.near=dist+250;scene.fog.far=dist+1000}
-const DAYC=new THREE.Color('#9db8c9'),DUSK=new THREE.Color('#c9825a'),NIGHT=new THREE.Color('#1c2650');
+const DAYC=new THREE.Color('#9db8c9'),DUSK=new THREE.Color('#c9825a'),NIGHT=new THREE.Color('#33427a');
 function toScreen(x,h,y){V.set(x-200,h,y-200).project(cam);return V.z>1?null:[(V.x+1)/2*R3.w,(1-V.y)/2*R3.h]}
 function pickZombie(px,py){let best=null,bd=44*44;for(const z of zs){const p=toScreen(z.x,12,z.y);if(!p)continue;const d=(p[0]-px)**2+(p[1]-py)**2;if(d<bd){bd=d;best=z}}return best}
 function draw(now){
@@ -182,21 +182,34 @@ function draw(now){
   sync(now);placeCam();
   const night=S.night?clamp(S.t/3,0,1):0,dusk=S.night?0:clamp((S.t-DAY+18)/18,0,1),dawnK=!S.night&&S.t<4?1-S.t/4:0;
   const c=scene.background;c.copy(DAYC).lerp(DUSK,Math.max(dusk,dawnK));if(night)c.copy(DUSK).lerp(NIGHT,night);scene.fog.color.copy(c);
-  hemi.intensity=.75-night*.17-dusk*.12;sun.intensity=.8-night*.42-dusk*.2;sun.color.set(night?'#8fa4e8':dusk>.3?'#ffb27a':'#fff1d6');
+  hemi.intensity=.82-night*.14-dusk*.12;sun.intensity=.82-night*.34-dusk*.2;sun.color.set(night?'#8fa4e8':dusk>.3?'#ffb27a':'#fff1d6');
   const fl=1+Math.sin(now/90)*.08+Math.sin(now/37)*.06;fire.intensity=night*1.5*fl+.15;lamp.intensity=night*1.1;winMat.color.set(night>.3||dusk>.6?'#ffd27a':'#31414d');
   flames.forEach((f,i)=>{f.scale.y=(11-i*2)*(1+Math.sin(now/70+i*2)*.22)});
   ren.render(scene,cam);
+  if(S.night)marks();else labels();
   g.fillStyle='#000a';for(const z of zs){if(z.hp>=z.max)continue;const p=toScreen(z.x,z.kind==='big'?40:28,z.y);if(!p)continue;g.fillStyle='#000a';g.fillRect(p[0]-10,p[1],20,3);g.fillStyle='#e05a47';g.fillRect(p[0]-10,p[1],20*clamp(z.hp/z.max,0,1),3)}
   const bar=(y,f,col,label)=>{g.fillStyle='#000a';g.fillRect(R3.w/2-90,y,180,13);g.fillStyle=col;g.fillRect(R3.w/2-90,y,180*clamp(f,0,1),13);g.fillStyle='#fff';g.font='bold 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,R3.w/2,y+7)};
   const hpw=S.wall/wallMax(S.up.wall);bar(6,hpw,hpw>.4?'#5f8a3a':'#c0503d',`חומה ${Math.ceil(S.wall)}/${wallMax(S.up.wall)}`);bar(22,S.home/homeMax,'#a0485a',`מקלט ${Math.ceil(S.home)}/${homeMax}`);
 }
+
+function tag(x,h,z,text,col){const p=toScreen(x+200,h,z+200);if(!p)return;g.font='bold 11px system-ui';g.textAlign='center';g.textBaseline='middle';
+  const w=g.measureText(text).width+12,px=clamp(p[0],w/2+2,R3.w-w/2-2),py=p[1];if(py<44||py>R3.h-64)return;
+  g.fillStyle=col||'#14181ad9';g.beginPath();g.rect(px-w/2,py-9,w,18);g.fill();g.fillStyle='#fff';g.fillText(text,px,py+1)}
+function labels(){const u=S.up,W=WR(),s=(u.land||1)-1;
+  tag(-4,112,16,'⛪ הבית שלכם','#8e3f33');
+  tag(-W*.55,H0()+6,-W,'🧱 חומה');tag(0,H0()+8,W,'🚪 שער');
+  if(u.farm)tag(-58-(W-92)*.12,16,34,'🌽 גינת ירק');
+  tag(60,44,34,'💧 באר');tag(58,40,-34,'🛏️ מגורים');
+  if(u.shop)tag(-60,36,-58,'🪚 סדנה');if(u.clinic)tag(-66,32,-10,'⛑️ מרפאה');if(u.radio)tag(-30,76,-70,'📻 קשר');
+  if(u.tower){const[x,y]=towerPos(2);tag(x-200,H0()+60,y-200,'🗼 מגדל')}}
+function marks(){for(const z of zs){const p=toScreen(z.x,z.kind==='big'?46:34,z.y);if(!p)continue;g.fillStyle='#ff3b30';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(p[0]-6,p[1]-11);g.lineTo(p[0]+6,p[1]-11);g.lineTo(p[0],p[1]-2);g.closePath();g.fill();g.stroke()}}
 
 /* touch: tap = shoot, drag = rotate, two fingers = zoom */
 const ptr=new Map();let moved=0,pinch=0;
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}if(!ptr.size)moved=0;ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=99}});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
   if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>12){R3.yaw-=dx*.008;R3.pitch=clamp(R3.pitch+dy*.005,.45,1.35)}}
-  else{const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)R3.zoom=clamp(R3.zoom*d/pinch,.6,2.6);pinch=d}});
+  else{const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)R3.zoom=clamp(R3.zoom*d/pinch,.5,2.6);pinch=d}});
 const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(e.type==='pointerup'&&!ptr.size&&moved<=12){audio();const r=cv.getBoundingClientRect();tapAt(e.clientX-r.left,e.clientY-r.top)}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();R3.zoom=clamp(R3.zoom*(e.deltaY<0?1.1:.9),.6,2.6)},{passive:false});

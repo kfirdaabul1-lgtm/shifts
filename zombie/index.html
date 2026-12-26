@@ -25,6 +25,11 @@ button:disabled{opacity:.38}
 #res{display:flex;justify-content:space-between;font-size:14px;font-weight:800;gap:4px}
 #res span{background:#0005;border-radius:8px;padding:3px 7px;white-space:nowrap}
 #res .low{background:#8c2f22}
+#goal{display:flex;align-items:center;gap:8px;padding:7px 8px;background:#3a3220;border-bottom:2px solid #e0b450;min-height:56px}
+#goalTx{flex:1;font-size:13px;line-height:1.35}
+#goalTx b{display:block;font-size:14px;color:#ffd97a}
+#goalBtn{font-size:13px;white-space:nowrap}
+#goalBtn:empty{display:none}
 #stage{flex:1;position:relative;min-height:0}
 #gl,#cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #toast{position:absolute;top:40px;left:8px;right:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:5}
@@ -51,16 +56,20 @@ h2{font-size:16px;margin:2px 0 8px}
 #box{background:#222a2d;border:2px solid #e0b450;border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:center;max-height:90%;overflow:auto}
 #box h1{font-size:23px;margin-bottom:10px}
 #box p{font-size:14px;line-height:1.6;margin-bottom:12px;text-align:right}
+#box .big{font-size:52px;margin-bottom:6px}
+#box ul{list-style:none;text-align:right;font-size:14px;line-height:1.5;margin-bottom:10px}
+#box li{background:#0004;border-radius:9px;padding:7px 10px;margin-bottom:5px}
 #box button{width:100%;margin-top:6px;padding:12px}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="hud">
-    <div id="row1"><b id="day"></b><button id="bSnd">🔊</button><button id="bSpd">x1</button><button id="bPause">⏸</button></div>
+    <div id="row1"><b id="day"></b><button id="bHelp">❓</button><button id="bSnd">🔊</button><button id="bSpd">x1</button><button id="bPause">⏸</button></div>
     <div id="clock"><i id="bar"></i></div>
     <div id="res"></div>
   </div>
+  <div id="goal"><span id="goalTx"></span><button id="goalBtn" class="go"></button></div>
   <div id="stage">
     <canvas id="gl"></canvas><canvas id="cv"></canvas>
     <div id="actions"><button id="bFix">🔧 תיקון חומה</button><button id="bGre">💣 רימון</button><button id="bNight" class="go">🌙 הבא את הלילה</button></div>

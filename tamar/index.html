@@ -63,7 +63,7 @@ button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
 <div id="set"><div><h2>⚙️ הגדרות</h2>
 <button class="big" id="resume">▶ להמשיך לשחק</button>
 <button class="big" id="refresh">🔄 לרענן את האפליקציה</button>
-<p id="setnote">הרענון טוען את הגרסה החדשה. ההתקדמות נשמרת, והשלב הנוכחי יתחיל מהתחלה.</p><p>גרסה 26/12 13:54</p></div></div>
+<p id="setnote">הרענון טוען את הגרסה החדשה. ההתקדמות נשמרת, והשלב הנוכחי יתחיל מהתחלה.</p><p>גרסה 26/12 18:45</p></div></div>
 </div>
 <script src="three.min.js"></script>
 <script>
@@ -619,7 +619,7 @@ function serve(c){
   if(rest()===1&&S.baked==null)return say('קודם אופים את הפיצה בתנור 🔥');
   if(rest()===2&&S.roll<3)return say('קודם מגלגלים: החליקי על הצלחת 🍣');
   if(!S.clean)return say('אין צלחות נקיות! שפשפי בכיור');
-  const v=review(S.plate),price=c.items.length*3,base=price+Math.round(price*(c.t/c.max*.5+v.avg*.2))+(c.critic?price*3:0),
+  const v=review(S.plate),price=c.items.length*2,base=price+Math.round(price*(c.t/c.max*.35+v.avg*.1))+(c.critic?price*2:0),
     pay=Math.round(base*v.mult),lost=base-pay;
   save.money+=pay;S.earned+=pay;S.served++;S.clean--;S.dirty++;S.plate=[];showPlate();showDirty();S.rates.push(v.stars);
   S.baked=null;S.roll=0;showReview(v,pay,lost);leave(c,true);

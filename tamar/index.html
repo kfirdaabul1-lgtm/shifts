@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b8342c">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>המטבח של תמר</title>
 <meta name="claude:search" content="A Hebrew 3D touch cooking game for phones. Customers walk up to the counter with order tickets; the player grills and flips patties, lifts the fryer basket, chops vegetables, assembles burgers layer by layer, serves, washes plates, shoos mice and buys upgrades. A restaurant time-management game.">
 <style>
@@ -14,19 +14,20 @@ button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
 </style>
 </head>
 <body>
+<div id="safe" style="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 <div id="app">
 <canvas id="gl"></canvas>
 <style>
 #tickets{position:absolute;inset:0;pointer-events:none}
-.tk{position:absolute;top:2px;width:92px;margin-left:-46px;background:linear-gradient(#fffef4,#f1e6bd);border-radius:3px 3px 9px 9px;box-shadow:0 3px 7px #0007;text-align:center;padding:8px 3px 4px;pointer-events:auto}
+.tk{position:absolute;top:12px;width:92px;margin-left:-46px;background:linear-gradient(#fffef4,#f1e6bd);border-radius:3px 3px 9px 9px;box-shadow:0 3px 7px #0007;text-align:center;padding:8px 3px 4px;pointer-events:auto}
 .tk:before{content:"";position:absolute;top:-2px;left:42px;width:20px;height:9px;background:#8d969d;border-radius:3px}
 .tk canvas{display:block;margin:0 auto;width:84px;height:49px}
 .tk .bar{height:5px;background:#0002;border-radius:3px;margin:2px 6px 0;overflow:hidden}.tk .bar i{display:block;height:100%}
 .tk.match{box-shadow:0 0 0 4px #38d46a,0 3px 7px #0007}
 .ob{position:absolute;width:56px;height:52px;border-radius:9px;background:linear-gradient(#f39a3d,#c4561a);border:3px solid #ffe1ad;box-shadow:0 4px 8px #0008;font-size:24px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .ob small{font-size:11px;font-weight:800;margin-top:3px}
-#serve{right:6px;top:6px}#trash{left:6px;top:6px}
-#money{position:absolute;left:6px;top:66px;background:#0009;color:#ffe08a;font-weight:800;border-radius:8px;padding:4px 8px;font-size:13px;text-align:center}
+#serve{right:8px;top:14px}#trash{left:8px;top:14px}
+#money{position:absolute;left:8px;top:74px;background:#0009;color:#ffe08a;font-weight:800;border-radius:8px;padding:4px 8px;font-size:13px;text-align:center}
 #msg{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:20px;font-weight:900;color:#fff;text-shadow:0 2px 4px #000,0 0 8px #000;pointer-events:none}
 .g{position:absolute;width:96px;height:56px;margin:-56px 0 0 -48px;pointer-events:none;display:none}
 .g b{position:absolute;left:0;right:0;top:42px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
@@ -70,20 +71,23 @@ const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const lv=k=>Math.min(save.up[k]||0,UP[k][2]);
 
 /* ---------- screen: always landscape ---------- */
-let W=800,H=400,rot=false;
+let W=800,H=400,rot=false,off={x:0,y:0};
 const R=new T3.WebGLRenderer({canvas:$('#gl'),antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
 const scene=new T3.Scene();scene.background=new T3.Color(0x6e2f26);
 const cam=new T3.PerspectiveCamera(36,2,.1,100);
 function resize(){
-  rot=innerHeight>innerWidth;W=rot?innerHeight:innerWidth;H=rot?innerWidth:innerHeight;
-  app.style.width=W+'px';app.style.height=H+'px';app.style.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:'none';
+  rot=innerHeight>innerWidth;
+  /* stay clear of the notch, status bar and rounded corners */
+  const c=getComputedStyle($('#safe')),n=k=>parseFloat(c['padding'+k])||0,st=n('Top'),sr=n('Right'),sb=n('Bottom'),sl=n('Left'),vw=innerWidth-sl-sr,vh=innerHeight-st-sb;
+  W=rot?vh:vw;H=rot?vw:vh;off={x:rot?sl+vw:sl,y:st};
+  app.style.width=W+'px';app.style.height=H+'px';app.style.transform=`translate(${off.x}px,${off.y}px)`+(rot?' rotate(90deg)':'');
   R.setSize(W,H);cam.aspect=W/H;
   cam.position.set(0,12.6,11.6);cam.lookAt(0,0,-1.55);
-  const d=17.2,half=Math.max(5.35,8.3/cam.aspect);cam.fov=2*Math.atan(half/d)*180/Math.PI;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const d=17.2,half=Math.max(5.65,8.6/cam.aspect);cam.fov=2*Math.atan(half/d)*180/Math.PI;cam.updateProjectionMatrix();cam.updateMatrixWorld();
 }
 addEventListener('resize',()=>{resize();fit()});
-const local=e=>rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+const local=e=>rot?{x:e.clientY-off.y,y:off.x-e.clientX}:{x:e.clientX-off.x,y:e.clientY-off.y};
 const V=new T3.Vector3();
 function proj(x,y,z){V.set(x,y,z).project(cam);return{x:(V.x+1)/2*W,y:(1-V.y)/2*H}}
 
@@ -313,7 +317,9 @@ function arrive(){
 function ticket(c){
   const d=document.createElement('div');d.className='tk';d.innerHTML='<canvas></canvas><div class="bar"><i></i></div>';
   drawOrder(d.firstChild,c.items);if(c.critic)d.style.background='linear-gradient(#ffe9a0,#f0c440)';$('#tickets').appendChild(d);c.el=d;
-  const x=proj(SEATX[c.seat],2,-4.75).x;d.style.left=(x-82)+'px';
+  /* shrink the ticket on narrow gaps so it never covers a head */
+  const x=proj(SEATX[c.seat],2,-4.75).x,gap=x-proj(SEATX[c.seat]-4.6,2,-4.75).x,head=proj(SEATX[c.seat]+.85,2.7,-4.75).x-proj(SEATX[c.seat],2.7,-4.75).x,k=Math.min(1,(gap-2*head-4)/92);
+  d.style.left=(x-head-2-46*k)+'px';d.style.transformOrigin='50% 0';d.style.transform=`scale(${k})`;
   d.onpointerdown=e=>{e.stopPropagation();serve(c)};
 }
 const same=(a,b)=>[...a].sort().join()===[...b].sort().join();

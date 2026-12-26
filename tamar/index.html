@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b8342c">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>המטבח של תמר</title>
+<meta name="claude:search" content="A Hebrew 3D touch cooking game for phones. Customers walk up to the counter with order tickets; the player grills and flips patties, lifts the fryer basket, chops vegetables, assembles burgers layer by layer, serves, washes plates, shoos mice and buys upgrades. A restaurant time-management game.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1d120d;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none}
+#app{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
+canvas#gl{position:absolute;left:0;top:0;display:block;touch-action:none}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="gl"></canvas>
+<style>
+#tickets{position:absolute;inset:0;pointer-events:none}
+.tk{position:absolute;top:2px;width:92px;margin-left:-46px;background:linear-gradient(#fffef4,#f1e6bd);border-radius:3px 3px 9px 9px;box-shadow:0 3px 7px #0007;text-align:center;padding:8px 3px 4px;pointer-events:auto}
+.tk:before{content:"";position:absolute;top:-2px;left:42px;width:20px;height:9px;background:#8d969d;border-radius:3px}
+.tk canvas{display:block;margin:0 auto;width:84px;height:49px}
+.tk .bar{height:5px;background:#0002;border-radius:3px;margin:2px 6px 0;overflow:hidden}.tk .bar i{display:block;height:100%}
+.tk.match{box-shadow:0 0 0 4px #38d46a,0 3px 7px #0007}
+.ob{position:absolute;width:56px;height:52px;border-radius:9px;background:linear-gradient(#f39a3d,#c4561a);border:3px solid #ffe1ad;box-shadow:0 4px 8px #0008;font-size:24px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ob small{font-size:11px;font-weight:800;margin-top:3px}
+#serve{right:6px;top:6px}#trash{left:6px;top:6px}
+#money{position:absolute;left:6px;top:66px;background:#0009;color:#ffe08a;font-weight:800;border-radius:8px;padding:4px 8px;font-size:13px;text-align:center}
+#msg{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:20px;font-weight:900;color:#fff;text-shadow:0 2px 4px #000,0 0 8px #000;pointer-events:none}
+.g{position:absolute;width:96px;height:56px;margin:-56px 0 0 -48px;pointer-events:none;display:none}
+.g b{position:absolute;left:0;right:0;top:42px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
+.rib{position:absolute;margin:-22px 0 0 -30px;width:60px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13px;border:3px dotted #fff;pointer-events:none;animation:rise 1.2s forwards}
+@keyframes rise{0%{transform:scale(.3)}20%{transform:scale(1.2)}100%{transform:translateY(-45px);opacity:0}}
+.lbl{position:absolute;transform:translate(-50%,-50%);background:#000a;color:#fff;font-size:11px;font-weight:700;border-radius:7px;padding:1px 6px;pointer-events:none;white-space:nowrap}
+#over{position:absolute;inset:0;background:#1d120dd9;display:flex;align-items:center;justify-content:center;padding:10px;z-index:9}
+#card{background:#fff3df;color:#3a2318;border-radius:18px;padding:14px 18px;width:min(520px,100%);max-height:100%;overflow-y:auto;text-align:center;border:4px solid #e0872f;touch-action:pan-y}
+#card h1{color:#b8342c;font-size:26px}#card p{margin:6px 0;line-height:1.5;font-size:14px}
+.big{width:100%;padding:11px;border-radius:12px;background:linear-gradient(#f9c552,#e39a1d);font-weight:900;font-size:17px;margin-top:8px;color:#3a2318}
+.up{display:inline-flex;width:48%;margin:1%;justify-content:space-between;align-items:center;background:#fff;border-radius:10px;padding:6px 8px;font-size:12px;text-align:right}
+.up button{background:#f2c14e;border-radius:8px;padding:6px 8px;font-weight:800}.up button:disabled{opacity:.4}
+</style>
+<div id="tickets"></div>
+<div id="hot"></div>
+<button class="ob" id="trash">🗑️<small>לזרוק</small></button>
+<button class="ob" id="serve">🛎️<small>להגיש</small></button>
+<div id="money"></div>
+<div id="msg"></div>
+<div id="over"><div id="card"></div></div>
+</div>
+<script src="three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),T3=THREE;
+const UP={slot:['מקום נוסף בפלנצ׳ה',60,1],fast:['אש חזקה יותר',80,3],knife:['סכין חדה',50,2],chairs:['לקוחות סבלניים',70,3],plates:['עוד צלחות',40,3],helper:['עוזר שף (חותך לבד)',150,2]};
+const REST=[
+ {name:'דוכן ההמבורגרים',icon:'🍔',wall:0xffffff,front:0x8c2f26,cook:'⬆ להפוך!',cook2:'⬆ להוריד!',
+  n:{bunB:'לחמנייה',patty:'קציצה',cheese:'גבינה',lettuce:'חסה',tomato:'עגבנייה',bunT:'מכסה',fries:'צ׳יפס',drink:'שתייה'}},
+ {name:'הפיצרייה',icon:'🍕',wall:0xf0a27a,front:0x2f6b3a,cook:'⬆ לערבב!',cook2:'⬆ להוריד!',
+  n:{bunB:'בצק',patty:'רוטב',cheese:'מוצרלה',lettuce:'פטריות',tomato:'זיתים',bunT:'בזיליקום',fries:'כדורי גבינה',drink:'שתייה'}},
+ {name:'בר הסושי',icon:'🍣',wall:0xb9c4e8,front:0x2a2f55,cook:'⬆ לערבב!',cook2:'⬆ להוריד!',
+  n:{bunB:'אצה',patty:'אורז',cheese:'אבוקדו',lettuce:'מלפפון',tomato:'סלמון',bunT:'שומשום',fries:'טמפורה',drink:'תה'}}];
+const rest=()=>Math.min(2,(save.level-1)/10|0),stage=()=>(save.level-1)%10+1,NAMES=()=>REST[rest()].n;
+const KEY='herKitchen1';
+let save={level:0,day:1,money:0,up:{},stars:{}};
+try{Object.assign(save,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(!save.level)save.level=Math.min(30,save.day||1);
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const lv=k=>Math.min(save.up[k]||0,UP[k][2]);
+
+/* ---------- screen: always landscape ---------- */
+let W=800,H=400,rot=false;
+const R=new T3.WebGLRenderer({canvas:$('#gl'),antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
+const scene=new T3.Scene();scene.background=new T3.Color(0x6e2f26);
+const cam=new T3.PerspectiveCamera(36,2,.1,100);
+function resize(){
+  rot=innerHeight>innerWidth;W=rot?innerHeight:innerWidth;H=rot?innerWidth:innerHeight;
+  app.style.width=W+'px';app.style.height=H+'px';app.style.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:'none';
+  R.setSize(W,H);cam.aspect=W/H;
+  cam.position.set(0,12.6,11.6);cam.lookAt(0,0,-1.55);
+  const d=17.2,half=Math.max(5.35,8.3/cam.aspect);cam.fov=2*Math.atan(half/d)*180/Math.PI;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+}
+addEventListener('resize',resize);
+const local=e=>rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+const V=new T3.Vector3();
+function proj(x,y,z){V.set(x,y,z).project(cam);return{x:(V.x+1)/2*W,y:(1-V.y)/2*H}}
+
+/* ---------- builders ---------- */
+scene.add(new T3.HemisphereLight(0xfff4e0,0x6a4a3a,.75));
+const sun=new T3.DirectionalLight(0xffffff,.65);sun.position.set(-5,12,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});scene.add(sun);
+const M=(c,o={})=>new T3.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
+const steel=M(0xaab3bb,{metalness:.55,roughness:.35}),dark=M(0x2c2c31,{metalness:.4,roughness:.5});
+function mesh(g,m,x=0,y=0,z=0,p=scene){const o=new T3.Mesh(g,typeof m==='number'?M(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const box=(w,h,d,m,x,y,z,p)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,p);
+const cyl=(a,b,h,m,x,y,z,p,n=28)=>mesh(new T3.CylinderGeometry(a,b,h,n),m,x,y,z,p);
+const ball=(r,m,x,y,z,p)=>mesh(new T3.SphereGeometry(r,20,14),m,x,y,z,p);
+const grp=(x=0,y=0,z=0,p=scene)=>{const g=new T3.Group();g.position.set(x,y,z);p.add(g);return g};
+function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T3.CanvasTexture(c);t.anisotropy=4;return t}
+const wood=tex(512,256,(g,w,h)=>{g.fillStyle='#b57b42';g.fillRect(0,0,w,h);for(let i=0;i<260;i++){g.strokeStyle=`rgba(${90+Math.random()*60},45,15,.25)`;g.lineWidth=1+Math.random()*3;const y=Math.random()*h,x=Math.random()*w;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+40,y+3,x+80,y-3,x+130,y);g.stroke()}g.fillStyle='#0004';for(let x=0;x<w;x+=64)g.fillRect(x,0,2,h)});
+const tiles=tex(512,256,(g,w,h)=>{g.fillStyle='#e9d8b8';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=32)for(let x=-32;x<w;x+=64){g.fillStyle=Math.random()<.5?'#2f8c8a':'#35999a';g.fillRect(x+(y/32%2)*32+2,y+2,60,28)}});
+
+/* room */
+box(30,.3,8,M(0xc99a66,{map:wood}),0,-2.2,-7.5);            // dining floor
+const wallM=M(0xffffff,{map:tiles}),frontM=M(0x8c2f26);box(30,7,.3,wallM,0,1,-8.6);               // back wall
+box(17.4,1.5,.7,frontM,0,-.55,-3.55);                      // counter front
+box(17.6,.22,1.15,M(0xe8b169,{map:wood}),0,.3,-3.45);        // counter top
+box(17.4,.6,7.6,M(0x9aa3aa,{metalness:.35,roughness:.45}),0,-.62,.7);   // kitchen steel
+box(17.4,.14,2.5,M(0xffffff,{map:wood}),0,-.27,3.35);        // prep board
+
+/* cutting board + vegetables */
+box(3.2,.22,2.6,M(0xf0d29a,{map:wood}),-5.6,-.2,-.6).userData.hit='chop';
+const veg=grp(-5.6,.2,-.6);
+/* griddle */
+box(5.6,.35,3,dark,-.7,-.2,-.6);box(5.3,.08,2.7,M(0x55565d,{metalness:.7,roughness:.3}),-.7,.02,-.6);
+const GX=[-2.45,-.7,1.05];
+/* fryer */
+box(4,.55,3.1,steel,5.3,-.22,-.6);
+const baskets=[4.35,6.25].map((x,i)=>{
+  box(1.65,.06,2.6,M(0xd29a22,{roughness:.15,metalness:.3}),x,.08,-.6);
+  const b=grp(x,.14,-.6);
+  for(let k=-3;k<=3;k++){box(.04,.04,2.1,steel,k*.23,0,0,b);box(1.42,.04,.04,steel,0,0,k*.34,b)}
+  for(const s of[-1,1]){box(.06,.06,2.16,steel,s*.73,.38,0,b);box(1.5,.06,.06,steel,0,.38,s*1.06,b);for(let k=-2;k<=2;k++)box(.035,.4,.035,steel,s*.72,.2,k*.45,b)}
+  box(.16,.12,1.2,0x23232a,0,.55,1.5,b);box(.08,.3,.08,steel,0,.42,1.04,b);
+  const food=grp(0,.12,0,b);
+  for(let n=0;n<46;n++){const f=box(.1,.1,.6+Math.random()*.25,M(0xf4e3a1),(Math.random()-.5)*1.15,Math.random()*.18,(Math.random()-.5)*1.5,food);f.rotation.y=(Math.random()-.5)*2.4}
+  food.visible=false;b.traverse(o=>o.userData.hit='fry'+i);
+  const hit=box(1.8,.5,2.8,new T3.MeshBasicMaterial({visible:false}),x,.3,-.6);hit.userData.hit='fry'+i;
+  return{g:b,food};
+});
+/* bubbles */
+const bubbles=[];for(let i=0;i<40;i++){const b=ball(.05,M(0xffe9a8,{transparent:true,opacity:.8}),0,-5,0);bubbles.push(b)}
+
+/* ---------- food ---------- */
+function makeItem(k,p){
+  const g=grp(0,0,0,p);let h=.2;const t=rest(),done=()=>(g.userData.h=h,g);
+  const bits=(n,fn,rad)=>{for(let i=0;i<n;i++){const a=i*2.4,d=rad*Math.sqrt((i+.5)/n);fn(Math.cos(a)*d,Math.sin(a)*d,i)}};
+  if(t===1){
+    if(k==='bunB'){cyl(.95,.9,.16,0xe8c27a,0,.08,0,g);mesh(new T3.TorusGeometry(.9,.1,10,36),0xd9a050,0,.15,0,g).rotation.x=1.5708;h=.18;return done()}
+    if(k==='patty'){cyl(.8,.8,.08,M(0xc62f1c,{roughness:.4}),0,.04,0,g);bits(12,(x,z)=>box(.08,.02,.05,0x3f7a2a,x,.09,z,g),.65);h=.1;return done()}
+    if(k==='cheese'){cyl(.74,.76,.07,0xffe08a,0,.035,0,g);bits(9,(x,z)=>cyl(.14,.14,.03,0xfff4cf,x,.08,z,g),.55);h=.09;return done()}
+    if(k==='lettuce'){bits(8,(x,z,i)=>{const c=cyl(.19,.19,.05,0xd8c3a0,x,.04,z,g,14);c.scale.z=.6;c.rotation.y=i;box(.08,.05,.2,0xb99a73,x,.04,z+.1,g)},.62);h=.08;return done()}
+    if(k==='tomato'){bits(9,(x,z)=>mesh(new T3.TorusGeometry(.11,.055,8,16),0x25222a,x,.05,z,g).rotation.x=1.5708,.66);h=.09;return done()}
+    if(k==='bunT'){bits(5,(x,z,i)=>{const l=ball(.2,0x2f9a3c,x,.05,z,g);l.scale.set(1.3,.22,.8);l.rotation.y=i*1.7},.45);h=.1;return done()}
+    if(k==='fries'){box(.9,.14,.8,0x3566b0,0,.07,0,g);bits(5,(x,z)=>ball(.2,0xe0a33a,x,.28,z,g),.3);h=.5;return done()}
+  }
+  if(t===2){
+    if(k==='bunB'){box(1.8,.06,1.5,0x14301f,0,.03,0,g);h=.07;return done()}
+    if(k==='patty'){bits(46,(x,z,i)=>ball(.13,0xf7f4ea,x,.09+(i%3)*.04,z,g).scale.set(1,.7,.8),.72);h=.22;return done()}
+    if(k==='cheese'){for(let i=-1;i<=1;i++){box(1.4,.09,.17,0x9ccc4a,0,.05,i*.3-.05,g);box(1.4,.03,.06,0x3f6b22,0,.09,i*.3+.04,g)}h=.1;return done()}
+    if(k==='lettuce'){for(let i=0;i<5;i++){const x=-.55+i*.27;cyl(.2,.2,.08,0x2f7a34,x,.05,.3,g);cyl(.16,.16,.02,0xd9f0b8,x,.095,.3,g)}h=.1;return done()}
+    if(k==='tomato'){for(let i=-1;i<=1;i++){const q=grp(i*.48,.09,0,g);q.rotation.y=.25;box(.36,.18,1.05,0xf5784a,0,0,0,q);for(let j=-1;j<=1;j++)box(.37,.01,.05,0xffd0b8,0,.095,j*.3,q)}h=.2;return done()}
+    if(k==='bunT'){bits(34,(x,z,i)=>ball(.04,i%3?0xf3e3b0:0x1b1b1b,x,.03,z,g),.7);h=.06;return done()}
+    if(k==='fries'){box(.9,.14,.8,0x8a2b2b,0,.07,0,g);for(let i=-1;i<=1;i++){const c=cyl(.13,.17,.75,0xf0c05a,i*.26,.28,0,g,10);c.rotation.x=1.35;ball(.11,0xf0663a,i*.26,.36,-.42,g)}h=.5;return done()}
+    if(k==='drink'){cyl(.36,.3,.6,0x3d6f66,0,.3,0,g);cyl(.3,.3,.02,0xa8c465,0,.61,0,g);h=.65;return done()}
+  }
+  if(k==='bunB'){cyl(.82,.72,.3,0xd9933f,0,.15,0,g);cyl(.8,.8,.03,0xf3d59a,0,.31,0,g);h=.32}
+  if(k==='patty'){const m=M(0x6b3418,{roughness:.95});cyl(.84,.8,.26,m,0,.13,0,g);for(let i=-2;i<=2;i++)box(1.3-Math.abs(i)*.2,.02,.07,0x2e1307,0,.27,i*.27,g);h=.28}
+  if(k==='cheese'){const c=box(1.35,.07,1.35,0xffc21f,0,.04,0,g);c.rotation.y=.78;h=.08}
+  if(k==='lettuce'){const geo=new T3.CylinderGeometry(.95,.95,.06,30,1),a=geo.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i),r=Math.hypot(x,z);if(r>.5)a.setY(i,a.getY(i)+Math.sin(Math.atan2(z,x)*9)*.09)}geo.computeVertexNormals();mesh(geo,0x6cc23a,0,.09,0,g);h=.14}
+  if(k==='tomato'){for(const[x,z]of[[-.32,.05],[.32,-.1]]){cyl(.45,.45,.11,0xd92e1f,x,.06,z,g);cyl(.34,.34,.02,0xff7458,x,.125,z,g);for(let i=0;i<5;i++)ball(.045,0xffd58a,x+Math.cos(i*1.26)*.18,.135,z+Math.sin(i*1.26)*.18,g)}h=.14}
+  if(k==='bunT'){const d=mesh(new T3.SphereGeometry(.82,28,14,0,7,0,1.57),0xd9933f,0,0,0,g);d.scale.y=.68;for(let i=0;i<14;i++){const a=i*2.4,r=.12+(i%5)*.11;ball(.045,0xfff1c4,Math.cos(a)*r,.56*Math.sqrt(1-r*r/.67)+.01,Math.sin(a)*r,g)}h=.56}
+  if(k==='fries'){cyl(.42,.3,.6,0xd42b2b,0,.3,0,g,4).rotation.y=.78;for(let i=0;i<14;i++){const f=box(.08,.55,.08,0xf2c23e,(Math.random()-.5)*.42,.66,(Math.random()-.5)*.35,g);f.rotation.z=(Math.random()-.5)*.6}h=.9}
+  if(k==='drink'){cyl(.34,.26,.85,0x2f7fd0,0,.42,0,g);cyl(.36,.36,.08,0xffffff,0,.88,0,g);cyl(.04,.04,.55,0xe03a3a,.1,1.1,0,g).rotation.z=-.25;h=.95}
+  g.userData.h=h;return g;
+}
+/* plate being assembled */
+const plateG=grp(.2,-.18,3.15);
+cyl(1.35,1.15,.12,M(0xffffff,{roughness:.25}),0,0,0,plateG);mesh(new T3.TorusGeometry(1.2,.05,8,40),0x3b76c4,0,.07,0,plateG).rotation.x=1.5708;
+const stack=grp(0,.07,0,plateG),sideF=grp(1.85,.02,0,plateG),sideD=grp(-1.85,.02,0,plateG);
+/* ingredient tubs */
+const BINS={bunB:[-7.3,3.3],patty:[-5.6,3.3],cheese:[-3.9,3.3],lettuce:[3.9,3.3],tomato:[5.6,3.3],bunT:[-2.6,2.0],fries:[7.3,3.3],drink:[3.1,2.0]};
+const bins={};
+for(const k in BINS){const[x,z]=BINS[k];const g=grp(x,-.15,z),small=k==='bunT'||k==='drink',s=small?.72:1;
+  box(1.55*s,.28,1.5*s,steel,0,0,0,g);box(1.38*s,.05,1.33*s,dark,0,.13,0,g);
+  const food=grp(0,.16,0,g),it=makeItem(k,food);it.scale.setScalar((k==='fries'?.85:k==='drink'?.7:.68)*s);
+  if(k==='bunB'||k==='cheese'){const a=makeItem(k,food);a.scale.setScalar(.66);a.position.set(.08,it.userData.h*.6,-.08)}
+  g.traverse(o=>o.userData.hit='bin:'+k);bins[k]={g,food}}
+/* bin: serving bell and sink */
+const sink=grp(-7.5,-.3,.9);box(1.7,.3,1.5,steel,0,0,0,sink);box(1.45,.05,1.25,M(0x55b7e6,{roughness:.1}),0,.16,0,sink);
+const dirtyG=grp(0,.22,0,sink);cyl(.07,.07,.8,steel,0,.45,-.75,sink);box(.1,.1,.5,steel,0,.85,-.55,sink);
+sink.traverse(o=>o.userData.hit='sink');
+/* mouse */
+const mouse=grp(0,-.1,1.3);
+{const b=ball(.34,0x77716d,0,.26,0,mouse);b.scale.set(1.45,.85,.9);ball(.2,0x87807c,.55,.3,0,mouse);for(const s of[-1,1]){ball(.12,0xe6a1a1,.5,.5,s*.17,mouse);ball(.04,0x111111,.71,.36,s*.09,mouse)}ball(.05,0xe6808a,.76,.28,0,mouse);cyl(.025,.05,.9,0xe6a1a1,-.85,.18,0,mouse).rotation.z=1.5708;
+ const hb=ball(.8,new T3.MeshBasicMaterial({visible:false}),0,.3,0,mouse);mouse.traverse(o=>o.userData.hit='mouse')}
+mouse.visible=false;
+
+/* ---------- customers ---------- */
+const pick=a=>a[Math.random()*a.length|0];
+function makePerson(critic){
+  const g=grp(11,-.45,-4.75),skin=pick([0xf2c5a0,0xd99b70,0xa86b45,0xf7d3b5]),hair=pick([0x2a170e,0x6b3b1c,0xd9a441,0x111111,0xb0442a,0xbfbfbf]),shirt=pick([0x2e86c1,0xc0392b,0x27ae60,0x8e44ad,0xe67e22,0x16a085,0xd35480]);
+  cyl(.55,.78,1.7,shirt,0,.95,0,g);ball(.55,shirt,0,1.8,0,g).scale.set(1,.6,.9);
+  for(const s of[-1,1]){const a=cyl(.16,.14,1.1,shirt,s*.74,1.35,.05,g);a.rotation.z=s*.28;ball(.17,skin,s*.9,.8,.05,g)}
+  cyl(.18,.2,.25,skin,0,2.12,0,g);
+  const head=grp(0,2.72,0,g);ball(.66,skin,0,0,0,head);
+  const style=Math.random()*3|0;
+  const top=mesh(new T3.SphereGeometry(.7,22,14,0,7,0,1.25),hair,0,.04,-.04,head);top.rotation.x=-.35;
+  if(style===1)for(const s of[-1,1])ball(.27,hair,s*.6,-.15,-.15,head);
+  if(style===2){ball(.3,hair,0,.72,-.15,head)}
+  for(const s of[-1,1]){ball(.14,0xffffff,s*.22,.05,.55,head);ball(.07,0x2a1a12,s*.22,.05,.68,head);ball(.1,skin,s*.66,-.05,0,head)}
+  ball(.11,skin,0,-.12,.66,head);
+  const smile=mesh(new T3.TorusGeometry(.19,.04,8,18,Math.PI),0x8a2f2f,0,-.3,.6,head);smile.rotation.z=Math.PI;
+  const brows=[-1,1].map(s=>box(.22,.06,.06,hair,s*.23,.26,.62,head));
+  if(critic){cyl(.72,.72,.07,0x15151a,0,.55,0,head);cyl(.45,.45,.65,0x15151a,0,.9,0,head);for(const s of[-1,1])mesh(new T3.TorusGeometry(.19,.035,8,20),0x222222,s*.23,.05,.72,head);box(.55,.1,.08,0x222222,0,-.22,.67,head);box(.16,.7,.06,0xc0202a,0,1.35,.7,g)}
+  g.userData={smile,brows,head};return g;
+}
+
+/* ---------- game state ---------- */
+let S=null;const SEATX=[-4.6,0,4.6];
+const leaving=[];
+const menu=()=>{const d=stage()+(rest()?2:0),m=['bunB','patty','bunT','cheese','lettuce'];if(d>=2)m.push('tomato','drink');if(d>=3)m.push('fries');return m};
+function makeOrder(){
+  const m=menu(),items=['bunB','patty'];
+  ['cheese','lettuce','tomato'].forEach(i=>{if(m.includes(i)&&Math.random()<.5)items.push(i)});items.push('bunT');
+  ['fries','drink'].forEach(i=>{if(m.includes(i)&&Math.random()<.45)items.push(i)});
+  return items;
+}
+/* 2D drawing of an order, for the ticket */
+function drawOrder(c,items){
+  const g=c.getContext('2d');c.width=192;c.height=112;
+  const el=(x,y,rx,ry,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+  el(96,98,80,13,'#cfd6e4');el(96,95,70,10,'#fff');
+  let y=92;const t=rest();
+  const dots=(n,c,rx,w,h,yy)=>{for(let i=0;i<n;i++)el(96-rx+i*rx*2/(n-1),yy+(i%2)*3,w,h,c)};
+  for(const k of items){
+    if(t&&k!=='drink'){
+      if(k==='fries'){for(let i=0;i<3;i++)el(160+i*9,t===1?78-(i%2)*12:66+i*6,t===1?11:14,t===1?11:6,t===1?'#e0a33a':'#f0b04a');continue}
+      if(t===1){if(k==='bunB'){el(96,y-6,62,13,'#d9a050');y-=8}if(k==='patty'){el(96,y-6,53,10,'#c62f1c');y-=5}if(k==='cheese'){el(96,y-7,46,9,'#ffe08a');y-=6}if(k==='lettuce'){dots(5,'#cdb491',34,8,6,y-9);y-=6}if(k==='tomato'){dots(6,'#25222a',38,6,5,y-9);y-=6}if(k==='bunT'){dots(3,'#2f9a3c',20,14,7,y-9);y-=8}}
+      else{if(k==='bunB'){g.fillStyle='#14301f';g.fillRect(42,y-12,108,12);y-=12}if(k==='patty'){dots(11,'#f7f4ea',44,9,8,y-7);y-=12}if(k==='cheese'){g.fillStyle='#9ccc4a';g.fillRect(48,y-8,96,8);y-=9}if(k==='lettuce'){dots(5,'#2f7a34',36,11,6,y-6);y-=10}if(k==='tomato'){g.fillStyle='#f5784a';for(let i=0;i<3;i++)g.fillRect(52+i*31,y-14,27,14);y-=14}if(k==='bunT'){dots(9,'#1b1b1b',36,2,2,y-4);y-=6}}
+      continue}
+    if(k==='bunB'){el(96,y-7,44,10,'#d9933f');y-=13}
+    if(k==='patty'){el(96,y-6,48,10,'#6b3418');y-=12}
+    if(k==='cheese'){g.fillStyle='#ffc21f';g.beginPath();g.moveTo(48,y-6);g.lineTo(144,y-6);g.lineTo(132,y+3);g.lineTo(120,y-1);g.fill();y-=8}
+    if(k==='lettuce'){for(let i=0;i<7;i++)el(54+i*14,y-4,11,7,'#6cc23a');y-=9}
+    if(k==='tomato'){el(74,y-5,26,7,'#d92e1f');el(118,y-5,26,7,'#e8432c');y-=10}
+    if(k==='bunT'){g.fillStyle='#e09a45';g.beginPath();g.ellipse(96,y,46,28,0,Math.PI,0);g.fill();for(const[a,b]of[[75,-14],[95,-21],[114,-13],[92,-10]])el(a,y+b,3,2,'#fff1c4')}
+    if(k==='fries'){for(let i=0;i<8;i++){g.fillStyle='#f2c23e';g.fillRect(148+i*5,34+(i%3)*6,4,40)}g.fillStyle='#d42b2b';g.fillRect(145,62,46,32)}
+    if(k==='drink'){g.fillStyle='#e03a3a';g.fillRect(27,14,5,34);g.fillStyle='#2f7fd0';g.fillRect(8,45,36,50);g.fillStyle='#fff';g.fillRect(5,40,42,8)}
+  }
+}
+function startDay(){
+  if(S)S.customers.concat(leaving.splice(0)).forEach(c=>{scene.remove(c.p);c.el&&c.el.remove()});
+  S={customers:[],plate:[],grill:Array(2+lv('slot')).fill(null),fry:[null,null],stock:{lettuce:2,tomato:2},chop:0,chopV:'lettuce',
+    clean:5+lv('plates')*2,dirty:0,scrub:0,served:0,lost:0,earned:0,total:Math.min(4+stage(),12)+rest(),made:0,next:.5,mouseT:0,mouseIn:18+Math.random()*12,run:true};
+  $('#over').style.display='none';say(save.level===30?'תחרות השף! 🏆':'בהצלחה תמר! '+REST[rest()].icon);dress();mouse.visible=false;
+  const m=menu();for(const k in bins)bins[k].g.visible=m.includes(k);
+  showPlate();showVeg();showDirty();
+}
+let msgT;function say(t){$('#msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('#msg').textContent='',1800)}
+function arrive(){
+  const seat=[0,1,2].find(i=>!S.customers.some(c=>c.seat===i));if(seat===undefined)return false;
+  const items=makeOrder(),max=Math.max(46,82-stage()*3-rest()*3)+lv('chairs')*12+items.length*5;
+  const critic=(stage()===3||stage()===6||stage()===10)&&S.made===2;
+  S.customers.push({seat,items,t:max,max,critic,p:makePerson(critic),el:null});if(critic)say('מבקר האוכל הגיע! 🎩');return true;
+}
+function ticket(c){
+  const d=document.createElement('div');d.className='tk';d.innerHTML='<canvas></canvas><div class="bar"><i></i></div>';
+  drawOrder(d.firstChild,c.items);if(c.critic)d.style.background='linear-gradient(#ffe9a0,#f0c440)';$('#tickets').appendChild(d);c.el=d;
+  const x=proj(SEATX[c.seat],2,-4.75).x;d.style.left=(x-82)+'px';
+  d.onpointerdown=e=>{e.stopPropagation();serve(c)};
+}
+const same=(a,b)=>[...a].sort().join()===[...b].sort().join();
+function showPlate(){
+  [stack,sideF,sideD].forEach(g=>{while(g.children.length)g.remove(g.children[0])});
+  let y=0;for(const k of S.plate){if(k==='fries')makeItem(k,sideF);else if(k==='drink')makeItem(k,sideD);else{const it=makeItem(k,stack);it.position.y=y;y+=it.userData.h}}
+}
+function showDirty(){while(dirtyG.children.length)dirtyG.remove(dirtyG.children[0]);for(let i=0;i<Math.min(S.dirty,6);i++){const c=cyl(.45,.4,.08,0xe9e4d8,(i%2)*.1,i*.09,0,dirtyG);c.userData.hit='sink';cyl(.14,.14,.01,0x8a5a2a,.1,.05,.05,c).userData.hit='sink'}}
+function showVeg(){
+  while(veg.children.length)veg.remove(veg.children[0]);
+  const v=S.chopV,need=5-lv('knife'),n=S.chop;
+  const C=[[0x7dc943,0xe8432c],[0xd8c3a0,0x25222a],[0x2f7a34,0xf5784a]][rest()][v==='lettuce'?0:1];
+  if(rest()===2){v==='lettuce'?(cyl(.24,.24,1.3-n*.2,C,-.6,.2,0,veg).rotation.z=1.5708):box(1.2-n*.18,.3,.6,C,-.6,.2,0,veg)}
+  else{ball(.6-n*.07,C,-.6,.35,0,veg);if(rest()===1&&v==='lettuce')cyl(.2,.24,.35,0xf0e4d0,-.6,.12,.35,veg)}
+  for(let i=0;i<n;i++)cyl(.3,.3,.09,C,.15+i*.28,.05+i*.03,.2,veg);
+  box(.12,.06,1.4,steel,1.3,.05,-.2,veg);box(.16,.12,.6,0x23232a,1.3,.06,.75,veg);
+  veg.traverse(o=>o.userData.hit='chop');
+}
+function add(k){
+  const main=k!=='fries'&&k!=='drink';
+  if(S.plate.includes(k))return say('כבר יש בצלחת'),false;
+  if(main&&k!=='bunB'&&!S.plate.includes('bunB'))return say('קודם '+NAMES().bunB+' למטה'),false;
+  if(main&&S.plate.includes('bunT'))return say('המנה כבר סגורה'),false;
+  S.plate.push(k);showPlate();return true;
+}
+function serve(c){
+  if(!S.run)return;
+  if(!c)c=S.customers.filter(o=>same(o.items,S.plate)).sort((a,b)=>a.t-b.t)[0];
+  if(!c||!same(c.items,S.plate))return say('זו לא ההזמנה 🤔');
+  if(!S.clean)return say('אין צלחות נקיות! שפשפי בכיור');
+  const q=S.quality||1,price=c.items.length*3,tip=Math.round(price*(c.t/c.max*.5+q*.2))+(c.critic?price*3:0);
+  save.money+=price+tip;S.earned+=price+tip;S.served++;S.clean--;S.dirty++;S.plate=[];showPlate();showDirty();
+  say(`+₪${price} וטיפ ₪${tip} 💕`);leave(c,true);
+}
+function leave(c,happy){
+  S.customers.splice(S.customers.indexOf(c),1);c.el&&c.el.remove();c.el=null;c.happy=happy;c.gone=0;mood(c,happy?1:0);leaving.push(c);
+}
+function mood(c,m){const u=c.p.userData;u.smile.rotation.z=m>.35?Math.PI:0;u.smile.position.y=m>.35?-.3:-.45;u.brows.forEach((b,i)=>b.rotation.z=(i?1:-1)*(m>.6?0:m>.35?-.1:.45))}
+
+/* ---------- cooking with heat gauges ---------- */
+const cookT=()=>7-lv('fast');
+const gauge=()=>{const d=document.createElement('div');d.className='g';
+  d.innerHTML=`<svg width="96" height="56" viewBox="0 0 96 56"><g fill="none" stroke-width="12"><path d="M8 44A44 44 0 0 1 31 14" stroke="#2f8fe0"/><path d="M31 14A44 44 0 0 1 50 10" stroke="#e8c92e"/><path d="M50 10A44 44 0 0 1 70 16" stroke="#35b64a"/><path d="M70 16A44 44 0 0 1 88 44" stroke="#d8322a"/></g><path class="n" d="M45 50L48 12L51 50Z" fill="#fff" stroke="#222"/></svg><b></b>`;$('#hot').appendChild(d);return d};
+function dress(){
+  wallM.color.setHex(REST[rest()].wall);frontM.color.setHex(REST[rest()].front);
+  for(const k in bins){const f=bins[k].food,small=k==='bunT'||k==='drink',s=small?.72:1;while(f.children.length)f.remove(f.children[0]);const it=makeItem(k,f);it.scale.setScalar((k==='fries'?.85:k==='drink'?.7:.68)*s);it.traverse(o=>o.userData.hit='bin:'+k)}
+  baskets.forEach(b=>{const f=b.food;while(f.children.length)f.remove(f.children[0]);const t=rest(),n=t?(t===1?14:7):46;
+    for(let i=0;i<n;i++){const m=M(0xf4e3a1),x=(Math.random()-.5)*1.05,z=(Math.random()-.5)*1.5,o=t===1?ball(.2,m,x,.1,z,f):t===2?cyl(.13,.16,.7,m,-.45+(i%4)*.3,.1,i<4?-.45:.45,f,10):box(.1,.1,.6+Math.random()*.25,m,x,Math.random()*.18,z,f);if(t===2)o.rotation.x=1.5708;else o.rotation.y=(Math.random()-.5)*2.4;o.userData.hit=b.g.userData.hit}});
+  patties.forEach(v=>{v.g.remove(v.g.children[0]);const it=makeItem('patty',v.g);it.scale.setScalar(.95);v.mat=it.children[0].material});
+}
+const patties=GX.map((x,i)=>{const g=grp(x,.08,-.6),it=makeItem('patty',g);it.scale.setScalar(.95);
+  const mat=it.children[0].material;const ring=mesh(new T3.TorusGeometry(.85,.04,8,36),0xb9bcc4,x,.08,-.6);ring.rotation.x=1.5708;ring.userData.hit='grill'+i;
+  const hit=cyl(.9,.9,.5,new T3.MeshBasicMaterial({visible:false}),x,.25,-.6);hit.userData.hit='grill'+i;g.visible=false;return{g,mat,ring,flip:0}});
+const gauges=[0,1,2,3,4].map(gauge);
+/* needle position: 0..1.4 of cooking time; green zone is .9–1.2 */
+const rate=p=>p<.6?null:p<.9?['בסדר','#2a9fd8',1]:p<1.05?['טוב!','#d9a514',2]:p<1.25?['מושלם!','#2fa844',3]:['חרוך','#d8322a',0];
+function ribbon(x,z,r){const p=proj(x,1,z),d=document.createElement('div');d.className='rib';d.textContent=r[0];d.style.cssText=`left:${p.x}px;top:${p.y}px;background:${r[1]}`;$('#hot').appendChild(d);setTimeout(()=>d.remove(),1200)}
+function tapGrill(i,swiped){
+  if(i>=S.grill.length)return say('השדרוג פותח את המקום הזה');
+  const c=S.grill[i];
+  if(!c){if(!swiped)S.grill[i]={t:0,side:0};return}
+  const p=c.t/cookT();
+  if(p>=1.5){S.grill[i]=null;return say('נשרף… לפח')}
+  if(!swiped)return say(c.side?'החליקי למעלה להוריד':'החליקי למעלה להפוך');
+  const r=rate(p);if(!r)return say('עוד לא מוכן');
+  ribbon(GX[i],-.6,r);
+  if(!c.side){S.grill[i]={t:0,side:1,q:r[2]};patties[i].flip=1}
+  else{S.quality=(c.q+r[2])/2;S.grill[i]=null;S.ready=(S.ready||0)+1;say(NAMES().patty+': מוכן במגש')}
+}
+function tapFry(i,swiped){
+  if(!menu().includes('fries'))return say('הסל עוד נעול בשלב הזה');
+  const c=S.fry[i];
+  if(!c){if(!swiped)S.fry[i]={t:0};return}
+  const p=c.t/(cookT()+1);
+  if(p>=1.5){S.fry[i]=null;return say('נשרף… לפח')}
+  if(!swiped)return say('החליקי למעלה להרים את הסל');
+  const r=rate(p);if(!r)return say('עוד לא מוכן');
+  ribbon(baskets[i].g.position.x,-.6,r);S.fry[i]=null;S.fries=(S.fries||0)+2;
+}
+function takeBin(k){
+  if(k==='patty'){if(!S.ready)return say('אין '+NAMES().patty+', בשלי על האש');if(add(k))S.ready--;return}
+  if(k==='fries'){if(!S.fries)return say('אין '+NAMES().fries+', טגני בסל');if(add(k))S.fries--;return}
+  if(k==='lettuce'||k==='tomato'){if(!S.stock[k]){S.chopV=k;S.chop=0;showVeg();return say('נגמר! חתכי על הקרש')}if(add(k))S.stock[k]--;S.chopV=S.stock.lettuce<=S.stock.tomato||!menu().includes('tomato')?'lettuce':'tomato';showVeg();return}
+  add(k);
+}
+
+/* ---------- input ---------- */
+const ray=new T3.Raycaster(),ptr=new T3.Vector2(),drags=new Map();
+function hitAt(p){ptr.set(p.x/W*2-1,-(p.y/H)*2+1);ray.setFromCamera(ptr,cam);
+  for(const h of ray.intersectObjects(scene.children,true)){let o=h.object,v=true;for(let a=o;a;a=a.parent)if(!a.visible&&!(a===o&&o.material.visible===false))v=false;if(v&&o.userData.hit)return o.userData.hit}}
+$('#gl').addEventListener('pointerdown',e=>{
+  if(!S||!S.run)return;const p=local(e),h=hitAt(p);if(!h)return;
+  const d={h,x:p.x,y:p.y,used:false};drags.set(e.pointerId,d);$('#gl').setPointerCapture(e.pointerId);
+  if(h.startsWith('bin:'))takeBin(h.slice(4));
+  if(h==='mouse'){S.mouseT=0;mouse.visible=false;say('העכבר ברח! 👏')}
+});
+$('#gl').addEventListener('pointermove',e=>{
+  const d=drags.get(e.pointerId);if(!d||!S.run)return;const p=local(e),dx=p.x-d.x,dy=p.y-d.y;
+  if(d.h==='chop'&&Math.hypot(dx,dy)>34){d.x=p.x;d.y=p.y;d.used=true;
+    if(++S.chop>=5-lv('knife')){S.stock[S.chopV]+=3;S.chop=0;say(NAMES()[S.chopV]+' +3')}showVeg()}
+  else if(d.h==='sink'&&Math.hypot(dx,dy)>40){d.x=p.x;d.y=p.y;d.used=true;
+    if(S.dirty&&++S.scrub>=3){S.scrub=0;S.dirty--;S.clean++;say('צלחת נקייה ✨');showDirty()}}
+  else if(!d.used&&dy<-24&&/^(grill|fry)/.test(d.h)){d.used=true;(d.h[0]==='g'?tapGrill:tapFry)(+d.h.slice(-1),true)}
+});
+function up(e){const d=drags.get(e.pointerId);drags.delete(e.pointerId);if(!d||d.used||!S.run)return;
+  if(d.h.startsWith('grill'))tapGrill(+d.h.slice(5),false);
+  if(d.h.startsWith('fry'))tapFry(+d.h.slice(3),false);
+  if(d.h==='chop')say('החליקי על הקרש לחיתוך');
+  if(d.h==='sink')say(S.dirty?'שפשפי בתנועות אצבע':'אין כלים מלוכלכים')}
+$('#gl').addEventListener('pointerup',up);$('#gl').addEventListener('pointercancel',e=>drags.delete(e.pointerId));
+$('#serve').onclick=()=>S&&serve();
+$('#trash').onclick=()=>{if(!S)return;if(S.plate.includes('patty'))S.ready++;S.plate=[];showPlate()};
+
+/* ---------- loop ---------- */
+const labels={};
+function label(k,text,x,y,z){let d=labels[k];if(!d){d=labels[k]=document.createElement('div');d.className='lbl';$('#hot').appendChild(d)}const p=proj(x,y,z);d.style.left=p.x+'px';d.style.top=p.y+'px';d.textContent=text;d.style.display=text?'':'none'}
+function setGauge(n,c,T,x,z,tip){
+  const g=gauges[n];if(!c){g.style.display='none';return}
+  const p=c.t/T,at=proj(x,1.1,z);g.style.display='block';g.style.left=at.x+'px';g.style.top=at.y+'px';
+  g.querySelector('.n').setAttribute('transform',`rotate(${-68+Math.min(p,1.5)/1.5*136} 48 50)`);
+  g.querySelector('b').textContent=p>=1.5?'נשרף!':p>=.9?tip:'';
+}
+let time=0;
+function step(dt){
+  time+=dt;
+  if(S&&S.run){
+    S.next-=dt;if(S.made<S.total&&S.next<=0&&arrive()){S.made++;S.next=Math.max(7,17-stage()-rest())}
+    for(const c of[...S.customers]){
+      const tx=SEATX[c.seat],p=c.p.position;
+      if(p.x>tx){p.x=Math.max(tx,p.x-dt*5);p.y=-.45+Math.abs(Math.sin(time*9))*.18;c.p.rotation.y=-.9}
+      else{c.p.rotation.y=Math.sin(time*.8+c.seat)*.12;p.y=-.45+Math.sin(time*2+c.seat)*.03;
+        if(!c.el)ticket(c);c.t-=dt;const q=c.t/c.max;mood(c,q);
+        const i=c.el.querySelector('i');i.style.width=Math.max(0,q*100)+'%';i.style.background=q>.5?'#2f9e55':q>.25?'#f3b23c':'#d33';
+        c.el.classList.toggle('match',same(c.items,S.plate));
+        if(c.t<=0){S.lost++;say('לקוח התייאש והלך 😞');leave(c,false)}}
+    }
+    for(const c of[...S.grill,...S.fry])c&&(c.t+=dt);
+    if(lv('helper')&&(S.help=(S.help||0)+dt)>(lv('helper')>1?6:11)){S.help=0;const k=menu().includes('tomato')&&S.stock.tomato<S.stock.lettuce?'tomato':'lettuce';if(S.stock[k]<6)S.stock[k]++}
+    if(!S.mouseT&&(S.mouseIn-=dt)<=0){S.mouseT=6;S.mouseIn=22+Math.random()*15;mouse.visible=true;say('עכבר במטבח! 🐭')}
+    if(S.mouseT){S.mouseT-=dt;const k=1-S.mouseT/6;mouse.position.x=-7+k*14;mouse.position.z=1.25+Math.sin(k*20)*.25;
+      if(S.mouseT<=0){S.mouseT=0;mouse.visible=false;const f=Math.min(8,save.money);save.money-=f;say('העכבר גנב ₪'+f)}}
+    if(S.made>=S.total&&!S.customers.length&&!leaving.length)endDay();
+  }
+  for(const c of[...leaving]){const p=c.p.position;c.gone+=dt;
+    if(c.happy&&c.gone<.7)p.y=-.45+Math.abs(Math.sin(c.gone*12))*.5;else{p.x-=dt*6;p.y=-.45+Math.abs(Math.sin(time*9))*.18;c.p.rotation.y=-.9}
+    if(p.x<-11){scene.remove(c.p);leaving.splice(leaving.indexOf(c),1)}}
+  if(!S)return;
+  patties.forEach((v,i)=>{const c=S.grill[i];v.ring.visible=i<S.grill.length;v.g.visible=!!c;
+    if(c){const p=c.t/cookT(),C=[[0xd06a62,0x8a4a2a,0x7a3d18,0x5a2a10],[0xf0705a,0xd8402a,0xc62f1c,0xa82010],[0xffffff,0xf7f4ea,0xf7f4ea,0xf0e8d0]][rest()],col=new T3.Color(C[c.side?2:0]).lerp(new T3.Color(C[c.side?3:1]),Math.min(1,p));if(p>1.25)col.lerp(new T3.Color(0x0d0705),Math.min(1,(p-1.25)*4));v.g.traverse(o=>{if(o.isMesh&&(!rest()||o.material.color.g>.01))o.material===v.mat?o.material.color.copy(col):rest()===2&&o.material.color.copy(col)});
+      v.flip=Math.max(0,v.flip-dt*2.5);v.g.position.y=.08+Math.sin(v.flip*Math.PI)*1.3;v.g.rotation.x=rest()?0:v.flip*Math.PI}
+    setGauge(i,c,cookT(),GX[i],-.6,c&&c.side?REST[rest()].cook2:REST[rest()].cook)});
+  baskets.forEach((b,i)=>{const c=S.fry[i];b.food.visible=!!c;const y=c?.04:.55;b.g.position.y+=(y-b.g.position.y)*Math.min(1,dt*10);
+    if(c){const p=c.t/(cookT()+1),col=new T3.Color(0xf4e3a1).lerp(new T3.Color(0xe09a1c),Math.min(1,p));if(p>1.25)col.lerp(new T3.Color(0x241004),Math.min(1,(p-1.25)*4));b.food.children.forEach(f=>f.material.color.copy(col))}
+    setGauge(3+i,c,cookT()+1,b.g.position.x,-.9,'⬆ להרים!')});
+  bubbles.forEach((b,i)=>{const n=i%2;if(!S.fry[n]){b.position.y=-5;return}const k=(time*2+i*.37)%1;b.position.set(baskets[n].g.position.x+Math.sin(i*12.9)*.65,.12+k*.3,-.6+Math.cos(i*7.3)*1.1);b.scale.setScalar(.5+k)});
+  label('patty',NAMES().patty+': '+(S.ready||0),BINS.patty[0],.6,3.9);
+  label('lettuce',NAMES().lettuce+': '+S.stock.lettuce,BINS.lettuce[0],.6,3.9);
+  label('tomato',menu().includes('tomato')?NAMES().tomato+': '+S.stock.tomato:'',BINS.tomato[0],.6,3.9);
+  label('fries',menu().includes('fries')?NAMES().fries+': '+(S.fries||0):'',BINS.fries[0],.6,4);
+  label('sink',`צלחות: ${S.clean}`,-7.3,.2,1.9);
+  $('#money').innerHTML=`שלב ${save.level}<br>₪${save.money}<br>${S.served}/${S.total} 🙂`;
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden){step(dt);R.render(scene,cam)}requestAnimationFrame(loop)}
+
+/* ---------- menus ---------- */
+function storefront(){
+  const c=['#b8342c','#2f6b3a','#2a2f55'][rest()];let stripes='';for(let i=0;i<10;i++)stripes+=`<path d="M${20+i*26} 44h26v18a13 11 0 0 1-26 0z" fill="${i%2?'#fff':c}"/>`;
+  return`<svg viewBox="0 0 300 138" width="100%" style="max-height:34vh"><rect width="300" height="138" fill="#bfe6f5"/><rect x="24" y="14" width="252" height="110" fill="#e9c79a"/><rect x="50" y="4" width="200" height="34" rx="9" fill="${c}" stroke="#ffd56a" stroke-width="3"/><text x="150" y="27" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">המטבח של תמר</text>${stripes}<rect x="46" y="78" width="80" height="38" fill="#8fd0ea" stroke="#fff" stroke-width="4"/><rect x="200" y="76" width="42" height="48" fill="#7a4a2e"/><circle cx="208" cy="102" r="3" fill="#ffd56a"/><text x="86" y="106" text-anchor="middle" font-size="28">${REST[rest()].icon}</text><rect y="124" width="300" height="14" fill="#8b8f96"/></svg>`;
+}
+const paper=(title,text)=>`<div style="background:#f4f1e6;border:2px solid #555;padding:6px;margin:6px 0;color:#222;font-family:Georgia,serif"><div style="border-bottom:3px double #333;font-size:12px">העיתון של העיר</div><h2 style="font-size:19px">${title}</h2><p>${text}</p></div>`;
+function show(html,btn,fn){$('#over').style.display='flex';$('#card').innerHTML=html+`<button class="big" id="go">${btn}</button>`;$('#card').scrollTop=0;$('#go').onclick=fn}
+function intro(){
+  const L=save.level;
+  if(L===30)return show(paper('גמר תחרות השף! 🏆','כל העיר באה לראות את תמר. צריך להגיש לפחות 80% מהמנות כדי לזכות בגביע.'),'לגמר!',startDay);
+  if(stage()===1)return show(storefront()+paper('מסעדה חדשה בעיר!',`תמר פותחת את ${REST[rest()].name}. עשרה שלבים מחכים.`),'לפתוח את הדלת ▶',startDay);
+  show(`<h1>${REST[rest()].icon} שלב ${L}</h1><p>${REST[rest()].name} · ⭐ להגיש 60% · ⭐⭐ 80% · ⭐⭐⭐ את כולם${stage()===3||stage()===6||stage()===10?'<br>🎩 מבקר האוכל צפוי להגיע':''}</p>`,'להתחיל ▶',startDay);
+}
+function endDay(){
+  S.run=false;const q=S.served/S.total,L=save.level,need=L===30?.8:.6,pass=q>=need,stars=!pass?0:q>=1?3:q>=.8?2:1;
+  const sum=`<p>הגשת ${S.served} מתוך ${S.total} · הרווחת ₪${S.earned}</p>`;
+  if(!pass){store();return shop(`<h1>כמעט! 💪</h1>${sum}<p>צריך לפחות ${Math.ceil(S.total*need)} הגשות כדי לעבור.</p>`,'לנסות שוב ↻')}
+  save.stars[L]=Math.max(save.stars[L]||0,stars);
+  if(L===30){store();const n=Object.values(save.stars).reduce((a,b)=>a+b,0);return show(paper('תמר זכתה בגביע! 🏆',`אלופת הבישול של העיר, עם ${n} כוכבים.`)+sum,'לשחק שוב את הגמר',intro)}
+  save.level++;store();shop(`<h1>${'⭐'.repeat(stars)}</h1>${sum}`,'לשלב '+save.level+' ▶');
+}
+function shop(head,btn){
+  show(head+`<p><b>שדרוגים</b> · בקופה ₪${save.money}</p>`+Object.entries(UP).map(([k,[n,c,max]])=>{const l=lv(k),p=c*(l+1);return`<div class="up"><span>${n} ${l}/${max}</span><button data-up="${k}" ${l>=max||save.money<p?'disabled':''}>${l>=max?'מלא':'₪'+p}</button></div>`}).join(''),btn,intro);
+  $('#card').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,p=UP[k][1]*(lv(k)+1);if(save.money<p)return;save.money-=p;save.up[k]=lv(k)+1;store();shop(head,btn)});
+}
+dress();
+show(storefront()+`<p>🔥 מקישים על האש או על סל הטיגון · ⬆️ כשהמחוג בירוק מחליקים למעלה<br>🍽️ מרכיבים מהמגשים מלמטה למעלה · 🛎️ מגישים כשהפתק בירוק<br>🔪 חותכים בהחלקה · 🧽 שוטפים בכיור · 🐭 מגרשים עכברים</p>`,save.level>1?'להמשיך משלב '+save.level:'מתחילים!',intro);
+resize();requestAnimationFrame(loop);
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
+</html>

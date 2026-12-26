@@ -36,6 +36,12 @@ button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
 .rib{position:absolute;margin:-22px 0 0 -30px;width:60px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13px;border:3px dotted #fff;pointer-events:none;animation:rise 1.2s forwards}
 @keyframes rise{0%{transform:scale(.3)}20%{transform:scale(1.2)}100%{transform:translateY(-45px);opacity:0}}
 .lbl{position:absolute;transform:translate(-50%,-50%);background:#000a;color:#fff;font-size:11px;font-weight:700;border-radius:7px;padding:1px 6px;pointer-events:none;white-space:nowrap}
+#rev{position:absolute;right:8px;top:114px;max-width:172px;display:none;background:#fff3df;color:#3a2318;border:3px solid #35b64a;border-radius:14px;padding:5px 14px;text-align:center;font-size:13px;font-weight:800;box-shadow:0 4px 10px #0009;pointer-events:none;z-index:5}
+#rev.show{display:block}#rev.bad{border-color:#d8322a}#rev b{display:block;font-size:17px;color:#e39a1d}#rev span{display:block}#rev em{font-style:normal;color:#1f7a31}#rev i{font-style:normal;color:#d8322a}
+#gear{position:absolute;right:19px;top:72px;width:34px;height:34px;border-radius:50%;background:#000a;border:2px solid #ffe1ad;font-size:17px;line-height:1;z-index:11}
+#set{position:absolute;inset:0;background:#1d120de6;display:none;align-items:center;justify-content:center;z-index:20}
+#set>div{background:#fff3df;color:#3a2318;border:4px solid #e0872f;border-radius:18px;padding:14px 18px;width:320px;text-align:center}
+#set h2{color:#b8342c;font-size:21px}#set p{font-size:13px;line-height:1.4;margin-top:8px}#set .big{display:block}
 #over{position:absolute;inset:0;background:#1d120dd9;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:9}
 .pick{display:flex;gap:6px;justify-content:center;margin:6px 0}.pick button{flex:1;background:#f2c14e;color:#3a2318;border-radius:10px;padding:8px 4px;font-weight:800;font-size:15px}
 #card{background:#fff3df;color:#3a2318;border-radius:18px;padding:12px 16px;width:640px;flex:none;text-align:center;border:4px solid #e0872f}
@@ -52,7 +58,13 @@ button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
 <button class="ob" id="serve">🛎️<small>להגיש</small></button>
 <div id="money"></div>
 <div id="msg"></div>
+<div id="rev"></div>
+<button id="gear" aria-label="הגדרות">⚙️</button>
 <div id="over"><div id="card"></div></div>
+<div id="set"><div><h2>⚙️ הגדרות</h2>
+<button class="big" id="resume">▶ להמשיך לשחק</button>
+<button class="big" id="refresh">🔄 לרענן את האפליקציה</button>
+<p id="setnote">הרענון טוען את הגרסה החדשה. ההתקדמות נשמרת, והשלב הנוכחי יתחיל מהתחלה.</p></div></div>
 </div>
 <script src="three.min.js"></script>
 <script>
@@ -355,7 +367,7 @@ function drawOrder(c,items){
 }
 function startDay(){
   if(S)S.customers.concat(leaving.splice(0)).forEach(c=>{drop(c.p);c.el&&c.el.remove()});
-  S={customers:[],plate:[],grill:Array(2+lv('slot')).fill(null),fry:[null,null],x:{x1:0,x2:0,x3:0},cx:{x1:null,x2:null,x3:null},stock:{lettuce:2,tomato:2},chop:0,chopV:'lettuce',
+  S={qs:{},pq:{},rates:[],customers:[],plate:[],grill:Array(2+lv('slot')).fill(null),fry:[null,null],x:{x1:0,x2:0,x3:0},cx:{x1:null,x2:null,x3:null},stock:{lettuce:2,tomato:2},chop:0,chopV:'lettuce',
     clean:5+lv('plates')*2,dirty:0,scrub:0,served:0,lost:0,earned:0,total:Math.min(4+stage(),12)+rest(),made:0,next:.5,mouseT:0,mouseIn:18+Math.random()*12,run:true};
   $('#over').style.display='none';say(save.level===120?'תחרות השף! 🏆':'בהצלחה תמר! '+REST[rest()].icon);dress();mouse.visible=false;
   const m=menu();for(const k in bins)bins[k].g.visible=m.includes(k);
@@ -409,10 +421,24 @@ function serve(c){
   if(!c)c=S.customers.filter(o=>same(o.items,S.plate)).sort((a,b)=>a.t-b.t)[0];
   if(!c||!same(c.items,S.plate))return say('זו לא ההזמנה 🤔');
   if(!S.clean)return say('אין צלחות נקיות! שפשפי בכיור');
-  const q=S.quality||1,price=c.items.length*3,tip=Math.round(price*(c.t/c.max*.5+q*.2))+(c.critic?price*3:0);
-  save.money+=price+tip;S.earned+=price+tip;S.served++;S.clean--;S.dirty++;S.plate=[];showPlate();showDirty();
-  say(`+₪${price} וטיפ ₪${tip} 💕`);leave(c,true);
+  const v=review(S.plate),price=c.items.length*3,base=price+Math.round(price*(c.t/c.max*.5+v.avg*.2))+(c.critic?price*3:0),
+    pay=Math.round(base*v.mult),lost=base-pay;
+  save.money+=pay;S.earned+=pay;S.served++;S.clean--;S.dirty++;S.plate=[];showPlate();showDirty();S.rates.push(v.stars);
+  showReview(v,pay,lost);leave(c,true);
 }
+/* cooked items only: 3 perfect, 2 good, 1 undercooked, 0 charred */
+function review(plate){
+  const cooked=plate.filter(k=>k==='patty'||k==='fries'||isX(k)),qs=cooked.map(k=>({k,q:S.pq[k]??3}));
+  const under=qs.filter(o=>o.q===1),burnt=qs.filter(o=>o.q===0),avg=qs.length?qs.reduce((t,o)=>t+o.q,0)/qs.length:3;
+  const mult=Math.max(.4,1-under.length*.25-burnt.length*.4),stars=under.length+burnt.length?Math.max(1,4-under.length-burnt.length*2):avg>=2.5?5:4;
+  const name=o=>NAMES()[o.k],notes=[];
+  if(under.length)notes.push('לא מוכן מספיק: '+under.map(name).join(', '));
+  if(burnt.length)notes.push('שרוף מדי: '+burnt.map(name).join(', '));
+  return{avg,mult,stars,face:stars===5?'😍':stars===4?'🙂':stars===3?'😕':'😖',text:notes.join(' · ')||(stars===5?'מושלם!':'טעים מאוד')};
+}
+let revT;function showReview(v,pay,lost){const d=$('#rev');
+  d.innerHTML=`<b>${v.face} ${'★'.repeat(v.stars)}${'☆'.repeat(5-v.stars)}</b><span>${v.text}</span><em>+₪${pay}${lost?` <i>(ירד ₪${lost})</i>`:' 💕'}</em>`;
+  d.className=lost?'bad show':'show';clearTimeout(revT);revT=setTimeout(()=>d.className='',2600)}
 function leave(c,happy){
   S.customers.splice(S.customers.indexOf(c),1);c.el&&c.el.remove();c.el=null;c.happy=happy;c.gone=0;mood(c,happy?1:0);leaving.push(c);
 }
@@ -434,8 +460,10 @@ const patties=GX.map((x,i)=>{const g=grp(x,.08,-.6),it=makeItem('patty',g);it.sc
   const hit=cyl(.9,.9,.5,new T3.MeshBasicMaterial({visible:false}),x,.25,-.6);hit.userData.hit='grill'+i;g.visible=false;return{g,mat,ring,flip:0}});
 const gauges=[0,1,2,3,4,5,6,7].map(gauge);
 /* needle position: 0..1.4 of cooking time; green zone is .9–1.2 */
-const rate=p=>p<.6?null:p<.9?['בסדר','#2a9fd8',1]:p<1.05?['טוב!','#d9a514',2]:p<1.25?['מושלם!','#2fa844',3]:['חרוך','#d8322a',0];
+const rate=p=>p<.6?null:p<.9?['חצי מוכן','#2a9fd8',1]:p<1.05?['טוב!','#d9a514',2]:p<1.25?['מושלם!','#2fa844',3]:['חרוך','#d8322a',0];
 function ribbon(x,z,r){const p=proj(x,1,z),d=document.createElement('div');d.className='rib';d.textContent=r[0];d.style.cssText=`left:${p.x}px;top:${p.y}px;background:${r[1]}`;$('#hot').appendChild(d);setTimeout(()=>d.remove(),1200)}
+const stash=(k,q,n=1)=>{for(let i=0;i<n;i++)(S.qs[k]=S.qs[k]||[]).push(q)};
+const unstash=k=>{const a=S.qs[k];S.pq[k]=a&&a.length?a.shift():3};
 function tapGrill(i,swiped){
   if(i>=S.grill.length)return say('השדרוג פותח את המקום הזה');
   const c=S.grill[i];
@@ -446,7 +474,7 @@ function tapGrill(i,swiped){
   const r=rate(p);if(!r)return say('עוד לא מוכן');
   ribbon(GX[i],-.6,r);
   if(!c.side){S.grill[i]={t:0,side:1,q:r[2]};patties[i].flip=1}
-  else{S.quality=(c.q+r[2])/2;S.grill[i]=null;S.ready=(S.ready||0)+1;say(NAMES().patty+': מוכן במגש')}
+  else{stash('patty',Math.min(c.q,r[2]));S.grill[i]=null;S.ready=(S.ready||0)+1;say(NAMES().patty+': מוכן במגש')}
 }
 function tapFry(i,swiped){
   if(!menu().includes('fries'))return say('הסל עוד נעול בשלב הזה');
@@ -456,24 +484,24 @@ function tapFry(i,swiped){
   if(p>=1.5){S.fry[i]=null;return say('נשרף… לפח')}
   if(!swiped)return say('החליקי למעלה להרים את הסל');
   const r=rate(p);if(!r)return say('עוד לא מוכן');
-  ribbon(baskets[i].g.position.x,-.6,r);S.fry[i]=null;S.fries=(S.fries||0)+2;
+  ribbon(baskets[i].g.position.x,-.6,r);S.fry[i]=null;S.fries=(S.fries||0)+2;stash('fries',r[2],2);
 }
 function tapDish(k){
   const c=S.cx[k];if(!c)return;
   const p=c.t/(cookT()+1);
   if(p>=1.5){S.cx[k]=null;return say('נשרף… הקישי שוב לבשל')}
   const q=rate(p);if(!q)return say('עוד לא מוכן');
-  ribbon(BINS[k][0],.9,q);S.cx[k]=null;S.x[k]+=2;
+  ribbon(BINS[k][0],.9,q);S.cx[k]=null;S.x[k]+=2;stash(k,q[2],2);
 }
 function takeBin(k){
   if(isX(k)){
-    if(S.x[k]){if(add(k))S.x[k]--;return}
+    if(S.x[k]){if(add(k)){S.x[k]--;unstash(k)}return}
     if(!S.cx[k]){S.cx[k]={t:0};return say(NAMES()[k]+': בבישול')}
     if(S.cx[k].t/(cookT()+1)>=1.5)return tapDish(k);
     return say('כשהמחוג ירוק החליקי למעלה');
   }
-  if(k==='patty'){if(!S.ready)return say('אין '+NAMES().patty+', בשלי על האש');if(add(k))S.ready--;return}
-  if(k==='fries'){if(!S.fries)return say('אין '+NAMES().fries+', טגני בסל');if(add(k))S.fries--;return}
+  if(k==='patty'){if(!S.ready)return say('אין '+NAMES().patty+', בשלי על האש');if(add(k)){S.ready--;unstash(k)}return}
+  if(k==='fries'){if(!S.fries)return say('אין '+NAMES().fries+', טגני בסל');if(add(k)){S.fries--;unstash(k)}return}
   if(k==='lettuce'||k==='tomato'){if(!S.stock[k]){S.chopV=k;S.chop=0;showVeg();return say('נגמר! חתכי על הקרש')}if(add(k))S.stock[k]--;S.chopV=S.stock.lettuce<=S.stock.tomato||!menu().includes('tomato')?'lettuce':'tomato';showVeg();return}
   add(k);
 }
@@ -504,8 +532,17 @@ function up(e){const d=drags.get(e.pointerId);drags.delete(e.pointerId);if(!d||d
   if(d.h==='sink')say(S.dirty?'שפשפי בתנועות אצבע':'אין כלים מלוכלכים')}
 $('#gl').addEventListener('pointerup',up);$('#gl').addEventListener('pointercancel',e=>drags.delete(e.pointerId));
 $('#serve').onclick=()=>S&&serve();
-$('#trash').onclick=()=>{if(!S)return;if(S.plate.includes('patty'))S.ready++;S.plate=[];showPlate()};
+$('#trash').onclick=()=>{if(!S)return;if(S.plate.includes('patty')){S.ready++;(S.qs.patty=S.qs.patty||[]).unshift(S.pq.patty||3)}S.plate=[];showPlate()};
 
+/* ---------- settings ---------- */
+let paused=false;
+$('#gear').onclick=()=>{paused=true;$('#set').style.display='flex'};
+$('#resume').onclick=()=>{paused=false;$('#set').style.display='none'};
+$('#refresh').onclick=async()=>{const note=$('#setnote');note.textContent='טוען…';
+  try{const sw=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(sw){await fetch('sw.js?check='+Date.now(),{cache:'no-store'});await sw.update()}
+    store();location.reload()}
+  catch(e){note.textContent='אין חיבור לאינטרנט. אפשר לרענן כשיהיה חיבור.'}};
 /* ---------- loop ---------- */
 const labels={};
 function label(k,text,x,y,z){let d=labels[k];if(!d){d=labels[k]=document.createElement('div');d.className='lbl';$('#hot').appendChild(d)}const p=proj(x,y,z);d.style.left=p.x+'px';d.style.top=p.y+'px';d.textContent=text;d.style.display=text?'':'none'}
@@ -518,6 +555,7 @@ function setGauge(n,c,T,x,z,tip){
 let time=0;
 function step(dt){
   time+=dt;
+  if(paused)return;
   if(S&&S.run){
     S.next-=dt;if(S.made<S.total&&S.next<=0&&arrive()){S.made++;S.next=Math.max(8,17-stage()*.35-rest())}
     for(const c of[...S.customers]){
@@ -579,7 +617,7 @@ function intro(){
 }
 function endDay(){
   S.run=false;const q=S.served/S.total,L=save.level,need=L===120?.8:.6,pass=q>=need,stars=!pass?0:q>=1?3:q>=.8?2:1;
-  const sum=`<p>הגשת ${S.served} מתוך ${S.total} · הרווחת ₪${S.earned}</p>`;
+  const sum=`<p>הגשת ${S.served} מתוך ${S.total} · הרווחת ₪${S.earned}</p>`+(S.rates.length?`<p>⭐ חוות דעת הלקוחות: ${(S.rates.reduce((a,b)=>a+b,0)/S.rates.length).toFixed(1)} מתוך 5</p>`:'');
   if(!pass){store();return shop(`<h1>כמעט! 💪</h1>${sum}<p>צריך לפחות ${Math.ceil(S.total*need)} הגשות כדי לעבור.</p>`,'לנסות שוב ↻')}
   save.stars[L]=Math.max(save.stars[L]||0,stars);
   if(L===120){store();const n=Object.values(save.stars).reduce((a,b)=>a+b,0);return show(paper('תמר זכתה בגביע! 🏆',`אלופת הבישול של העיר, עם ${n} כוכבים.`)+sum,'לשחק שוב את הגמר',intro)}

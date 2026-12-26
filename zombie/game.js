@@ -201,7 +201,7 @@ function grenade(x,y){if(S.gren<1||!zs.length)return;S.gren--;
   fx.push({x,y,t:.4,c:'#ffb13b',r:60,boom:1});beep(60,.45,.15,'sawtooth');render()}
 let lastTap=0;
 function tapAt(px,py){
-  if(!playing||modalOpen)return;
+  if(!playing||modalOpen||fighting)return;
   if(!S.night){const k=hitBuilding(px,py);if(k){if(k==='map'||k==='crew')setTab(k);else building(k)}return}
   tapShoot(pickZombie(px,py))}
 function building(k){const u=UP[k],l=S.up[k],full=l>=u.max,p=full?null:price(k),ok=canPay(k);
@@ -250,7 +250,7 @@ $('res').addEventListener('click',e=>{if(e.target.closest('#bCrew')){audio();set
 /* ---------- story + help ---------- */
 const STORY=[['🧟','מה קרה?','לפני שלושה שבועות פרצה מגפה. העיר מלאה זומבים. אתם <b>הגיבור</b>, בראש קבוצה קטנה של ניצולים שהתבצרה בכנסייה ישנה.'],
  ['📡','לאן רוצים להגיע?','בצפון יש <b>תחנת שידור</b>. אם תגיעו אליה ותשרדו עוד לילה אחד, יבואו מסוקים לחלץ את כולם. בשביל להגיע צריך לגלות את הדרך, מקום אחרי מקום.'],
- ['☀️','מה עושים ביום?','1. 🗺️ <b>מפה</b>: שולחים אנשים להביא אוכל, מים, חומרים וניצולים.<br>2. 🏗️ <b>מבנים</b>: בהתחלה יש רק כנסייה וחומה. בונים לבד, וכדי לפתוח עוד מבנים מרחיבים את המחנה.  לוחצים על מבנה במחנה (או על החומה) כדי לבנות או לשפר. חץ ירוק ⬆️ = יש מספיק מצרכים. מגרש מסומן בחבל = עוד לא נבנה.<br>3. 👥 <b>תפקידים</b>: לוחצים על הכנסייה ונותנים לשורדים עבודה: שומר, גנן, טבח ועוד.<br>4. 🚗 למסע אפשר לצאת ברגל או ברכב (צריך ⛽), ואפשר לצאת עם הגיבור ולהילחם בדרך.<br>בכל בוקר כל אדם אוכל ושותה מנה אחת.'],
+ ['☀️','מה עושים ביום?','1. 🗺️ <b>מפה</b>: שולחים אנשים להביא אוכל, מים, חומרים וניצולים.<br>2. 🏗️ <b>מבנים</b>: בהתחלה יש רק כנסייה וחומה. בונים לבד, וכדי לפתוח עוד מבנים מרחיבים את המחנה.  לוחצים על מבנה במחנה (או על החומה) כדי לבנות או לשפר. חץ ירוק ⬆️ = יש מספיק מצרכים. מגרש מסומן בחבל = עוד לא נבנה.<br>3. 👥 <b>תפקידים</b>: לוחצים על הכנסייה ונותנים לשורדים עבודה: שומר, גנן, טבח ועוד.<br>4. 🚗 למסע אפשר לצאת ברגל או ברכב (צריך ⛽), ואפשר לצאת עם הגיבור: הולכים ברחוב ויורים בזומבים בנגיעה.<br>בכל בוקר כל אדם אוכל ושותה מנה אחת.'],
  ['🌙','ומה בלילה?','הזומבים תוקפים. מי שנשאר במחנה שומר ויורה לבד, ואתם עוזרים: <b>נוגעים בזומבי</b> כדי לירות בו.<br>גרירה מסובבת את המצלמה, שתי אצבעות מקרבות.']];
 function story(i,done){const[ic,h,t]=STORY[i],last=i===STORY.length-1;
   modal(`<div class="big">${ic}</div><h1>${h}</h1><p>${t}</p>`,[[last?'יאללה, מתחילים':`הבא (${i+1}/${STORY.length})`,()=>last?done():story(i+1,done)],...(last?[]:[['דלג',done]])])}
@@ -289,12 +289,12 @@ function locCard(){
   const loot=[l.food>=20?'הרבה אוכל':l.food>=8?'אוכל':'',l.water>=20?'הרבה מים':l.water>=8?'מים':'',l.mat>=30?'הרבה חומרים':l.mat>=10?'חומרים':'',l.gear?'נשק':''].filter(Boolean).join(', ');
   setHTML(box,`<div class="card"><span class="ic">${l.ic}</span><span class="tx"><b>${l.n}</b>${loot} · ${v?'כבר ביקרתם (פחות שלל)':'🙋 יש שם ניצולים'}${FUEL[l.id]?', דלק':''}<br>זמן הלוך ושוב: ${dur} שניות</span></div>`+
    (tr?`<div class="card"><span class="ic">🚶</span><span class="tx"><b>הצוות בדרך</b>חוזר בעוד ${Math.ceil(tr.left)} שניות</span></div>`:
-   `<div class="pick"><button data-mode="foot" class="${byCar?'':'on'}">🚶 רגלי<small>חינם, לאט</small></button><button data-mode="car" class="${byCar?'on':''}" ${S.fuel<cost||!S.up.fuel?'disabled':''}>🚗 רכב · ⛽${cost}<small>${!S.up.fuel?'צריך לבנות מאגר דלק':S.fuel<cost?'אין מספיק דלק':'מהר, בטוח, יותר שלל'}</small></button></div><button class="hero ${heroGo?'on':''}" data-hero="1" ${heroFree?'':'disabled'}>🦸 ${heroGo?'✓ הגיבור מצטרף':'לצרף את הגיבור'}<small>${S.hero.hurt?'הגיבור פצוע, ינוח עד הבוקר':heroAway()?'הגיבור כבר במסע':'בדרך תילחמו בזומבים. כשהוא בחוץ אין ירי בנגיעה במחנה'}</small></button><div class="step"><button data-team="-1">−</button><span>${free?team:0} אנשים</span><button data-team="1">+</button></div><div style="text-align:center;margin-bottom:8px;font-size:13px">סיכון לפציעה לכל אדם: ${rt} (${Math.round(risk*100)}%) · יותר אנשים = בטוח יותר ויותר שלל</div><button class="go" style="width:100%" data-send="${l.id}" ${free?'':'disabled'}>${byCar?'🚗':'🎒'} שלח למסע</button>`))}
+   `<div class="pick"><button data-mode="foot" class="${byCar?'':'on'}">🚶 רגלי<small>חינם, לאט</small></button><button data-mode="car" class="${byCar?'on':''}" ${S.fuel<cost||!S.up.fuel?'disabled':''}>🚗 רכב · ⛽${cost}<small>${!S.up.fuel?'צריך לבנות מאגר דלק':S.fuel<cost?'אין מספיק דלק':'מהר, בטוח, יותר שלל'}</small></button></div><button class="hero ${heroGo?'on':''}" data-hero="1" ${heroFree?'':'disabled'}>🦸 ${heroGo?'✓ הגיבור מצטרף':'לצרף את הגיבור'}<small>${S.hero.hurt?'הגיבור פצוע, ינוח עד הבוקר':heroAway()?'הגיבור כבר במסע':'תלכו ברחוב ותירו בזומבים. כשהוא בחוץ אין ירי בנגיעה במחנה'}</small></button><div class="step"><button data-team="-1">−</button><span>${free?team:0} אנשים</span><button data-team="1">+</button></div><div style="text-align:center;margin-bottom:8px;font-size:13px">סיכון לפציעה לכל אדם: ${rt} (${Math.round(risk*100)}%) · יותר אנשים = בטוח יותר ויותר שלל</div><button class="go" style="width:100%" data-send="${l.id}" ${free?'':'disabled'}>${byCar?'🚗':'🎒'} שלח למסע</button>`))}
 function setTab(t){tab=t;const p=$('panel');p._h=null;p.innerHTML='';p.scrollTop=0;render()}
 
 /* taps: pointerdown keeps buttons responsive while the panel refreshes */
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;audio();const d=b.dataset;
-  if(d.mode){byCar=d.mode==='car';render()}else if(d.hero){heroGo=!heroGo;render()}else if(d.send){send(d.send,team,byCar,heroGo);heroGo=false;render()}else if(d.team){team+=+d.team;render()}
+  if(d.mode){byCar=d.mode==='car';render()}else if(d.hero){heroGo=!heroGo;render()}else if(d.send){send(d.send,team,byCar,heroGo);heroGo=true;render()}else if(d.team){team+=+d.team;render()}
   else if(d.job){const[j,id]=d.job.split(':');const p=S.ppl.find(x=>x.id===+id);if(p){p.job=j;save();render()}}
   else if(d.act==='new')modal('<h1>להתחיל מחדש?</h1><p>ההתקדמות הנוכחית תימחק.</p>',[['כן, משחק חדש',newGame],['ביטול',()=>{}]])});
 $('bFix').onclick=()=>{audio();repair()};$('bGre').onclick=()=>{audio();grenade()};$('bNight').onclick=()=>{audio();startNight();render()};
@@ -309,40 +309,25 @@ function boot(){
   const d=load();fresh();resize();render();
   modal('<div class="big">🧟</div><h1>המקלט האחרון</h1><p style="text-align:center">להחזיק את הכנסייה, למצוא ניצולים, ולהגיע לתחנת השידור.</p>',d?[[`להמשיך מיום ${d.S.day}`,()=>{S=d.S;migrate();zs=d.zs||[];spawnLeft=d.spawnLeft||0;playing=true;render()}],['משחק חדש',newGame]]:[['להתחיל',newGame]])}
 
-let byCar=false,heroGo=false,fighting=false;
-/* the hero fights on the way: tap the zombies before they reach the team */
+let byCar=false,heroGo=true,fighting=false;
+/* the hero's trips are played: walk the street, shoot what comes (street.js) */
+function inStreet(on){fighting=on;document.getElementById('app').classList.toggle('street',on);resize()}
 function encounter(tr){
-  const l=L[tr.id],total=4+l.r*2;fighting=true;
-  modal(`<h1>⚔️ זומבים בדרך אל ${l.n}!</h1><p id="ftx" style="text-align:center">נגעו בכל זומבי לפני שיגיע לצוות</p><canvas id="fight"></canvas>`,[]);
-  const c=$('fight'),w=c.clientWidth||300,h=320,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;const m=c.getContext('2d');m.setTransform(d,0,0,d,0,0);
-  const zz=[],pop=[];let made=0,wait=.6,kills=0,hits=0,last=performance.now(),over=false;
-  c.addEventListener('pointerdown',e=>{if(over)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*w/r.width,y=(e.clientY-r.top)*h/r.height;
-    for(let i=zz.length-1;i>=0;i--){const z=zz[i];if(Math.hypot(z.x-x,z.y-y)<34){beep(200,.06,.06);if(--z.hp<=0){zz.splice(i,1);kills++;pop.push({x:z.x,y:z.y,t:.35})}return}}});
-  function loop(now){
-    const dt=Math.min(.05,(now-last)/1000);last=now;wait-=dt;
-    if(made<total&&wait<=0){const big=l.r>=5&&made%4===3;zz.push({x:30+Math.random()*(w-60),y:-20,v:42+l.r*5+Math.random()*25,hp:big?2:1,big});made++;wait=Math.max(.45,1-l.r*.06)}
-    m.fillStyle='#3d4a31';m.fillRect(0,0,w,h);m.fillStyle='#55534b';m.fillRect(w*.28,0,w*.44,h);m.fillStyle='#e0b450';m.fillRect(0,h-52,w,3);
-    m.textAlign='center';m.textBaseline='middle';m.font='30px system-ui';m.fillText(tr.car?'🚗  🦸  💂':'🎒  🦸  💂',w/2,h-25);
-    for(let i=zz.length-1;i>=0;i--){const z=zz[i];z.y+=z.v*dt;if(z.y>h-58){zz.splice(i,1);hits++;beep(80,.25,.1,'sawtooth');continue}
-      m.fillStyle='#c0392b66';m.beginPath();m.arc(z.x,z.y,z.big?30:23,0,TAU);m.fill();m.font=(z.big?44:34)+'px system-ui';m.fillStyle='#fff';m.fillText('🧟',z.x,z.y)}
-    for(let i=pop.length-1;i>=0;i--){const p=pop[i];p.t-=dt;if(p.t<=0){pop.splice(i,1);continue}m.font='30px system-ui';m.fillText('💥',p.x,p.y)}
-    m.font='bold 14px system-ui';m.fillStyle='#fff';m.fillText(`חוסלו ${kills}/${total} · עברו ${hits}`,w/2,14);
-    if(made>=total&&!zz.length)return finish();
-    requestAnimationFrame(loop)}
-  function finish(){over=true;fighting=false;tr.met=true;S.kills+=kills;
-    let txt;if(!hits){tr.fight={risk:.3,loot:1.4};txt='מושלם! אף אחד לא נגע בצוות. יותר שלל וכמעט בלי סיכון'}
-    else if(hits<=2){tr.fight={risk:.7,loot:1.2};txt='עברתם את זה. קצת יותר שלל'}
-    else{tr.fight={risk:1.5,loot:1};txt='כמה זומבים הגיעו לצוות. הסיכון לפציעה עלה'+(hits>=4?', והגיבור נפצע':'');if(hits>=4)S.hero.hurt=1}
-    $('ftx').textContent=txt;save();
-    const b=document.createElement('button');b.textContent='להמשיך';b.className='go';b.onclick=()=>{$('modal').style.display='none';modalOpen=false;render()};$('box').appendChild(b)}
-  requestAnimationFrame(loop)}
+  const l=L[tr.id];if(tab!=='base')setTab('base');inStreet(true);
+  const done=(hits,kills)=>{tr.met=true;S.kills+=kills;let txt;
+    if(!hits){tr.fight={risk:.3,loot:1.4};txt='מושלם! אף אחד לא נגע בצוות. יותר שלל וכמעט בלי סיכון.'}
+    else if(hits<=2){tr.fight={risk:.7,loot:1.2};txt='עברתם את זה. קצת יותר שלל.'}
+    else{tr.fight={risk:1.5,loot:1};txt='כמה זומבים הגיעו לצוות. הסיכון לפציעה עלה'+(hits>=5?', והגיבור נפצע.':'.');if(hits>=5)S.hero.hurt=1}
+    save();modal(`<div class="big">${hits>2?'🩸':'✅'}</div><h1>הגעתם אל ${l.n}</h1><p style="text-align:center">חוסלו ${kills} זומבים · ${hits} פגיעות<br>${txt}</p>`,[['להביא את השלל',()=>{endStreet();inStreet(false);render()}]])};
+  requestAnimationFrame(()=>startStreet({crew:S.ppl.filter(p=>tr.who.includes(p.id)),total:6+l.r*3,speed:30+l.r*3,big:l.r>=5,name:l.n,car:tr.car,seed:LOC.indexOf(l),done}))}
+$('skip').onclick=()=>{audio();const t=S.trips.find(t=>t.hero&&!t.met);if(t)t.met=true;endStreet();if(modalOpen){$('modal').style.display='none';modalOpen=false}inStreet(false);save();render()};
 
 let last=0,ui=0,sv=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  if(playing&&!modalOpen)for(let i=0;i<speed;i++)step(dt);
-  if(playing&&!modalOpen&&!fighting&&!paused){const t=S.trips.find(t=>t.hero&&!t.met&&t.left<=t.dur*.5);if(t)encounter(t)}
-  if(S){draw(now);ui+=dt;sv+=dt;
+  if(playing&&!modalOpen&&!fighting)for(let i=0;i<speed;i++)step(dt);
+  if(playing&&!modalOpen&&!fighting&&!paused){const t=S.trips.find(t=>t.hero&&!t.met&&t.left<=t.dur-.3);if(t)encounter(t)}
+  if(S){if(ST)drawStreet(now);else draw(now);ui+=dt;sv+=dt;
     if(ui>.25){ui=0;hud();goalBar();if(tab==='map')render();else if(tab!=='base')render()}
     if(sv>4){sv=0;save()}}
   requestAnimationFrame(frame)}
@@ -350,7 +335,7 @@ addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(playing&&!paused)$('bPause').click()}});
 addEventListener('pagehide',save);
 boot();requestAnimationFrame(frame);
-window.__z={get S(){return S},get zs(){return zs},step,send,upgrade,repair,grenade,startNight,newGame,get playing(){return playing},closeModal(){for(let i=0;i<9&&modalOpen;i++)$('box').querySelector('button').click()},get modalOpen(){return modalOpen},injuryP,visible,LOC,costOf,shoot:tapShoot,setTab,R3,toScreen,hotspots,hitBuilding};
+window.__z={get S(){return S},get zs(){return zs},step,send,upgrade,repair,grenade,startNight,newGame,get playing(){return playing},closeModal(){for(let i=0;i<9&&modalOpen;i++)$('box').querySelector('button').click()},get modalOpen(){return modalOpen},injuryP,visible,LOC,costOf,shoot:tapShoot,setTab,R3,toScreen,get street(){return ST},encounter,hotspots,hitBuilding};
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;save();location.reload()}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}

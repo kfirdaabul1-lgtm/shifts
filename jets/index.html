@@ -34,24 +34,36 @@ button.go{background:#c8572b;border-color:#ffb08a;font-size:18px;padding:13px 30
 #bWing{left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:56px!important;height:56px!important}
 #bPause{left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);width:40px!important;height:40px!important}
 @media (orientation:portrait){#bBoost{bottom:calc(124px + env(safe-area-inset-bottom))}#thr{top:auto;height:240px;bottom:calc(86px + env(safe-area-inset-bottom))}#bBomb{bottom:calc(200px + env(safe-area-inset-bottom))}}
-#menu{position:fixed;inset:0;z-index:3;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#0b131c00,#0b131c22 34%,#0b131cee 75%);padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));text-align:center}
-#menu .box{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
-h1{font-size:34px;letter-spacing:1px;text-shadow:0 2px 12px #000}
-h2{font-size:22px}
-p{font-size:14px;line-height:1.5;text-shadow:0 1px 4px #000}
-.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.card{background:#0d1b2ad9;border:1px solid #7fd4ff44;border-radius:12px;padding:10px}
-.grp{font-size:13px;font-weight:800;opacity:.85;text-align:right;margin-bottom:-4px}
-.planes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.plane{font-size:13px;padding:9px 4px}
-.st{display:flex;align-items:center;gap:8px;font-size:11px;margin-top:5px}.st span{width:52px;text-align:right}.st i{flex:1;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}.st b{display:block;height:100%;background:#4fc3ff}
-.grid button small{display:block;font-size:10px;opacity:.7}
-.plane small{display:block;font-weight:500;font-size:11px;opacity:.85;margin-top:4px;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.grid button{padding:8px 0}
+#menu{position:fixed;inset:0;z-index:3;overflow:hidden;background:linear-gradient(#0b131c00,#0b131c22 34%,#0b131ccc 75%);padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));text-align:center}
+#menu .box{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+.box>*{width:100%;max-width:520px;flex-shrink:0}
+.box>.sp{flex:1 1 0;min-height:0}
+h1{font-size:28px;letter-spacing:1px;text-shadow:0 2px 12px #000}
+h2{font-size:20px}
+p{font-size:13px;line-height:1.45;text-shadow:0 1px 4px #000}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.card{background:#0d1b2ad9;border:1px solid #7fd4ff44;border-radius:12px;padding:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.tabs button{padding:8px 0;font-size:14px}
+.tb{display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:236px}
+.chips button{flex:1;padding:6px 0;font-size:13px}
+.planes{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:34px;gap:5px;min-height:112px;align-content:start}
+.plane{font-size:12.5px;padding:0 2px}
+.info{font-size:13px;line-height:1.4}.info small{display:block;font-size:11px;opacity:.85}
+.st{display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.25;margin-top:2px}.st span{width:46px;text-align:right}.st i{flex:1;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden}.st b{display:block;height:100%;background:#4fc3ff}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.grid button{padding:5px 0;line-height:1.15}
+.grid button small{display:block;font-size:9px;opacity:.7}
 .grid button:disabled{opacity:.3}
-.sp{height:26vh}
-@media (orientation:portrait){.sp{height:24vh}}
+.how{font-size:12px}
+.credit{opacity:.6;font-size:11px}.credit a{color:#9fd8ff}
+@media (orientation:landscape){
+ #menu{background:linear-gradient(90deg,#0b131c00 40%,#0b131caa)}
+ #menu .box.home{display:grid;direction:rtl;grid-template-columns:minmax(330px,430px) 1fr;grid-template-rows:100%;grid-template-areas:"panel hd";align-items:center}
+ .home>.panel{grid-area:panel}.home>.hd{grid-area:hd;align-self:start}.home>.sp{display:none}
+ .tabs{margin-bottom:6px}.tabs button{padding:6px 0}
+ #menu .box:not(.home){justify-content:center}
+}
 </style>
 </head>
 <body>

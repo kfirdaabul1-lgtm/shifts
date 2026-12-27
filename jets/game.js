@@ -250,7 +250,7 @@ function step(dt){
   if(G.me.dead||!left){G.over+=dt;if(G.over>(G.M.g?3.5:2.2)){G.done=true;finish(!G.me.dead);}}}
 }
 const camPos=V(),camUp=V(0,1,0),camAt=V();
-function camera(dt){const me=G.me,d=me.dir(),portrait=innerWidth<innerHeight;let want,at,fov=portrait?80:66;
+function camera(dt){cam.clearViewOffset();const me=G.me,d=me.dir(),portrait=innerWidth<innerHeight;let want,at,fov=portrait?80:66;
  if(G.off&&me.tgt&&!me.tgt.dead){const to=me.tgt.pos.clone().sub(me.pos).normalize();want=me.pos.clone().addScaledVector(to,-70);want.y+=26;at=me.pos.clone().addScaledVector(to,90);fov+=4;}
  else{const back=G.off?55:portrait?27:21;want=me.pos.clone().addScaledVector(d,-back);want.y+=G.off?15:7;at=me.pos.clone().addScaledVector(d,60);at.y+=portrait?5:7;if(IN.boost)fov+=10;}
  const k=1-Math.exp(-dt*(G.off?4:11));
@@ -364,40 +364,51 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- menus ---------- */
-function show(html){$('menu').innerHTML='<div class="box">'+html+'</div>';$('menu').style.display='block';$('menu').scrollTop=0;$('touch').style.display='none';IN.fire=IN.boost=IN.brake=false;IN.x=IN.y=0;stick.on=false;stick.id=null;sfx.engine(false,0);}
+/* every menu screen must fit the display without scrolling: shrink it if the screen is small */
+function fit(){const m=$('menu'),b=m.firstElementChild;if(!b||m.style.display==='none')return;
+ b.style.cssText='';const need=b.scrollHeight,have=b.clientHeight;if(need<=have+1)return;
+ const w=b.clientWidth,z=have/need;b.style.width=w/z+'px';b.style.height=need+'px';b.style.transform='scale('+z+')';b.style.marginRight=(w-w/z)/2+'px';b.style.transformOrigin='top center';b.style.marginLeft=(w-w/z)/2+'px';}
+addEventListener('resize',()=>requestAnimationFrame(fit));
+function show(html,cls){$('menu').innerHTML='<div class="box '+(cls||'')+'">'+html+'</div>';$('menu').style.display='block';requestAnimationFrame(fit);$('touch').style.display='none';IN.fire=IN.boost=IN.brake=false;IN.x=IN.y=0;stick.on=false;stick.id=null;sfx.engine(false,0);}
 function click(sel,fn){$('menu').querySelectorAll(sel).forEach(b=>b.onclick=()=>{sfx.init();fn(b);});}
 const GRPS=[['us','אמריקאיים'],['eu','אירופיים'],['ru','רוסיים']];
+let TAB='plane',GRP=null;
 function home(){
- endScene();hangar();
- const card=i=>{const p=PLANES[i];return `<button class="plane ${i===SAVE.plane?'on':''}" data-p="${i}">${p.name}</button>`;};
+ endScene();hangar();GRP=GRP||PLANES[SAVE.plane].grp;drawHome();}
+function drawHome(){
  const P=PLANES[SAVE.plane],stat=(n,v)=>`<div class="st"><span>${n}</span><i><b style="width:${Math.round(clamp(v,.08,1)*100)}%"></b></i></div>`;
- show(`<h1>שליטי השמיים</h1><p>${PLANES.length} מטוסי קרב · קרבות אוויר ותקיפת קרקע</p><div class="sp"></div>
- <div class="card"><h2>${P.name}</h2><p>${P.desc} · טילים ${P.msl*2} · אוויר־קרקע ${P.agm*2} · פצצות ${P.bombs*2}</p>
-  ${stat('מהירות',(P.spd-135)/80)}${stat('תמרון',(P.turn-.8)/.85)}${stat('שריון',P.hp/230)}</div>
- ${GRPS.map(([g,n])=>`<div class="grp">${n}</div><div class="planes">${PLANES.map((p,i)=>p.grp===g?card(i):'').join('')}</div>`).join('')}
- <div class="card"><h2>קמפיין</h2><p>${MISSIONS.length} משימות. ✈ קרב אוויר · ◆ תקיפת קרקע</p><div class="grid">${MISSIONS.map((m,i)=>`<button data-m="${i}" ${i>=SAVE.open?'disabled':''} class="${i===SAVE.open-1?'on':''}">${i+1}<small>${m.g?'◆':'✈'}</small></button>`).join('')}</div></div>
- <div class="card"><h2>קרב אוויר חופשי</h2><div class="row">${[1,2,4,6].map(n=>`<button data-f="${n}">${n} על ${n}</button>`).join('')}</div></div>
- <div class="card"><h2>תקיפה חופשית</h2><div class="row">${['מערך נ״מ','שדה תעופה','צי אויב','מפקדה','שיירה'].map((n,i)=>`<button data-g="${i}">${n}</button>`).join('')}</div></div>
- <div class="row"><button data-a>עזרת טיסה: ${SAVE.assist?'פועלת':'כבויה'}</button><button data-i>גובה: ${SAVE.inv?'גרירה למטה = עלייה':'גרירה למעלה = עלייה'}</button><button data-s>צליל: ${SAVE.mute?'כבוי':'פועל'}</button></div>
- <div class="card" style="text-align:right"><p><b>איך משחקים</b><br>גוררים בצד שמאל כדי לטוס. הסרגל בקצה השמאלי הוא המצערת: למעלה מהר יותר, למטה לאט ופניות חדות יותר. מחזיקים את המטרה מול המטוס עד "נעול" ואז יורים טיל. "פצצה" נופלת במקום שמסומן בעיגול הצהוב. טסים נמוך כדי לחמוק ממכ״ם הנ״מ. כשטיל רודף אחריך לוחצים "נורים".</p></div>
- <p style="opacity:.6;font-size:11px">דגמי המטוסים מפרויקט FlightGear, ברישיון GPL · <a style="color:#9fd8ff" href="models/CREDITS.txt">קרדיטים</a></p>`);
- click('[data-p]',b=>{SAVE.plane=+b.dataset.p;save();const s=$('menu').scrollTop;home();$('menu').scrollTop=s;});
+ const body={
+  plane:()=>`<div class="row chips">${GRPS.map(([g,n])=>`<button data-gr="${g}" class="${g===GRP?'on':''}">${n}</button>`).join('')}</div>
+   <div class="planes">${PLANES.map((p,i)=>p.grp===GRP?`<button class="plane ${i===SAVE.plane?'on':''}" data-p="${i}">${p.name}</button>`:'').join('')}</div>
+   <div class="info"><b>${P.name}</b> · ${P.desc}<small>טילים ${P.msl*2} · אוויר־קרקע ${P.agm*2} · פצצות ${P.bombs*2}</small>
+   ${stat('מהירות',(P.spd-135)/80)}${stat('תמרון',(P.turn-.8)/.85)}${stat('שריון',P.hp/230)}</div>`,
+  camp:()=>`<p>✈ קרב אוויר · ◆ תקיפת קרקע</p><div class="grid">${MISSIONS.map((m,i)=>`<button data-m="${i}" ${i>=SAVE.open?'disabled':''} class="${i===SAVE.open-1?'on':''}">${i+1}<small>${m.g?'◆':'✈'}</small></button>`).join('')}</div>`,
+  free:()=>`<p>קרב אוויר</p><div class="row">${[1,2,4,6].map(n=>`<button data-f="${n}">${n} על ${n}</button>`).join('')}</div>
+   <p>תקיפת קרקע</p><div class="row">${['מערך נ״מ','שדה תעופה','צי אויב','מפקדה','שיירה'].map((n,i)=>`<button data-g="${i}">${n}</button>`).join('')}</div>`,
+  set:()=>`<div class="row"><button data-a>עזרת טיסה: ${SAVE.assist?'פועלת':'כבויה'}</button><button data-i>${SAVE.inv?'גרירה למטה = עלייה':'גרירה למעלה = עלייה'}</button><button data-s>צליל: ${SAVE.mute?'כבוי':'פועל'}</button></div>
+   <p class="how">גוררים בצד שמאל כדי לטוס. המצערת בקצה השמאלי קובעת מהירות. מחזיקים את המטרה מול המטוס עד "נעול" ויורים טיל. "פצצה" נופלת בעיגול הצהוב. טסים נמוך כדי לחמוק ממכ״ם. כשטיל רודף אחריך לוחצים "נורים".</p>
+   <p class="credit">דגמי המטוסים מפרויקט FlightGear, ברישיון GPL · <a href="models/CREDITS.txt">קרדיטים</a></p>`};
+ show(`<div class="hd"><h1>שליטי השמיים</h1><p>${PLANES.length} מטוסי קרב</p></div><div class="sp"></div>
+  <div class="panel card"><div class="tabs">${[['plane','מטוס'],['camp','קמפיין'],['free','קרב חופשי'],['set','הגדרות']].map(([k,n])=>`<button data-t="${k}" class="${k===TAB?'on':''}">${n}</button>`).join('')}</div>
+  <div class="tb">${body[TAB]()}</div></div>`,'home');
+ click('[data-t]',b=>{TAB=b.dataset.t;drawHome();});click('[data-gr]',b=>{GRP=b.dataset.gr;drawHome();});
+ click('[data-p]',b=>{SAVE.plane=+b.dataset.p;save();hangar();drawHome();});
  click('[data-m]',b=>brief(+b.dataset.m));click('[data-f]',b=>startGame('free',+b.dataset.f));click('[data-g]',b=>startGame('strike',+b.dataset.g));
- click('[data-a]',()=>{SAVE.assist=!SAVE.assist;save();home();});click('[data-i]',()=>{SAVE.inv=!SAVE.inv;save();home();});click('[data-s]',()=>{sfx.mute();home();});
+ click('[data-a]',()=>{SAVE.assist=!SAVE.assist;save();drawHome();});click('[data-i]',()=>{SAVE.inv=!SAVE.inv;save();drawHome();});click('[data-s]',()=>{sfx.mute();drawHome();});
 }
 function brief(i){const M=MISSIONS[i],s=M.sk;
  const tg=M.g?'<b>מטרות:</b> '+M.g.map(([k,n])=>KINDS[k].name+(n>1?' ×'+n:'')).join(', ')+'<br>':'';
  const foe=M.air?'<b>מטוסי אויב:</b> '+M.air.map(k=>PLANES[PI_[k]].name).join(', ')+(M.ace?` (מהם ${M.ace===1?'אס אחד':M.ace+' אסים'})`:'')+'<br>':'';
- show(`<div class="sp"></div><div class="card"><h2>משימה ${i+1}: ${M.n}</h2><p>${tg}${foe}<b>בצוות שלך:</b> ${M.na?M.na+' מטוסים':'אתה לבד'}<br><b>רמה:</b> ${s<.3?'קלה':s<.55?'בינונית':s<.75?'קשה':'קשה מאוד'}<br><b>המטוס שלך:</b> ${PLANES[SAVE.plane].name}</p></div><button class="go" data-go>המראה</button><button data-b>חזרה</button>`);
+ show(`<div class="sp"></div><div class="card"><h2>משימה ${i+1}: ${M.n}</h2><p>${tg}${foe}<b>בצוות שלך:</b> ${M.na?M.na+' מטוסים':'אתה לבד'}<br><b>רמה:</b> ${s<.3?'קלה':s<.55?'בינונית':s<.75?'קשה':'קשה מאוד'}<br><b>המטוס שלך:</b> ${PLANES[SAVE.plane].name}</p></div><div class="row"><button class="go" data-go>המראה</button><button data-b>חזרה</button></div>`);
  click('[data-go]',()=>startGame('camp',i));click('[data-b]',home);}
-function pauseMenu(){show(`<div class="sp"></div><h2>הפסקה</h2><button class="go" data-c>המשך</button><button data-r>מההתחלה</button><button data-a>עזרת טיסה: ${SAVE.assist?'פועלת':'כבויה'}</button><button data-s>צליל: ${SAVE.mute?'כבוי':'פועל'}</button><button data-b>לתפריט</button>`);
+function pauseMenu(){show(`<div class="sp"></div><h2>הפסקה</h2><div class="row"><button class="go" data-c>המשך</button></div><div class="row"><button data-r>מההתחלה</button><button data-b>לתפריט</button></div><div class="row"><button data-a>עזרת טיסה: ${SAVE.assist?'פועלת':'כבויה'}</button><button data-s>צליל: ${SAVE.mute?'כבוי':'פועל'}</button></div>`);
  click('[data-c]',()=>{G.paused=false;$('menu').style.display='none';$('touch').style.display='block';});
  click('[data-r]',()=>startGame(G.mode,G.idx));click('[data-b]',home);click('[data-a]',()=>{SAVE.assist=!SAVE.assist;save();pauseMenu();});click('[data-s]',()=>{sfx.mute();pauseMenu();});}
 function finish(won){
  if(won&&G.mode==='camp'&&G.idx+2>SAVE.open){SAVE.open=Math.min(MISSIONS.length,G.idx+2);save();}
  const next=G.mode==='camp'&&won&&G.idx+1<MISSIONS.length,m=Math.floor(G.t/60),s=String(Math.floor(G.t%60)).padStart(2,'0');
  show(`<div class="sp"></div><div class="card"><h2>${won?'ניצחון!':'המטוס שלך הופל'}</h2><p>הפלות שלך: ${G.kills}${G.M.g?'<br>מטרות קרקע שהשמדת: '+G.gkills:''}<br>זמן: ${m}:${s}<br>טבעות: ${G.rings}${won&&G.mode==='camp'&&!next?'<br>סיימת את כל הקמפיין. אתה שליט השמיים.':''}</p></div>
- ${next?'<button class="go" data-n>המשימה הבאה</button>':''}<button class="${next?'':'go'}" data-r>שוב</button><button data-b>לתפריט</button>`);
+ <div class="row">${next?'<button class="go" data-n>המשימה הבאה</button>':''}<button class="${next?'':'go'}" data-r>שוב</button><button data-b>לתפריט</button></div>`);
  click('[data-n]',()=>brief(G.idx+1));click('[data-r]',()=>startGame(G.mode,G.idx));click('[data-b]',home);
 }
 /* menu backdrop: the chosen jet turning over the coast */
@@ -411,8 +422,9 @@ let last=performance.now(),mt=0;
 function frame(dt){
  if(G){if(!G.paused&&!G.done){step(dt);camera(dt);sfx.engine(true,G.me.sp,IN.boost);}else if(G.done){stepFx(0);}
   if(!G.paused)stepFx(dt);}
- else{mt+=dt;const a=mt*.25+2.4,portrait=innerWidth<innerHeight,D=portrait?31:23;cam.fov=portrait?62:50;cam.updateProjectionMatrix();
-  cam.position.set(250+Math.sin(a)*D,527,Math.cos(a)*D);cam.up.copy(UP);cam.lookAt(250,portrait?512:515,0);stepFx(dt);if(H3){H3.rotation.z=Math.sin(mt*.7)*.12;flame(H3,false);}}
+ else{mt+=dt;const a=mt*.25+2.4,portrait=innerWidth<innerHeight,D=portrait?42:23;cam.fov=portrait?62:50;cam.updateProjectionMatrix();
+  const land=W>HH;cam.setViewOffset(W,HH,land?W*.25:0,land?0:HH*.19,W,HH);
+  cam.position.set(250+Math.sin(a)*D,527,Math.cos(a)*D);cam.up.copy(UP);cam.lookAt(250,515,0);stepFx(dt);if(H3){H3.rotation.z=Math.sin(mt*.7)*.12;flame(H3,false);}}
  TIME.value+=dt;
  sky.position.copy(cam.position);R.render(scene,cam);drawHud();}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.STOP)frame(dt);requestAnimationFrame(loop);}

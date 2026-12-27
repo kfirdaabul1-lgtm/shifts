@@ -64,6 +64,7 @@ function noise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi,u=xf
 function fbm(x,z){let s=0,a=.5;for(let i=0;i<5;i++){s+=noise(x,z)*a;x*=2.03;z*=2.01;a*=.5;}return s;}
 function ridge(x,z){let s=0,a=.55,w=1;for(let i=0;i<5;i++){let n=1-Math.abs(noise(x,z)*2-1);n*=n*w;w=clamp(n*1.6,0,1);s+=n*a;x*=2.1;z*=2.07;a*=.5;}return s;}
 const shore=z=>Math.sin(z*.0011)*260+Math.sin(z*.0031)*90;
+const BUILDINGS=new Map();
 const RUNWAY={x:1220,z:-3300,w:70,l:1100};
 const PADS=[[1750,-1500],[1750,1100],[800,3150]];
 function height(x,z){
@@ -166,15 +167,18 @@ function height(x,z){
   if(n[tall]>=(tall?160:1500))continue;
   const sx=rnd(14,21),sz=rnd(14,21),sy=tall?rnd(80,230):house?rnd(7,13):rnd(16,down?60:38);
   o.position.set(cx,h-3,cz);o.scale.set(sx,sy,sz);o.updateMatrix();ims[tall].setMatrixAt(n[tall],o.matrix);
+  {const k=Math.floor(cx/55)+','+Math.floor(cz/55);if(!BUILDINGS.has(k))BUILDINGS.set(k,[]);BUILDINGS.get(k).push([cx,cz,sx,sz,h-3+sy]);}
   tall?c.setHSL(rnd()<.7?rnd(.5,.62):rnd(.06,.12),rnd(.08,.3),rnd(.42,.85)):c.setHSL(rnd(.04,.13),rnd(.08,.35),rnd(.62,.92));c.convertSRGBToLinear();ims[tall].setColorAt(n[tall],c);n[tall]++;
   if(house&&nr<700){o.position.y=h-3+sy;o.scale.set(sx,rnd(4,7),sz);o.updateMatrix();roofs.setMatrixAt(nr++,o.matrix);}}
  ims.forEach((m,i)=>{m.count=n[i];scene.add(m);});roofs.count=nr;scene.add(roofs);
  /* trees */
- const tg=new THREE.ConeGeometry(1,1,6);tg.translate(0,.5,0);const trees=new THREE.InstancedMesh(tg,new THREE.MeshLambertMaterial({color:0xffffff}),9000);let nt=0;
+ const tg=new THREE.IcosahedronGeometry(.9,0);{const p=tg.attributes.position,col=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.75+hash(Math.round(x*9)+Math.round(y*5),Math.round(z*9))*.5;p.setXYZ(i,x*k,(y*k+.85)*.55,z*k);const sh=.45+.75*clamp((y+.9)/1.8,0,1);col.set([sh,sh,sh],i*3);}
+  tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.computeVertexNormals();}const trees=new THREE.InstancedMesh(tg,new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),9000);let nt=0;
  for(let i=0;i<1700&&nt<9000;i++){const z=rnd(-4500,4500),x=-shore(z)+rnd(360,2100);if(noise(x*.0016+11,z*.0016)<.5)continue;
   for(let k=0;k<12&&nt<9000;k++){const px=x+rnd(-60,60),pz=z+rnd(-60,60),h=height(px,pz),co=px+shore(pz);
    if(h<9||h>430||(Math.abs(pz)<2700&&co>320&&co<1180)||(Math.abs(px-RUNWAY.x)<200&&Math.abs(pz-RUNWAY.z)<700))continue;
-   o.position.set(px,h-1,pz);const r=rnd(4,8);o.scale.set(r,r*rnd(1.8,2.8),r);o.updateMatrix();trees.setMatrixAt(nt,o.matrix);
+   o.position.set(px,h-1,pz);const r=rnd(4,8);o.scale.set(r,r*rnd(1.5,2.3),r);o.rotation.y=rnd(7);o.updateMatrix();trees.setMatrixAt(nt,o.matrix);
    c.setHSL(rnd(.24,.33),rnd(.3,.5),rnd(.16,.3));c.convertSRGBToLinear();trees.setColorAt(nt++,c);}}
  trees.count=nt;scene.add(trees);
  /* airfield */

@@ -22,9 +22,9 @@ const mslGeo=(()=>{const g=new THREE.CylinderGeometry(.22,.22,3.2,8);g.rotateX(M
 class Jet{
  constructor(type,team,skill,isPlayer){const P=PLANES[type];this.P=P;this.type=type;this.team=team;this.skill=skill;this.player=isPlayer;
   this.m=makeJet(type,team&&type===SAVE.plane);scene.add(this.m);this.pos=this.m.position;this.vel=V();
-  this.h=0;this.p=0;this.bombs=isPlayer?P.bombs*2:0;this.agm=isPlayer?P.agm*2:P.agm;this.bombT=0;this.bank=0;this.roll=0;this.sp=P.spd;
+  this.h=0;this.p=0;this.ammo=isPlayer?loadout(P,'air'):null;this.agm=P.agm;this.sel='ir';this.stores={rad:[],ir:[],agm:[],bomb:[]};this.ix=0;this.iy=0;this.bombT=0;this.bank=0;this.roll=0;this.sp=P.spd;
   this.hp=this.maxhp=isPlayer?P.hp*1.6:P.hp*(team?.55+skill*.35:.9);
-  this.trails=[new Trail(),new Trail()];this.msl=isPlayer?P.msl*2:4;this.flr=isPlayer?8:3;this.gunT=0;this.mslT=rnd(3,7);this.flrT=0;this.lock=0;this.tgt=null;this.dead=false;this.think=0;this.evade=0;this.evDir=1;this.smoke=0;}
+  this.trails=[new Trail(),new Trail()];this.msl=4;this.flr=isPlayer?8:3;this.gunT=0;this.mslT=rnd(3,7);this.flrT=0;this.lock=0;this.tgt=null;this.dead=false;this.think=0;this.evade=0;this.evDir=1;this.smoke=0;}
  dir(out=V()){const c=Math.cos(this.p);return out.set(Math.sin(this.h)*c,Math.sin(this.p),Math.cos(this.h)*c);}
 }
 
@@ -76,9 +76,10 @@ function loading(keys,then){
 function startGame(mode,idx){
  const M=mode==='camp'?MISSIONS[idx]:freeMission(mode,idx),K=keysFor(M);
  if(loading(K.keys,()=>startGame(mode,idx)))return;
- endScene();clearHangar();
+ endScene();clearHangar();wSig='';
  G={mode,idx,M,sk:M.sk,name:M.n,t:0,jets:[],gnd:[],bombs:[],bul:[],msl:[],flares:[],gates:[],over:0,done:false,paused:false,kills:0,gkills:0,msg:'',msgT:0,off:false,wing:'attack',shake:0,gateT:0,rings:0,hitT:0};
  const me=new Jet(SAVE.plane,0,.8,true);G.me=me;G.jets.push(me);
+ me.ammo=loadout(me.P,missionKind(M));G.load=Object.assign({},me.ammo);dressJet(me);me.sel=WKEYS.find(w=>me.ammo[w]>0)||'ir';
  let sx=150,sz=-1500,ax=150,az=900;
  if(M.g){G.gnd=M.zone==='convoy'?spawnConvoy(M.g):spawnGround(M.g,M.zone);
   const c=V();for(const u of G.gnd)c.add(u.pos);c.multiplyScalar(1/G.gnd.length);ax=c.x;az=c.z;
@@ -90,10 +91,10 @@ function startGame(mode,idx){
   const d=M.g?3300:2100+rnd(0,700);j.pos.set(sx+fx*d+rnd(-600,600),Math.max(650+rnd(-120,260),height(sx+fx*d,sz+fz*d)+500),sz+fz*d+rnd(-300,300));j.h=h0+Math.PI;G.jets.push(j);});
  camPos.set(me.pos.x-fx*34,me.pos.y+9,me.pos.z-fz*34);camUp.copy(UP);
  say(name0(M));
- $('menu').style.display='none';$('touch').style.display='block';$('bWing').style.display=K.wing.length?'':'none';$('bOff').classList.remove('on');$('bBomb').style.display=M.g?'':'none';
+ $('menu').style.display='none';$('touch').style.display='block';$('bWing').style.display=K.wing.length?'':'none';$('bOff').classList.remove('on');
 }
 const name0=M=>M.n+' · '+(M.g?'השמד את '+M.g.reduce((a,[,n])=>a+n,0)+' המטרות בקרקע':'הפל '+M.air.length+(M.air.length>1?' מטוסים':' מטוס'));
-function endScene(){if(!G)return;for(const j of G.jets){scene.remove(j.m);j.trails.forEach(t=>t.free());}for(const u of G.gnd)u.free();for(const b of G.bombs)scene.remove(b.m);for(const b of G.bul)scene.remove(b.m);for(const m of G.msl)scene.remove(m.m);for(const g of G.gates)scene.remove(g);G=null;}
+function endScene(){if(!G)return;clearEffects();for(const j of G.jets){scene.remove(j.m);if(j.sh)scene.remove(j.sh);j.trails.forEach(t=>t.free());}for(const u of G.gnd)u.free();for(const b of G.bombs)scene.remove(b.m);for(const b of G.bul)scene.remove(b.m);for(const m of G.msl)scene.remove(m.m);for(const g of G.gates)scene.remove(g);G=null;}
 function say(t){if(!G)return;G.msg=t;G.msgT=3;}
 /* ---------- weapons ---------- */
 function fireGun(j){if(j.gunT>0)return;j.gunT=j.player?.085:.14;
@@ -103,23 +104,36 @@ function fireGun(j){if(j.gunT>0)return;j.gunT=j.player?.085:.14;
   r.copy(e.pos).addScaledVector(e.vel,L/1100).sub(j.pos).normalize();const a=r.angleTo(d);if(a<ba){ba=a;best=r;}}
  if(best)d.copy(best);
  d.x+=rnd(-.008,.008);d.y+=rnd(-.008,.008);d.z+=rnd(-.008,.008);d.normalize();
+ if(j.player){const q=j.pos.clone().addScaledVector(d,9);q.y-=.4;spark(q,{tex:'glow',s:rnd(2,3.6),life:.045,v:j.vel});}
  const m=new THREE.Mesh(bulletGeo,bulletMat[j.team]);m.position.copy(j.pos).addScaledVector(d,13);m.position.y-=.5;m.lookAt(m.position.clone().add(d));scene.add(m);
  G.bul.push({m,v:d.multiplyScalar(1100),t:.9,own:j});
  if(j.player||(G.t*10|0)%2===0&&j.pos.distanceTo(cam.position)<500)sfx.gun();}
-function fireMissile(j,tgt){const agm=tgt&&tgt.ground;if((agm?j.agm:j.msl)<=0||j.mslT>0)return false;if(agm)j.agm--;else j.msl--;j.mslT=j.player?.9:rnd(7,13)*(1.4-j.skill*.6);
- const m=new THREE.Mesh(mslGeo,white);const d=j.dir();m.position.copy(j.pos);m.position.y-=1.6;scene.add(m);
- G.msl.push({m,d,sp:j.sp+60,t:agm?10:7,own:j,tgt,trail:0,agm});
- if(tgt&&tgt.player){say('טיל בדרך! שבור או שחרר נורים');}
+function fireMissile(j,tgt,kind){
+ if(!kind)kind=tgt&&tgt.ground?'agm':j.pos.distanceTo(tgt.pos)>1100?'rad':'ir';
+ if(j.mslT>0)return false;
+ if(j.player){if(j.ammo[kind]<=0)return false;}else if(tgt.ground){if(j.agm<=0)return false;j.agm--;}else{if(j.msl<=0)return false;j.msl--;}
+ const m=mkWeapon(kind);m.position.copy(j.player?launchPoint(j,kind):j.pos.clone().add(V(0,-1.6,0)));if(j.player)j.ammo[kind]--;
+ j.mslT=j.player?.6:rnd(7,13)*(1.4-j.skill*.6);
+ const d=j.dir();scene.add(m);m.lookAt(m.position.clone().add(d));
+ G.msl.push({m,d,sp:j.sp,t:kind==='ir'?7:10,own:j,tgt,trail:0,kind,age:0,agm:kind==='agm',smoke:null});
+ if(tgt&&tgt.player){say(kind==='rad'?'טיל מכ״ם בדרך! שבור ופזר נורים':'טיל חום בדרך! שחרר נורים');}
  if(j.player)sfx.msl();return true;}
 function dropFlares(j){if(j.flr<=0||j.flrT>0)return;j.flr--;j.flrT=1.1;
- const d=j.dir();for(let i=0;i<7;i++){const f={pos:j.pos.clone(),v:d.clone().multiplyScalar(j.sp*.35).add(V(rnd(-35,35),rnd(-45,5),rnd(-35,35))),t:2.2};G.flares.push(f);}
- for(const m of G.msl)if(m.tgt===j&&Math.random()<(j.player?.9:.35+j.skill*.3))m.tgt={flare:true,pos:G.flares[G.flares.length-1].pos,dead:false};}
+ const d=j.dir();for(let i=0;i<9;i++){const f={pos:j.pos.clone(),v:d.clone().multiplyScalar(j.sp*.35).add(V(rnd(-38,38),rnd(-48,8),rnd(-38,38))),t:2.4,smoke:new Smoke(0xd8d4cc,.3,1.3,36)};G.flares.push(f);}
+ for(const m of G.msl)if(m.tgt===j){const radar=m.kind==='rad'||m.sam;/* flares and chaff: heat seekers are fooled far more easily */
+   if(Math.random()<(j.player?(radar?.65:.92):radar?.18+j.skill*.2:.45+j.skill*.3))m.tgt={flare:true,pos:G.flares[G.flares.length-1].pos,dead:false};}}
 function damage(j,n,by){if(j.dead||G.done)return;j.hp-=n;
  if(j.ground){if(j.hp<=0){j.kill();if(by&&by.team===0){if(by.player){G.gkills++;say(j.K.name+' הושמד'+(j.kind==='sam'||j.kind==='parked'?'':''));}else say('הצוות השמיד '+j.K.name);}}return;}
  if(j.player){G.shake=Math.min(1,G.shake+n/30);if(navigator.vibrate&&n>10)navigator.vibrate(60);}
- if(j.hp<=0){j.dead=true;j.hp=0;boom(j.pos,true);j.m.visible=false;j.trails.forEach(t=>t.m.visible=false);
+ if(j.hp<=0){kill(j,by?'shot':'crash');
   if(by&&by.player){G.kills++;say(j.ace?'הפלת את האס!':j.team?'מטוס אויב הופל!':'אש על כוחותינו');}
   else if(!j.player)say(j.team?'בן הזוג הפיל אויב':'איבדנו מטוס מהצוות');}}
+/* shot down: the burning jet spins down; a crash explodes on the spot */
+function kill(j,how){j.dead=true;j.hp=0;j.how=how;j.trails.forEach(t=>t.m.visible=false);if(j.sh)j.sh.visible=false;
+ j.dir(j.vel).multiplyScalar(j.sp);boom(j.pos,true);debris(j.pos,j.vel,16);
+ if(how==='shot'&&Math.random()<.75)wreck(j);else{j.m.visible=false;if(j.pos.y<surfaceAt(j.pos.x,j.pos.z)+25)impactFx(j.pos,true);}
+ if(j.player){G.shake=1.6;if(navigator.vibrate)navigator.vibrate([200,60,300]);}}
+function crash(j,how,text){if(j.dead||G.done)return;kill(j,how);if(j.player)say(text);else if(!j.team)say('איבדנו מטוס מהצוות');else say('מטוס אויב התרסק');}
 
 /* ---------- AI ---------- */
 function nearest(j){let b=null,bs=1e9;for(const e of G.jets){if(e.team===j.team||e.dead)continue;
@@ -131,6 +145,8 @@ function ai(j,dt){
  j.think-=dt;if(j.think<=0||!j.tgt||j.tgt.dead){j.think=rnd(1,2.5);j.tgt=nearest(j);
   if(j.team===0&&G.wing==='cover'){const c=threat(G.me);if(c)j.tgt=c;}}
  const rate=j.P.turn*(.55+j.skill*.45);
+ {const o=G.jets.find(o=>o!==j&&!o.dead&&o.pos.distanceToSquared(j.pos)<150*150&&j.dir().dot(o.pos.clone().sub(j.pos))>0);
+  if(o){const away=j.pos.clone().sub(o.pos).setLength(250).add(j.pos).add(j.dir().multiplyScalar(150));away.y+=o.pos.y>j.pos.y?-60:110;steer(j,away,rate*2.2,dt);j.sp=lerp(j.sp,j.P.spd,dt);return;}}
  if(j.team===0&&G.gnd.length){j.gT=(j.gT===undefined?rnd(6,12):j.gT-dt);
   if(j.gT<0){const u=G.gnd.filter(u=>!u.dead&&u.pos.distanceTo(j.pos)<1900);if(u.length&&j.agm>0){j.mslT=0;fireMissile(j,u[rnd(u.length)|0]);j.gT=rnd(14,24);}else j.gT=3;}
   if(!j.tgt||j.tgt.dead){const u=G.gnd.find(u=>!u.dead);if(u&&G.wing==='attack'){const d=u.pos.distanceTo(j.pos);j.lock=0;
@@ -163,12 +179,14 @@ function player(j,dt){
  if(SAVE.inv)y=-y;
  const boost=IN.boost||k.Shift;
  if(k.w)setThr(j.thr+dt*.6);if(k.s)setThr(j.thr-dt*.6);
+ /* the airframe has weight: stick movements build up and die away */
+ j.ix=lerp(j.ix,x,Math.min(1,dt*6));j.iy=lerp(j.iy,y,Math.min(1,dt*6));x=j.ix;const rawY=y;y=j.iy;
  let rate=j.P.turn*clamp(1+(1-j.sp/j.P.spd)*.55,.82,1.32)*(G.off?1.75:1);
  j.h-=x*Math.abs(x)*.35*rate*dt+x*.65*rate*dt;
  j.p+=y*rate*.85*dt;
- if(!y&&!G.off)j.p*=1-dt*.5;
+ if(!rawY&&!G.off)j.p*=1-dt*.5;
  j.p=clamp(j.p,-1.35,1.35);
- j.bank=lerp(j.bank,x*1.25,Math.min(1,dt*4));
+ j.bank=lerp(j.bank,x*1.45,Math.min(1,dt*5));
  let want=j.P.spd*(boost?1.55:thrMul(j.thr));
  if(G.off){want*=1-Math.min(.35,Math.abs(x)*.2+Math.abs(y)*.2);want-=Math.sin(j.p)*55;}
  j.sp=lerp(j.sp,want,dt*(G.off?.7:1.1));
@@ -178,16 +196,25 @@ function player(j,dt){
  /* targeting */
  const d=j.dir();
  if(!j.tgt||j.tgt.dead){let b=null,bs=1e9;for(const e of foes()){const r=e.pos.clone().sub(j.pos);const s=d.angleTo(r)*900+r.length()*.4;if(s<bs){bs=s;b=e;}}j.tgt=b;j.lock=0;}
- if(j.tgt){const r=j.tgt.pos.clone().sub(j.pos),L=r.length(),a=d.angleTo(r);
+ if(j.tgt!==j.lastTgt){autoSelect(j);j.lastTgt=j.tgt;}
+ const w=WPN[j.sel];
+ if(j.tgt&&j.sel!=='bomb'&&fits(j.sel,j.tgt)&&j.ammo[j.sel]>0){const r=j.tgt.pos.clone().sub(j.pos),L=r.length(),a=d.angleTo(r);
   const was=j.lock>=1;
-  if(a<(G.off?.7:j.tgt.ground?.55:.38)&&L<(j.tgt.ground?2600:1700)){j.lock=Math.min(1,j.lock+dt/1.1);if(j.lock<1&&(G.t*6|0)!==((G.t-dt)*6|0))sfx.beep(900,.04,.06);if(!was&&j.lock>=1)sfx.beep(1500,.25);}
+  /* a heat seeker sees much further into a hot exhaust */
+  const range=w.range*(j.sel==='ir'&&j.tgt.dir&&j.tgt.dir().dot(d)>.6?1.45:1);
+  if(a<(G.off?.75:w.cone)&&L<range){j.lock=Math.min(1,j.lock+dt/w.lockT);if(j.lock<1&&(G.t*6|0)!==((G.t-dt)*6|0))sfx.beep(j.sel==='ir'?420+j.lock*500:900,j.sel==='ir'?.12:.04,.06);if(!was&&j.lock>=1)sfx.beep(1500,.25);}
   else j.lock=Math.max(0,j.lock-dt*2);}
+ else j.lock=0;
  if(IN.fire||k[' '])fireGun(j);
  if(k.b)dropBomb(j);
+ syncStores(j);
  /* an empty rack is reloaded after a short wait */
- for(const [f,n,label] of[['msl',j.P.msl*2,'טילים'],['agm',j.P.agm*2,'טילי אוויר־קרקע'],['bombs',j.P.bombs*2,'פצצות'],['flr',8,'נורים']]){
-  if(j[f]>0||!n)continue;const key=f+'T';j[key]=(j[key]||18)-dt;if(j[key]<=0){j[f]=Math.ceil(n/2);j[key]=0;say('חימוש מחדש: '+label);sfx.beep(1100,.12);}}
+ for(const w of WKEYS){if(!G.load[w]||j.ammo[w]>0)continue;const key=w+'T';j[key]=(j[key]||18)-dt;if(j[key]<=0){j.ammo[w]=Math.ceil(G.load[w]/2);j[key]=0;say('חימוש מחדש: '+WPN[w].name);sfx.beep(1100,.12);}}
+ if(j.flr<=0){j.flrT2=(j.flrT2||18)-dt;if(j.flrT2<=0){j.flr=4;j.flrT2=0;say('חימוש מחדש: נורים');}}
 }
+const fits=(w,t)=>w==='agm'?!!t.ground:w==='bomb'?!!t.ground:!t.ground;
+function autoSelect(j){const t=j.tgt;if(!t)return;if(fits(j.sel,t)&&j.ammo[j.sel]>0)return;
+ const far=t.pos.distanceTo(j.pos)>1300;const order=t.ground?['agm','bomb']:far?['rad','ir']:['ir','rad'];const w=order.find(w=>j.ammo[w]>0);if(w){j.sel=w;j.lock=0;}}
 function ers(dt){ /* assistance rings: a path to the target's six o'clock */
  const me=G.me,t=me.tgt;G.gateT-=dt;
  for(let i=G.gates.length-1;i>=0;i--){const g=G.gates[i];g.userData.t-=dt;
@@ -206,59 +233,74 @@ function ers(dt){ /* assistance rings: a path to the target's six o'clock */
 /* ---------- step ---------- */
 function step(dt){
  G.t+=dt;G.msgT-=dt;G.warn='';G.shake=Math.max(0,G.shake-dt*2);
- stepGround(dt);stepBombs(dt);
+ stepGround(dt);stepBombs(dt);stepEffects(dt);
  for(const j of G.jets){if(j.dead)continue;
   j.gunT-=dt;j.mslT-=dt;j.flrT-=dt;
   j.player?player(j,dt):ai(j,dt);
   j.dir(j.vel).multiplyScalar(j.sp);
   if(j.player&&G.off){j.slide=j.slide||j.vel.clone();j.slide.lerp(j.vel,Math.min(1,dt*2.2));j.pos.addScaledVector(j.slide,dt);}
   else{if(j.player)j.slide=null;j.pos.addScaledVector(j.vel,dt);}
-  const gr=Math.max(height(j.pos.x,j.pos.z),0);
-  if(j.pos.y<gr+12){j.pos.y=gr+16;j.p=.45;damage(j,j.player?35:200,null);boom(j.pos,false);if(j.player)say('פגעת בקרקע!');}
-  if(j.player&&j.pos.y<gr+90&&j.p<0)G.warn='משוך למעלה!';
+  /* flying into anything solid is the end */
+  const gr=surfaceAt(j.pos.x,j.pos.z);
+  if(j.pos.y<gr+3){j.pos.y=gr+3;crash(j,'crash',height(j.pos.x,j.pos.z)<=0&&gr<=0?'התרסקת אל הים!':gr>height(j.pos.x,j.pos.z)+4?'התנגשת בבניין!':'התרסקת בקרקע!');continue;}
+  if(j.player){const u=G.gnd.find(u=>j.pos.y<u.y+(u.kind==='ship'?24:13)&&Math.hypot(j.pos.x-u.pos.x,j.pos.z-u.pos.z)<u.r*.8);if(u){crash(j,'crash','התנגשת במטרה!');continue;}
+   const ah=surfaceAt(j.pos.x+j.vel.x*2.6,j.pos.z+j.vel.z*2.6);if(j.pos.y+j.vel.y*2.6<ah+12||j.pos.y<gr+45)G.warn='⚠ משוך למעלה!';}
   j.roll=Math.max(0,j.roll-dt);
-  j.m.rotation.set(-j.p,j.h,j.bank);
+  j.m.rotation.set(-j.p,j.h,j.bank);shadow(j);
+  /* condensation over the wings when pulling hard at speed */
+  if(j.player&&Math.abs(j.iy)>.75&&j.sp>j.P.spd*.95)for(const s of[-1,1])spark(V(s*rnd(1,3),.9,rnd(-2,1)).applyEuler(j.m.rotation).add(j.pos),{s:rnd(2.5,4.5),life:.09,a:.35,v:j.vel});
   flame(j.m,j.player?(IN.boost||IN.keys.Shift):j.sp>j.P.spd*1.02);
   /* vapour from the wingtips in hard turns */
   const hard=clamp((Math.abs(j.bank)-.55)*.9,0,.55)+(j.player&&G.off?.2:0);
   j.m.userData.tips.forEach((t,i)=>j.trails[i].push(t.clone().applyEuler(j.m.rotation).add(j.pos),hard));
   j.smoke-=dt;if(j.hp<j.maxhp*.45&&j.smoke<0){j.smoke=.05;spark(j.pos.clone().addScaledVector(j.dir(),-8),{s:3,life:1,g:9,a:.6,c:0x333333});}
  }
+ /* mid-air collision with the player */
+ {const me=G.me;if(!me.dead&&!G.done)for(const o of G.jets){if(o===me||o.dead)continue;const rel=o.pos.clone().sub(me.pos),dv=o.vel.clone().sub(me.vel),u=clamp(rel.dot(dv)/(dv.lengthSq()||1),0,dt);
+   if(rel.addScaledVector(dv,-u).length()<(MODELS[me.P.key].ext[0]+MODELS[o.P.key].ext[0])*.6){crash(o,'hit','');crash(me,'hit','התנגשת במטוס!');break;}}}
  /* bullets */
  const seg=V(),rel=V();
  for(let i=G.bul.length-1;i>=0;i--){const b=G.bul[i];b.t-=dt;seg.copy(b.v).multiplyScalar(dt);let hit=false;
   for(const e of G.jets.concat(G.gnd)){if(e.dead||e.team===b.own.team)continue;rel.copy(e.pos).sub(b.m.position);const u=clamp(rel.dot(seg)/seg.lengthSq(),0,1);
-   if(rel.addScaledVector(seg,-u).length()<(e.player?6:e.ground?e.r:11)){damage(e,b.own.player?(e.ground?(e.K.big?4:7):8):e.player?(b.own.ground?1.8+G.sk:2.2+b.own.skill*2):5,b.own);spark(e.pos,{fire:true,s:7,life:.16});if(b.own.player){G.hitT=.15;}hit=true;break;}}
+   if(rel.addScaledVector(seg,-u).length()<(e.player?6:e.ground?e.r:11)){damage(e,b.own.player?(e.ground?(e.K.big?4:7):8):e.player?(b.own.ground?1.8+G.sk:2.2+b.own.skill*2):5,b.own);spark(e.pos,{tex:'glow',s:5,life:.1});for(let q=0;q<3;q++)spark(e.pos,{tex:'glow',s:.9,life:rnd(.15,.35),fall:40,v:rdir().multiplyScalar(rnd(25,60))});if(b.own.player){G.hitT=.15;}hit=true;break;}}
   b.m.position.add(seg);
   if(hit||b.t<0||b.m.position.y<height(b.m.position.x,b.m.position.z)){scene.remove(b.m);G.bul.splice(i,1);}}
  /* missiles */
- for(let i=G.msl.length-1;i>=0;i--){const m=G.msl[i];m.t-=dt;m.sp=Math.min(m.sp+(m.sam?150:260)*dt,m.own.player?520:m.sam?330+G.sk*60:370);const p=m.m.position;let gone=m.t<0;
+ for(let i=G.msl.length-1;i>=0;i--){const m=G.msl[i];m.t-=dt;m.age+=dt;const w=WPN[m.kind],p=m.m.position;let gone=m.t<0;
+  /* off the rail: a short free fall, then the motor lights */
+  const lit=m.sam||m.age>.22;
+  if(!lit){p.y-=9*dt;}
+  else{if(!m.smoke){m.smoke=new Smoke(0xeef0f2,m.agm?1.1:.8,3.4);spark(p,{tex:'glow',s:13,life:.14});}
+   m.sp=m.sam?Math.min(m.sp+150*dt,330+G.sk*60):Math.min(m.sp+340*dt,m.own.player?w.speed:w.speed*.72);}
   const t=m.tgt;
-  if(t&&!t.dead){const to=t.pos.clone().sub(p),L=to.length();if(t.vel)to.addScaledVector(t.vel,Math.min(L/m.sp,2));to.normalize();
-   const rate=(m.own.player?2.5:m.sam?.95+G.sk*.5:1.05+m.own.skill*.55)*dt,a=m.d.angleTo(to);
+  if(lit&&t&&!t.dead){const to=t.pos.clone().sub(p),L=to.length();if(t.vel)to.addScaledVector(t.vel,Math.min(L/m.sp,2));to.normalize();
+   const rate=(m.sam?.95+G.sk*.5:m.own.player?w.turn:w.turn*(.34+m.own.skill*.2))*dt,a=m.d.angleTo(to);
    if(a>1.9&&!m.agm&&!(m.sam&&m.t>8.5))m.tgt=null;else if(a>1e-3)m.d.lerp(to,Math.min(1,rate/a)).normalize();
-   if(L<(t.ground?t.r:15)+m.sp*dt){gone=true;boom(p,!!m.agm);if(!t.flare){if(m.agm)blast(t.pos.clone(),26,260,m.own);else damage(t,m.own.player?75:t.player?(m.sam?34:30):60,m.own);}}}
-  p.addScaledVector(m.d,m.sp*dt);m.m.lookAt(p.clone().add(m.d));
-  m.trail-=dt;if(m.trail<=0){m.trail=.022;const q=p.clone().addScaledVector(m.d,-3);spark(q,{s:2.4,life:1.3,g:6,a:.55,c:0xdddddd});spark(q,{fire:true,s:4,life:.07});}
-  if(!gone&&p.y<Math.max(height(p.x,p.z),0)){gone=true;boom(p,!!m.agm);if(m.agm)blast(p.clone(),30,200,m.own);}
-  if(gone){scene.remove(m.m);G.msl.splice(i,1);}}
+   if(L<(t.ground?t.r:13)+m.sp*dt){gone=true;boom(p,!!m.agm);if(m.agm)impactFx(p,true);
+    if(!t.flare){if(m.agm)blast(t.pos.clone(),26,w.dmg,m.own);else{if(!t.ground)debris(t.pos,t.vel||V(),5,.7);damage(t,m.own.player?w.dmg:t.player?(m.sam?38:34):60,m.own);}}}}
+  p.addScaledVector(m.d,m.sp*dt);m.m.lookAt(p.clone().add(m.d));m.m.rotateZ(m.age*5);
+  if(lit){const q=p.clone().addScaledVector(m.d,m.sam?-3.4:-1.9);m.smoke.add(q);spark(q,{tex:'glow',s:m.sam?rnd(6,9):rnd(3,4.6),life:.05,v:m.d.clone().multiplyScalar(m.sp)});}
+  if(!gone&&p.y<surfaceAt(p.x,p.z)){gone=true;boom(p,!!m.agm);impactFx(p,!!m.agm);if(m.agm)blast(p.clone(),30,200,m.own);}
+  if(gone){scene.remove(m.m);if(m.smoke)m.smoke.head=false;G.msl.splice(i,1);}}
  for(let i=G.flares.length-1;i>=0;i--){const f=G.flares[i];f.t-=dt;f.v.y-=30*dt;f.v.multiplyScalar(1-dt*.8);f.pos.addScaledVector(f.v,dt);
-  spark(f.pos,{fire:true,s:4,life:.25,c:0xfff0c0});if(rnd()<.4)spark(f.pos,{s:2,life:1.2,g:4,a:.4,c:0xcccccc});if(f.t<0)G.flares.splice(i,1);}
+  f.smoke.add(f.pos);spark(f.pos,{tex:'glow',s:rnd(3,5.5),life:.07,c:0xfff0c0});if(f.t<0){f.smoke.head=false;G.flares.splice(i,1);}}
  ers(dt);G.hitT-=dt;
  /* end */
  if(!G.done){const left=G.M.g?G.gnd.filter(u=>!u.dead).length:G.jets.filter(j=>j.team&&!j.dead).length;
-  if(G.me.dead||!left){G.over+=dt;if(G.over>(G.M.g?3.5:2.2)){G.done=true;finish(!G.me.dead);}}}
+  if(G.me.dead||!left){G.over+=dt;if(G.over>(G.me.dead?(wrecks.some(w=>w.j===G.me)?11:3):G.M.g?3.5:2.2)){G.done=true;finish(!G.me.dead);}}}
 }
 const camPos=V(),camUp=V(0,1,0),camAt=V();
 function camera(dt){cam.clearViewOffset();const me=G.me,d=me.dir(),portrait=innerWidth<innerHeight;let want,at,fov=portrait?80:66;
+ if(me.dead){/* circle the wreck */G.deadT=(G.deadT||0)+dt;const a=me.h+Math.PI*.85+G.deadT*.5;want=me.pos.clone().add(V(Math.sin(a)*55,18,Math.cos(a)*55));want.y=Math.max(want.y,surfaceAt(want.x,want.z)+10);
+  camPos.lerp(want,1-Math.exp(-dt*2.5));camUp.lerp(UP,Math.min(1,dt*3)).normalize();cam.position.copy(camPos);if(G.shake)cam.position.add(rdir().multiplyScalar(G.shake*.7));cam.up.copy(camUp);cam.lookAt(me.pos);cam.fov=lerp(cam.fov,fov-8,dt*2);cam.updateProjectionMatrix();return;}
  if(G.off&&me.tgt&&!me.tgt.dead){const to=me.tgt.pos.clone().sub(me.pos).normalize();want=me.pos.clone().addScaledVector(to,-70);want.y+=26;at=me.pos.clone().addScaledVector(to,90);fov+=4;}
- else{const back=G.off?55:portrait?27:21;want=me.pos.clone().addScaledVector(d,-back);want.y+=G.off?15:7;at=me.pos.clone().addScaledVector(d,60);at.y+=portrait?5:7;if(IN.boost)fov+=10;}
+ else{const back=(G.off?55:portrait?27:21)+Math.max(0,me.sp/me.P.spd-1)*9+Math.abs(me.iy)*2.5;want=me.pos.clone().addScaledVector(d,-back);want.y+=G.off?15:7;at=me.pos.clone().addScaledVector(d,60);at.y+=portrait?5:7;fov+=clamp((me.sp/me.P.spd-1)*24,-6,13);if(IN.boost&&Math.random()<.5)G.shake=Math.max(G.shake,.07);}
  const k=1-Math.exp(-dt*(G.off?4:11));
- const off=camPos.clone().sub(me.pos);off.lerp(want.sub(me.pos),me.dead?0:k);camPos.copy(me.pos).add(off);
+ const off=camPos.clone().sub(me.pos);off.lerp(want.sub(me.pos),k);camPos.copy(me.pos).add(off);
  camPos.y=Math.max(camPos.y,height(camPos.x,camPos.z)+6,6);
- camUp.lerp(V(0,1,0).applyAxisAngle(d,G.off?0:me.bank*.35),Math.min(1,dt*5)).normalize();
+ camUp.lerp(V(0,1,0).applyAxisAngle(d,G.off?0:me.bank*.5),Math.min(1,dt*3.5)).normalize();
  cam.position.copy(camPos);if(G.shake)cam.position.add(V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(G.shake));
- cam.up.copy(camUp);cam.lookAt(me.dead?me.pos:at);
+ cam.up.copy(camUp);cam.lookAt(at);
  cam.fov=lerp(cam.fov,fov,Math.min(1,dt*4));cam.updateProjectionMatrix();}
 
 /* ---------- HUD ---------- */
@@ -267,6 +309,13 @@ function resize(){W=innerWidth;HH=innerHeight;DPR=Math.min(devicePixelRatio||1,2
 addEventListener('resize',resize);resize();
 function proj(p){const v=p.clone().applyMatrix4(cam.matrixWorldInverse);const behind=v.z>0;v.applyMatrix4(cam.projectionMatrix);return{x:(v.x+1)/2*W,y:(1-v.y)/2*HH,behind,vx:v.x,vy:v.y};}
 function txt(s,x,y,size=13,col='#dff4ff',al='center'){H.font=`800 ${size}px system-ui,Arial`;H.textAlign=al;H.direction='rtl';H.lineWidth=3;H.strokeStyle='#0009';H.strokeText(s,x,y);H.fillStyle=col;H.fillText(s,x,y);}
+/* weapon selector */
+let wSig='';
+function updateWeapons(){const me=G.me,sig=me.sel+WKEYS.map(w=>me.ammo[w]).join();if(sig===wSig)return;wSig=sig;
+ for(const w of WKEYS){const b=$('w_'+w);b.style.display=G.load[w]?'':'none';b.classList.toggle('on',me.sel===w);b.innerHTML=WPN[w].short+'<b>'+me.ammo[w]+'</b>';}
+ $('bMsl').innerHTML=me.sel==='bomb'?'הטל<br>פצצה':'שגר<br>'+WPN[me.sel].short;}
+function selectWeapon(w){const me=G.me;if(!G.load[w])return;me.sel=w;me.lock=0;me.lastTgt=me.tgt;
+ if(me.tgt&&!fits(w,me.tgt)){const l=foes().filter(t=>fits(w,t)).sort((a,b)=>a.pos.distanceTo(me.pos)-b.pos.distanceTo(me.pos));if(l.length){me.tgt=me.lastTgt=l[0];}else say('אין מטרה מתאימה ל'+WPN[w].name);}}
 function drawHud(){
  H.setTransform(DPR,0,0,DPR,0,0);H.clearRect(0,0,W,HH); cam.updateMatrixWorld();
  {const q=proj(cam.position.clone().addScaledVector(SUN,1000));
@@ -274,7 +323,7 @@ function drawHud(){
    const dx=W/2-q.x,dy=HH/2-q.y;for(const [k,r0,c,al] of[[0,90,'255,220,160',.18],[.5,14,'140,200,255',.12],[.8,30,'255,180,120',.08],[1.35,48,'130,255,190',.05],[1.7,20,'255,160,220',.08]]){
     const x=q.x+dx*k,y=q.y+dy*k,g=H.createRadialGradient(x,y,0,x,y,r0);g.addColorStop(0,`rgba(${c},${al})`);g.addColorStop(1,`rgba(${c},0)`);H.fillStyle=g;H.fillRect(x-r0,y-r0,r0*2,r0*2);}
    H.globalCompositeOperation='source-over';}}
- if(!G)return;const me=G.me;
+ if(!G||G.done)return;const me=G.me;
  if(!me.dead&&!G.paused&&(IN.boost||IN.keys.Shift)){H.strokeStyle='rgba(255,255,255,.28)';H.lineWidth=1.5;H.beginPath();
   for(let i=0;i<22;i++){const a=rnd(7),r0=rnd(.34,.6)*Math.max(W,HH),r1=r0+rnd(30,90);H.moveTo(W/2+Math.cos(a)*r0,HH/2+Math.sin(a)*r0);H.lineTo(W/2+Math.cos(a)*r1,HH/2+Math.sin(a)*r1);}H.stroke();}
  cam.updateMatrixWorld();
@@ -299,7 +348,7 @@ function drawHud(){
   else if(sel){let dx=q.vx,dy=-q.vy;if(q.behind){dx=-dx;dy=-dy;}const a=Math.atan2(dy,dx),rx=W/2-26,ry=HH/2-70,k=Math.min(rx/Math.abs(Math.cos(a)||1e-6),ry/Math.abs(Math.sin(a)||1e-6));
    H.save();H.translate(W/2+Math.cos(a)*k,HH/2+Math.sin(a)*k);H.rotate(a);H.fillStyle=col;H.beginPath();H.moveTo(14,0);H.lineTo(0,-10);H.lineTo(-14,0);H.lineTo(0,10);H.fill();H.restore();}}
  /* bomb impact point */
- if(G.M.g&&!me.dead&&me.bombs>0){const ip=impactPoint(me.pos,me.vel);if(ip){const q=proj(ip);if(!q.behind&&q.y<HH){const near=G.gnd.some(u=>!u.dead&&u.pos.distanceTo(ip)<u.r+28);
+ if(!me.dead&&me.sel==='bomb'&&me.ammo.bomb>0){const ip=impactPoint(me.pos,me.vel);if(ip){const q=proj(ip);if(!q.behind&&q.y<HH){const near=G.gnd.some(u=>!u.dead&&u.pos.distanceTo(ip)<u.r+28);
    H.strokeStyle=near?'#ff3a2a':'#ffe27acc';H.lineWidth=near?2.8:1.6;H.beginPath();H.arc(q.x,q.y,near?15:11,0,7);H.moveTo(q.x-4,q.y);H.lineTo(q.x+4,q.y);H.moveTo(q.x,q.y-4);H.lineTo(q.x,q.y+4);H.stroke();
    if(near)txt('הטל!',q.x,q.y-22,13,'#ff6a5a');}}}
  /* gun sight */
@@ -310,8 +359,8 @@ function drawHud(){
  const bar=(x,y,w,v,c)=>{H.fillStyle='#0008';H.fillRect(x,y,w,8);H.fillStyle=c;H.fillRect(x,y,w*clamp(v,0,1),8);H.strokeStyle='#fff6';H.lineWidth=1;H.strokeRect(x,y,w,8);};
  const bw=Math.min(150,W*.34),hp=me.hp/me.maxhp;
  txt('שריון',W-12,top+40,11,'#dff4ff','right');bar(W-12-bw,top+46,bw,hp,hp>.5?'#5fe08a':hp>.25?'#ffc44a':'#ff4a3a');
- txt('טילים '+me.msl+'  ·  נורים '+me.flr,W-12,top+72,13,'#dff4ff','right');
- if(G.M.g)txt('א״ק '+me.agm+'  ·  פצצות '+me.bombs,W-12,top+128,12,'#ffe27a','right');
+ txt('נורים '+me.flr,W-12,top+72,13,'#dff4ff','right');
+ updateWeapons();
  txt(Math.round(me.sp*3.6)+' קמ״ש',W-12,top+92,12,'#8fffc4','right');txt('גובה '+Math.max(0,Math.round(me.pos.y))+' מ׳',W-12,top+110,12,'#8fffc4','right');
  /* radar */
  const rr=Math.min(52,W*.13),cx=rr+12,cy=top+36+rr;
@@ -324,11 +373,11 @@ function drawHud(){
  txt(G.M.g?'מטרות '+G.gnd.filter(u=>!u.dead).length:'אויבים '+G.jets.filter(j=>j.team&&!j.dead).length,cx,cy+rr+17,12);
  /* missile warning + assist arrow */
  const inc=G.msl.find(m=>m.tgt===me);
- if(inc&&!me.dead){const L=inc.m.position.distanceTo(me.pos);if((G.t*8|0)%2)txt('⚠ טיל '+Math.round(L)+' מ׳',W/2,HH*.27,19,'#ff4a3a');
+ if(inc&&!me.dead){const L=inc.m.position.distanceTo(me.pos);if((G.t*8|0)%2)txt('⚠ '+(inc.sam?'טיל קרקע־אוויר':inc.kind==='rad'?'טיל מכ״ם':'טיל חום')+' '+Math.round(L)+' מ׳',W/2,HH*.27,19,'#ff4a3a');
   if((G.t*(L<400?10:4)|0)!==G.bp){G.bp=G.t*(L<400?10:4)|0;sfx.beep(620,.05,.09);}
   if(SAVE.assist){const to=inc.m.position.clone().sub(me.pos),side=to.x*Math.cos(me.h)-to.z*Math.sin(me.h); /* >0 = missile on the left */
    txt(side>0?'שבור שמאלה ◀':'▶ שבור ימינה',W/2,HH*.27+28,17,'#8fffc4');}}
- if(G.warn)txt(G.warn,W/2,HH*.34,17,'#ffc44a');
+ if(G.warn)txt(G.warn,W/2,HH*.34,G.warn[0]==='⚠'?21:17,G.warn[0]==='⚠'?'#ff4a3a':'#ffc44a');
  else if(G.tracked&&!inc&&!me.dead){txt(G.locked?'מכ״ם נ״מ ננעל עליך':'מכ״ם נ״מ עוקב · רד נמוך',W/2,HH*.34,15,G.locked?'#ff4a3a':'#ffc44a');}
  if(G.msgT>0)txt(G.msg,W/2,top+(W<HH?190:70),16,'#fff');
  if(G.off)txt('מצב תמרון · העזרה כבויה',W/2,HH*.78,13,'#ffc44a');
@@ -352,13 +401,14 @@ function setThr(t){t=clamp(t,0,1);if(G&&G.me)G.me.thr=t;$('thrF').style.height=t
  el.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e);});
  const up=e=>{if(e.pointerId===id)id=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);}
 const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(G&&!G.done&&!G.me.dead)fn();});
-function missileBtn(){const me=G.me;if(!(me.tgt&&me.tgt.ground?me.agm:me.msl))return say(me.tgt&&me.tgt.ground?'אין טילי אוויר־קרקע':'אין טילים');if(me.lock<1)return say('אין נעילה · כוון אל המטרה');fireMissile(me,me.tgt);}
+function missileBtn(){const me=G.me;if(me.sel==='bomb')return dropBomb(me);
+ if(!me.ammo[me.sel])return say('אין '+WPN[me.sel].name);if(!me.tgt||!fits(me.sel,me.tgt))return say('אין מטרה מתאימה ל'+WPN[me.sel].name);if(me.lock<1)return say('אין נעילה · כוון אל המטרה');fireMissile(me,me.tgt,me.sel);}
 function offBtn(){G.off=!G.off;$('bOff').classList.toggle('on',G.off);say(G.off?'תמרון: פניות חדות, המטוס מחליק':'חזרה לטיסה רגילה');}
 function tgtBtn(){const me=G.me,l=foes().sort((a,b)=>a.pos.distanceTo(me.pos)-b.pos.distanceTo(me.pos));if(!l.length)return;me.tgt=l[(l.indexOf(me.tgt)+1)%l.length];me.lock=0;G.gateT=0;}
 function wingBtn(){G.wing=G.wing==='attack'?'cover':'attack';for(const j of G.jets)j.think=0;say(G.wing==='attack'?'צוות: תקפו את האויב':'צוות: תחפו עליי');}
-tap('bMsl',missileBtn);tap('bBomb',()=>dropBomb(G.me));tap('bFlr',()=>dropFlares(G.me));tap('bOff',offBtn);tap('bTgt',tgtBtn);tap('bWing',wingBtn);
+tap('bMsl',missileBtn);WKEYS.forEach(w=>tap('w_'+w,()=>selectWeapon(w)));tap('bFlr',()=>dropFlares(G.me));tap('bOff',offBtn);tap('bTgt',tgtBtn);tap('bWing',wingBtn);
 $('bPause').addEventListener('pointerdown',e=>{e.preventDefault();if(G&&!G.done){G.paused=true;pauseMenu();}});
-addEventListener('keydown',e=>{IN.keys[e.key]=true;if(!G||G.done||e.repeat)return;if(e.key==='x')missileBtn();if(e.key==='c')dropFlares(G.me);if(e.key==='v')offBtn();if(e.key==='t')tgtBtn();});
+addEventListener('keydown',e=>{IN.keys[e.key]=true;if(!G||G.done||e.repeat)return;if(e.key==='x')missileBtn();if(e.key>='1'&&e.key<='4')selectWeapon(WKEYS[e.key-1]);if(e.key==='c')dropFlares(G.me);if(e.key==='v')offBtn();if(e.key==='t')tgtBtn();});
 addEventListener('keyup',e=>{IN.keys[e.key]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done&&!G.paused){G.paused=true;pauseMenu();}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -380,7 +430,7 @@ function drawHome(){
  const body={
   plane:()=>`<div class="row chips">${GRPS.map(([g,n])=>`<button data-gr="${g}" class="${g===GRP?'on':''}">${n}</button>`).join('')}</div>
    <div class="planes">${PLANES.map((p,i)=>p.grp===GRP?`<button class="plane ${i===SAVE.plane?'on':''}" data-p="${i}">${p.name}</button>`:'').join('')}</div>
-   <div class="info"><b>${P.name}</b> · ${P.desc}<small>טילים ${P.msl*2} · אוויר־קרקע ${P.agm*2} · פצצות ${P.bombs*2}</small>
+   <div class="info"><b>${P.name}</b> · ${P.desc}<small>${stations(P)} תחנות חימוש · ${NO_RADAR[P.key]?"בלי טילי מכ״ם":"טילי מכ״ם, חום, קרקע ופצצות"}</small>
    ${stat('מהירות',(P.spd-135)/80)}${stat('תמרון',(P.turn-.8)/.85)}${stat('שריון',P.hp/230)}</div>`,
   camp:()=>`<p>✈ קרב אוויר · ◆ תקיפת קרקע</p><div class="grid">${MISSIONS.map((m,i)=>`<button data-m="${i}" ${i>=SAVE.open?'disabled':''} class="${i===SAVE.open-1?'on':''}">${i+1}<small>${m.g?'◆':'✈'}</small></button>`).join('')}</div>`,
   free:()=>`<p>קרב אוויר</p><div class="row">${[1,2,4,6].map(n=>`<button data-f="${n}">${n} על ${n}</button>`).join('')}</div>
@@ -393,23 +443,35 @@ function drawHome(){
   <div class="tb">${body[TAB]()}</div></div>`,'home');
  click('[data-t]',b=>{TAB=b.dataset.t;drawHome();});click('[data-gr]',b=>{GRP=b.dataset.gr;drawHome();});
  click('[data-p]',b=>{SAVE.plane=+b.dataset.p;save();hangar();drawHome();});
- click('[data-m]',b=>brief(+b.dataset.m));click('[data-f]',b=>startGame('free',+b.dataset.f));click('[data-g]',b=>startGame('strike',+b.dataset.g));
+ click('[data-m]',b=>brief('camp',+b.dataset.m));click('[data-f]',b=>brief('free',+b.dataset.f));click('[data-g]',b=>brief('strike',+b.dataset.g));
  click('[data-a]',()=>{SAVE.assist=!SAVE.assist;save();drawHome();});click('[data-i]',()=>{SAVE.inv=!SAVE.inv;save();drawHome();});click('[data-s]',()=>{sfx.mute();drawHome();});
 }
-function brief(i){const M=MISSIONS[i],s=M.sk;
- const tg=M.g?'<b>מטרות:</b> '+M.g.map(([k,n])=>KINDS[k].name+(n>1?' ×'+n:'')).join(', ')+'<br>':'';
- const foe=M.air?'<b>מטוסי אויב:</b> '+M.air.map(k=>PLANES[PI_[k]].name).join(', ')+(M.ace?` (מהם ${M.ace===1?'אס אחד':M.ace+' אסים'})`:'')+'<br>':'';
- show(`<div class="sp"></div><div class="card"><h2>משימה ${i+1}: ${M.n}</h2><p>${tg}${foe}<b>בצוות שלך:</b> ${M.na?M.na+' מטוסים':'אתה לבד'}<br><b>רמה:</b> ${s<.3?'קלה':s<.55?'בינונית':s<.75?'קשה':'קשה מאוד'}<br><b>המטוס שלך:</b> ${PLANES[SAVE.plane].name}</p></div><div class="row"><button class="go" data-go>המראה</button><button data-b>חזרה</button></div>`);
- click('[data-go]',()=>startGame('camp',i));click('[data-b]',home);}
+function brief(mode,i){
+ const M=mode==='camp'?MISSIONS[i]:freeMission(mode,i),s=M.sk,P=PLANES[SAVE.plane],kind=missionKind(M);
+ const L=loadout(P,kind),n=stations(P);
+ const tg=M.g?'<b>מטרות:</b> '+M.g.map(([k,c])=>KINDS[k].name+(c>1?' ×'+c:'')).join(', ')+'<br>':'';
+ const foe=mode==='camp'&&M.air?'<b>אויב באוויר:</b> '+M.air.map(k=>PLANES[PI_[k]].name).join(', ')+(M.ace?` (${M.ace===1?'אס אחד':M.ace+' אסים'})`:'')+'<br>':'';
+ const draw=()=>{
+  show(`<div class="sp"></div><div class="brief"><div class="card"><h2>${mode==='camp'?'משימה '+(i+1)+': ':''}${M.n}</h2><p>${tg}${foe}<b>צוות:</b> ${M.na?M.na+' מטוסים':'אתה לבד'} · <b>רמה:</b> ${s<.3?'קלה':s<.55?'בינונית':s<.75?'קשה':'קשה מאוד'}</p></div>
+  <div class="card arm"><p><b>חימוש · ${P.name}</b> · תחנות ${used(L)}/${n}</p>
+   <div class="row presets"><button data-pre="air">אוויר־אוויר</button><button data-pre="gnd">תקיפה</button><button data-pre="mix">מעורב</button></div>
+   ${WKEYS.map(w=>canCarry(P,w)?`<div class="wl"><span>${WPN[w].name}</span><button data-dec="${w}">−</button><b>${L[w]}</b><button data-inc="${w}">+</button></div>`:`<div class="wl off"><span>${WPN[w].name}</span><small>המטוס לא נושא</small></div>`).join('')}</div></div>
+  <div class="row"><button class="go" data-go>המראה</button><button data-b>חזרה</button></div>`);
+  const keep=()=>{SAVE.load=SAVE.load||{};SAVE.load[P.key+kind]=Object.assign({},L);save();draw();};
+  click('[data-pre]',b=>{Object.assign(L,preset(P,b.dataset.pre));keep();});
+  click('[data-inc]',b=>{const w=b.dataset.inc,step=w==='bomb'?2:1;L[w]+=step;if(used(L)>n){L[w]-=step;return;}keep();});
+  click('[data-dec]',b=>{const w=b.dataset.dec,step=w==='bomb'?2:1;L[w]=Math.max(0,L[w]-step);keep();});
+  click('[data-go]',()=>{SAVE.load=SAVE.load||{};SAVE.load[P.key+kind]=Object.assign({},L);save();startGame(mode,i);});click('[data-b]',home);};
+ draw();}
 function pauseMenu(){show(`<div class="sp"></div><h2>הפסקה</h2><div class="row"><button class="go" data-c>המשך</button></div><div class="row"><button data-r>מההתחלה</button><button data-b>לתפריט</button></div><div class="row"><button data-a>עזרת טיסה: ${SAVE.assist?'פועלת':'כבויה'}</button><button data-s>צליל: ${SAVE.mute?'כבוי':'פועל'}</button></div>`);
  click('[data-c]',()=>{G.paused=false;$('menu').style.display='none';$('touch').style.display='block';});
  click('[data-r]',()=>startGame(G.mode,G.idx));click('[data-b]',home);click('[data-a]',()=>{SAVE.assist=!SAVE.assist;save();pauseMenu();});click('[data-s]',()=>{sfx.mute();pauseMenu();});}
 function finish(won){
  if(won&&G.mode==='camp'&&G.idx+2>SAVE.open){SAVE.open=Math.min(MISSIONS.length,G.idx+2);save();}
  const next=G.mode==='camp'&&won&&G.idx+1<MISSIONS.length,m=Math.floor(G.t/60),s=String(Math.floor(G.t%60)).padStart(2,'0');
- show(`<div class="sp"></div><div class="card"><h2>${won?'ניצחון!':'המטוס שלך הופל'}</h2><p>הפלות שלך: ${G.kills}${G.M.g?'<br>מטרות קרקע שהשמדת: '+G.gkills:''}<br>זמן: ${m}:${s}<br>טבעות: ${G.rings}${won&&G.mode==='camp'&&!next?'<br>סיימת את כל הקמפיין. אתה שליט השמיים.':''}</p></div>
+ show(`<div class="sp"></div><div class="card"><h2>${won?'ניצחון!':G.me.how==='shot'?'המטוס שלך הופל':G.me.how==='hit'?'התנגשות באוויר':'התרסקת'}</h2><p>הפלות שלך: ${G.kills}${G.M.g?'<br>מטרות קרקע שהשמדת: '+G.gkills:''}<br>זמן: ${m}:${s}<br>טבעות: ${G.rings}${won&&G.mode==='camp'&&!next?'<br>סיימת את כל הקמפיין. אתה שליט השמיים.':''}</p></div>
  <div class="row">${next?'<button class="go" data-n>המשימה הבאה</button>':''}<button class="${next?'':'go'}" data-r>שוב</button><button data-b>לתפריט</button></div>`);
- click('[data-n]',()=>brief(G.idx+1));click('[data-r]',()=>startGame(G.mode,G.idx));click('[data-b]',home);
+ click('[data-n]',()=>brief('camp',G.idx+1));click('[data-r]',()=>startGame(G.mode,G.idx));click('[data-b]',home);
 }
 /* menu backdrop: the chosen jet turning over the coast */
 let H3=null;

@@ -89,18 +89,16 @@ function stepGround(dt){
         if(rnd()<.16){const p=me.pos.clone().add(V(rnd(-55,55),rnd(-40,40),rnd(-55,55)));spark(p,{s:rnd(9,15),life:1.6,g:4,a:.75,c:0x34302c});spark(p,{tex:'fire',s:6,life:.14});if(p.distanceTo(me.pos)<22)damage(me,3,null);}}}}}
  }
 }
-function samFire(u,tgt){const m=new THREE.Mesh(mslGeo,white);m.scale.set(1.6,1.6,2);const d=tgt.pos.clone().sub(u.pos).normalize();d.y+=1.1;d.normalize();m.position.copy(u.pos).addScaledVector(d,8);scene.add(m);
- G.msl.push({m,d,sp:110,t:10,own:u,tgt,trail:0,sam:true});say('טיל קרקע־אוויר באוויר!');
+function samFire(u,tgt){const m=mkWeapon('sam');const d=tgt.pos.clone().sub(u.pos).normalize();d.y+=1.1;d.normalize();m.position.copy(u.pos).addScaledVector(d,8);scene.add(m);
+ G.msl.push({m,d,sp:110,t:10,own:u,tgt,trail:0,sam:true,kind:'sam',age:0,smoke:new Smoke(0xf0ece4,1.9,4.5)});say('טיל קרקע־אוויר באוויר!');
  for(let i=0;i<10;i++)spark(u.pos,{s:rnd(6,12),life:rnd(1,2),g:12,a:.7,c:0xd8d0c4,v:V(rnd(-20,20),rnd(0,8),rnd(-20,20))});sfx.msl();}
 
 /* ---------- bombs ---------- */
-const GRAV=55,bombGeo=(()=>{const g=new THREE.CylinderGeometry(.35,.2,2.6,8);g.rotateX(Math.PI/2);return g;})(),bombMat=new THREE.MeshLambertMaterial({color:0x3c4234});
+const GRAV=55;
 function impactPoint(p,v){const q=p.clone(),w=v.clone();for(let i=0;i<200;i++){w.y-=GRAV*.05;q.addScaledVector(w,.05);if(q.y<=Math.max(height(q.x,q.z),0))return q;}return null;}
-function dropBomb(j){if(j.bombs<=0)return say('אין פצצות');if(j.bombT>0)return;j.bombs--;j.bombT=.35;const m=new THREE.Mesh(bombGeo,bombMat);m.position.copy(j.pos);m.position.y-=2;scene.add(m);G.bombs.push({m,v:j.vel.clone(),t:0});sfx.drop();}
+function dropBomb(j){if(j.ammo.bomb<=0)return say('אין פצצות');if(j.bombT>0)return;const m=mkWeapon('bomb');m.position.copy(launchPoint(j,'bomb'));j.ammo.bomb--;j.bombT=.3;scene.add(m);G.bombs.push({m,v:j.vel.clone().add(V(0,-6,0)),t:0});sfx.drop();}
 function blast(p,radius,dmg,by){for(const u of G.gnd){if(u.dead)continue;const d=Math.max(0,u.pos.distanceTo(p)-u.r);if(d<radius)damage(u,dmg*(1-.6*d/radius),by);}}
 function stepBombs(dt){G.me.bombT-=dt;
- for(let i=G.bombs.length-1;i>=0;i--){const b=G.bombs[i],p=b.m.position;b.v.y-=GRAV*dt;p.addScaledVector(b.v,dt);b.m.lookAt(p.clone().add(b.v));b.t+=dt;
-  const gr=Math.max(height(p.x,p.z),0),hit=G.gnd.some(u=>!u.dead&&u.pos.distanceTo(p)<u.r);
-  if(p.y<=gr+1||hit||b.t>14){scene.remove(b.m);G.bombs.splice(i,1);const q=p.clone();q.y=Math.max(q.y,gr+3);boom(q,true);
-   if(gr<=0){for(let k=0;k<14;k++)spark(q,{s:rnd(6,14),life:rnd(.8,1.6),fall:30,a:.85,c:0xeef6fa,v:V(rnd(-20,20),rnd(20,55),rnd(-20,20))});}
-   blast(q,55,230,G.me);}}}
+ for(let i=G.bombs.length-1;i>=0;i--){const b=G.bombs[i],p=b.m.position;b.v.y-=GRAV*dt;p.addScaledVector(b.v,dt);b.m.lookAt(p.clone().add(b.v));b.m.rotateZ(b.t*3);b.t+=dt;
+  const gr=surfaceAt(p.x,p.z),hit=G.gnd.some(u=>!u.dead&&u.pos.distanceTo(p)<u.r);
+  if(p.y<=gr+1||hit||b.t>14){scene.remove(b.m);G.bombs.splice(i,1);const q=p.clone();q.y=Math.max(q.y,gr+3);boom(q,true);impactFx(q,true);blast(q,55,230,G.me);}}}

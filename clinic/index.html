@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#151233">
+<title>מרפאת חצות</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#151233;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 16px 30px;background:radial-gradient(circle at 50% 0,#3b2f7a,#151233 70%);text-align:center}
+#menu>*{flex-shrink:0;max-width:420px;width:100%}
+h1{font-size:40px;color:#ffe27a;text-shadow:0 3px 0 #7a4fd0}
+p{line-height:1.5;color:#d9d3ff}
+button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:16px;padding:13px;background:linear-gradient(#7b5cff,#5235c9);box-shadow:0 4px 0 #2c1b78;cursor:pointer}
+button.go{background:linear-gradient(#ff8f5c,#e0562a);box-shadow:0 4px 0 #8c2f12;font-size:19px}
+button:disabled{filter:grayscale(1);opacity:.45}
+.lv{display:flex;justify-content:space-between;gap:8px;text-align:right}
+.st{color:#ffd23f;white-space:nowrap}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="menu"></div>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

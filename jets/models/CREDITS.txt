@@ -1,8 +1,29 @@
 Aircraft models and liveries in this folder are converted from FlightGear aircraft
-projects, licensed under the GNU GPL v2 (see LICENSE-GPL-2.0.txt).
-Converted with tools/conv.py (geometry reduced: landing gear, cockpit parts, stores removed).
+projects, licensed under the GNU GPL (v2 or v3, see the LICENSE files here).
+Modified from the originals with tools/conv.py and tools/conv_more.py (landing gear,
+cockpit parts and stores removed, textures resized) and tools/simplify.mjs (fewer triangles).
+Authors are listed in each source project.
 
-F-16   https://github.com/NikolaiVChr/f16                         (FlightGear F-16 team, see authors.txt there)
-F-15   https://github.com/Zaretto/fg-aircraft   aircraft/F-15     (flying_toaster, geneb, Richard Harrison)
-F-14   https://github.com/Zaretto/fg-aircraft   aircraft/f-14b    (xii, flying_toaster, Richard Harrison)
-Viggen https://github.com/NikolaiVChr/flightgear-saab-ja-37-viggen
+GPL v2
+F-16      https://github.com/NikolaiVChr/f16
+F-15      https://github.com/Zaretto/fg-aircraft   aircraft/F-15
+F-14      https://github.com/Zaretto/fg-aircraft   aircraft/f-14b
+Viggen    https://github.com/NikolaiVChr/flightgear-saab-ja-37-viggen
+F-22      https://github.com/FGMEMBERS/F-22
+F-117     https://github.com/FGMEMBERS/F-117
+A-10      https://github.com/FGMEMBERS/A-10
+YF-23     https://github.com/FGMEMBERS/YF-23
+Eurofighter https://github.com/FGMEMBERS/eurofighter
+Mirage 2000 https://github.com/5H1N0B11/flightgear-mirage2000
+Tornado   https://github.com/FGMEMBERS/Tornado
+Jaguar    https://github.com/FGMEMBERS/Jaguar
+MiG-15    https://github.com/FGMEMBERS/Mig-15
+MiG-21    https://github.com/FGMEMBERS/MiG-21bis
+MiG-29    https://github.com/FGMEMBERS/MiG-29
+Su-47     https://github.com/FGMEMBERS/Su-47
+
+GPL v2 or v3 as stated by the project
+Su-27, Su-33, Su-35  https://github.com/xcvb85/Su-27
+F-35      https://github.com/FGMEMBERS/F-35B
+Su-25     https://github.com/FGMEMBERS/Su-25
+Su-57     https://github.com/FGMEMBERS/T-50

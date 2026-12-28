@@ -224,7 +224,7 @@ async function checkBackOffice(h, today, cfg, st, out) {
 }
 
 async function checkBookings(h, today) { // owner, Nov 17: guest comments of PMS bookings are for Aliana to read (never written to housekeeping)
-  const t1 = C.addDays(today, 1), B = (await q('bookings', ['hotel', '==', h])).filter((b) => b.status !== 'cancelled' && b.ci && b.ci <= t1 && (b.co || b.ci) >= today);
+  const t1 = C.addDays(today, 1), B = (await q('bookings', ['hotel', '==', h])).filter((b) => b.status !== 'cancelled' && !b.optMissing && b.ci && b.ci <= t1 && (b.co || b.ci) >= today);
   return B.filter((b) => String(b.comment || '').trim()).map((b) => ({ conf: b.conf || '', ci: b.ci, co: b.co || '', arriving: b.ci >= today, people: +b.people || 0, channel: b.channel || '', rooms: (b.rooms || []).map((r) => r.room || 'לא שובץ').join(', '), comment: clip(b.comment, 400) })).slice(0, 40);
 }
 async function hotelChecks(hotel, today, cfg, kind) {
@@ -643,12 +643,13 @@ async function hkPlanBuild(h, day, opt = {}) {
   const R = {}, pri = new Set(), why = {}; let noRoom = 0, arrivals = 0;
   const put = (r, k, w) => { r = String(r); const o = R[r]; if (!o) R[r] = { k, w }; else if ((o.k === 'co' && k === 'arr') || (o.k === 'arr' && k === 'co')) R[r] = { k: 'turn', w: o.w || w }; else if (o.k === 'so' && k !== 'so') R[r] = { k, w }; };
   for (const b of await q('bookings', ['hotel', '==', h])) {
-    if (b.status === 'cancelled' || !b.ci || b.ci > day || (b.co && b.co < day) || (!b.co && b.ci !== day)) continue;
+    if (b.status === 'cancelled' || b.optMissing || !b.ci || b.ci > day || (b.co && b.co < day) || (!b.co && b.ci !== day)) continue; // optMissing: left Optima's file (Dec 28)
     const isBk = /booking/i.test(String(b.channel || '')), vip = /\bvip\b/i.test(String(b.comment || ''));
     for (const l of b.rooms || []) {
-      if (b.ci === day) arrivals++;
-      if (!l.room) { if (b.ci === day) noRoom++; continue; }
-      const k = b.ci === day ? 'arr' : b.co === day ? 'co' : 'so'; put(l.room, k);
+      const lci = l.ci || b.ci, lco = l.co || b.co; if (l.stay === 'cancelled' || lci > day || (lco && lco < day)) continue; // each line its own dates (Dec 28)
+      if (lci === day) arrivals++;
+      if (!l.room) { if (lci === day) noRoom++; continue; }
+      const k = lci === day ? 'arr' : lco === day ? 'co' : 'so'; put(l.room, k);
       if (k !== 'co' && (isBk || vip)) { pri.add(String(l.room)); why[l.room] = vip ? 'VIP' : 'Booking'; }
     }
   }
@@ -797,7 +798,7 @@ async function greqFindRoom(r) {
   const h = r.hotel; if (!h) return null;
   const txt = [r.summary, r.reason, r.raw].join(' ');
   const roomsOf = (b) => [...new Set((b.rooms || []).filter((x) => x && x.stay !== 'cancelled' && x.room).map((x) => String(x.room)))];
-  const pick = (d, how) => { const b = d.data() || {}, rs = roomsOf(b); return rs.length ? { room: rs.join(', '), bk: d.id, how } : null; };
+  const pick = (d, how) => { const b = d.data() || {}; if (b.optMissing) return null; const rs = roomsOf(b); return rs.length ? { room: rs.join(', '), bk: d.id, how } : null; };
   const nums = [...new Set([r.conf, ...(txt.match(/\b[A-Z0-9]{6,14}\b/g) || [])].map((x) => String(x || '').replace(/[^\w-]/g, '')).filter((x) => x.length >= 5 && /\d/.test(x)))].slice(0, 6);
   for (const n of nums) {
     try { const d = await db.doc('bookings/' + h + '__' + n).get(); if (d.exists) { const x = pick(d, 'מספר הזמנה'); if (x) return x; } } catch (e) { }
@@ -806,7 +807,7 @@ async function greqFindRoom(r) {
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jerusalem' });
   let live = [];
   // in-house = Optima stay 'in' (two equality filters, no composite index needed)
-  try { live = (await db.collection('bookings').where('hotel', '==', h).where('stay', '==', 'in').get()).docs.filter((d) => { const b = d.data() || {}; return b.status !== 'cancelled' && b.co >= today; }); } catch (e) { return null; }
+  try { live = (await db.collection('bookings').where('hotel', '==', h).where('stay', '==', 'in').get()).docs.filter((d) => { const b = d.data() || {}; return b.status !== 'cancelled' && !b.optMissing && b.co >= today; }); } catch (e) { return null; }
   const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z\u0590-\u05ff ]+/g, ' ').split(/\s+/).filter((w) => w.length >= 2);
   const g = norm(r.guest).filter((w) => !['guest', 'אורח', 'אורחת'].includes(w));
   if (g.length) {

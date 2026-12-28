@@ -274,6 +274,8 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
       for (const d of (await db.collection('jobRoles').get()).docs) if (String((d.data() || {}).name || '').trim() === 'פקיד קבלה') { await d.ref.set({ apps: { cxl: true } }, { merge: true }); j++;
         for (const r of (await db.collection('roles').where('job', '==', d.id).get()).docs) { await r.ref.set({ apps: { cxl: true } }, { merge: true }); ppl++; } }
       await mk.set({ at: Date.now(), j, ppl }); console.log('::notice title=Job role::cxl to reception clerk ' + j + ' (people ' + ppl + ')'); } }
+  // Dec 28: Seven Seas bookings that left Optima's file + per-line C/O on the board → one resync job (marker optResyncDec28)
+  try { const m = db.doc('migrations/optResyncDec28'); if (!(await m.get()).exists) { await m.set({ at: Date.now() }); await db.collection('optimaJobs').add({ kind: 'hkresync', at: Date.now() }); console.log('::notice title=Optima::resync job queued'); } } catch (e) { console.log('::warning title=resync::' + e.message); }
   // Aliana opens maintenance / housekeeping / public-area calls from Arsona requests by herself (Dec 8, owner). Once (marker greqAutoDec8).
   { const ref = db.doc('agentcfg/ops'), d = (await ref.get()).data() || {};
     if (!d.greqAutoDec8) { await ref.set({ greq: 'auto', greqAutoKinds: ['fault', 'hk', 'pub'], greqAutoDec8: Date.now() }, { merge: true }); console.log('::notice title=Aliana::guest requests auto (enabled=' + (d.enabled === true) + ')'); } }

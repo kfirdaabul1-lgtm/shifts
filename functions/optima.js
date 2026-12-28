@@ -168,6 +168,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       }
       if (b.op !== 'bookings') { res.status(400).json({ error: 'op' }); return; }
       const raw = Array.isArray(b.items) ? b.items : [];
+      const st0 = b.full ? ((await db.doc('optimaState/' + hotel).get()).data() || {}) : {};
       if (raw.length > 300) { res.status(400).json({ error: 'too many items' }); return; }
       const win = b.window && iso(b.window.from) && iso(b.window.to) ? { from: b.window.from, to: b.window.to } : null;
       let saved = 0, skipped = 0, grpTouched = false; const bad = [], outRooms = [], planDays = new Set();
@@ -181,9 +182,9 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
           const cur = await tx.get(ref), cd = cur.exists ? cur.data() || {} : {}, m = merge(cd, it, snap, win, now);
           if (m.skip) return m;
           if (!cur.exists && m.up.status === 'cancelled') return { skip: 'new-cancelled' }; // cancelled before the app ever saw it
-          const seenOnly = { optSnap: snap, ...(b.full ? { optSeenAt: now } : {}) };
+          const seenOnly = { optSnap: snap, ...(b.full ? { optSeenAt: now } : {}), ...(cd.optMissing ? { optMissing: admin.firestore.FieldValue.delete() } : {}) };
           // cost (Dec 11): an unchanged booking is stamped at most once an hour (optSnap keeps xUnsure's 2-hour check right; optSeenAt every 12 h on full exports)
-          if (m.same && !m.firstTime) { if (snap - (+cd.optSnap || 0) > 36e5 || (b.full && now - (+cd.optSeenAt || 0) > 12 * 36e5)) tx.set(ref, seenOnly, { merge: true }); return { skip: 'same' }; }
+          if (m.same && !m.firstTime) { if (cd.optMissing || snap - (+cd.optSnap || 0) > 36e5 || (b.full && now - (+cd.optSeenAt || 0) > 36e5)) tx.set(ref, seenOnly, { merge: true }); return { skip: 'same' }; }
           tx.set(ref, { ...m.up, hotel: hid, conf: it.conf, src: 'optima', by: 'optima', updatedAt: now, ...seenOnly, optSeenAt: now, ...(cur.exists ? {} : { createdAt: now }),
             hist: admin.firestore.FieldValue.arrayUnion({ at: now, mt: snap, action: 'optima', ...(m.gone.length ? { gone: m.gone } : {}) }) }, { merge: true });
           const after = m.up.rooms || cd.rooms || []; if (cd.group) m.grp = true;
@@ -192,7 +193,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
         });
         if (r.skip) skipped++; else { saved++; outRooms.push(...(r.out || [])); if (it.group || r.grp) grpTouched = true; }
       }
-      await db.doc('optimaState/' + hotel).set({ hotelId: hid, lastAt: now, lastSnap: snap, lastItems: raw.length, lastSaved: saved, lastBad: bad.length, ...(b.full ? { fullAt: now } : {}) }, { merge: true });
+      await db.doc('optimaState/' + hotel).set({ hotelId: hid, lastAt: now, lastSnap: snap, lastItems: raw.length, lastSaved: saved, lastBad: bad.length, ...(b.full ? { fullAt: now, ...(st0.fullSnap !== snap ? { fullSnap: snap, fullStart: now, ...(win ? { fullWin: win } : {}) } : {}) } : {}) }, { merge: true });
       try { await checkoutPush(hid, [...new Set(outRooms)]); } catch (e) { console.warn('optima checkout push', e.message); }
       await db.doc('optimaLive/' + hid).set({ at: now, hotel: hotel });
       // room assignment for today/tomorrow changed → Aliana rebuilds the housekeeping plan (opsHkPlanConfirm reacts to optReq)
@@ -237,5 +238,27 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
     const [title, body] = WATCH[k.kind];
     await sendTo(await owners(), { title: '⚠️ ' + title, body: body.replace('{t}', hhmm(k.since)), hash: '#hk', tag: 'optima-watch' });
   });
-  return { optimaIngest, onHkToOptima, optimaWatch, _t: { merge, cleanItem, hkQueueJobs, optUnit, watchKind } };
+  // ---------- bookings that left Optima's file (owner, Dec 28) ----------
+  // Seven Seas: since Dec 20 the agent can't pull cancellations there (delcan_skip), so a cancelled booking just stops coming. A live Optima booking
+  // inside the window of the last FULL export that this full export did not include (optSeenAt older than fullStart − 1 h) gets `optMissing` (time):
+  // not counted in 10days, arrivals, the housekeeping board or Aliana's plan, never deleted. Seen again in a later export → optMissing is removed.
+  // optimacfg/main.missMark = short names (default ['sevenseas']). Runs 20 min after a full export finished (its batches have all arrived).
+  async function missSweep(sh, force) {
+    const hid = HOTEL_ID[sh], st = (await db.doc('optimaState/' + sh).get()).data() || {}, now = Date.now();
+    const start = +st.fullStart || 0, full = +st.fullAt || 0; if (!full) return { skip: 'nofull' };
+    if (!force && ((+st.missFor || 0) === (+st.fullSnap || full) || now - full < 20 * 6e4)) return { skip: 'done' };
+    const cut = start ? start - 36e5 : full - 13 * 36e5, win = st.fullWin || { from: ilDate(new Date(full - 864e5)), to: ilDate(new Date(full + 60 * 864e5)) };
+    const q = await db.collection('bookings').where('hotel', '==', hid).get(); let mark = 0, keep = 0; const bw = db.batch(); let nw = 0;
+    q.forEach((d) => { const b = d.data() || {}; if (b.src !== 'optima' || b.status === 'cancelled' || !b.ci) return;
+      const inWin = b.ci <= win.to && (b.co || b.ci) >= win.from, gone = inWin && (+b.optSeenAt || 0) < cut;
+      if (gone && !b.optMissing) { bw.update(d.ref, { optMissing: now, optMissingFull: full, updatedAt: now }); nw++; mark++; } else if (gone) keep++; });
+    if (nw) await bw.commit();
+    await db.doc('optimaState/' + sh).set({ missFor: +st.fullSnap || full, missAt: now, missN: mark + keep }, { merge: true });
+    return { mark, keep };
+  }
+  const optimaMissSweep = functions.region(REGION).runWith({ timeoutSeconds: 120 }).pubsub.schedule('every 30 minutes').timeZone('Asia/Jerusalem').onRun(async () => {
+    const cfg = (await db.doc('optimacfg/main').get()).data() || {}; if (!cfg.on) return;
+    for (const sh of (Array.isArray(cfg.missMark) ? cfg.missMark : ['sevenseas']).filter((x) => HOTEL_ID[x])) { try { await missSweep(sh); } catch (e) { console.error('missSweep', sh, e.message); } }
+  });
+  return { optimaIngest, onHkToOptima, optimaWatch, optimaMissSweep, _t: { missSweep, merge, cleanItem, hkQueueJobs, optUnit, watchKind } };
 };

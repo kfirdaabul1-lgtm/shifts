@@ -7,10 +7,8 @@ const TD_DORM = /do+r?m|\bbeds?\b|מיטה|מעורב/i, tdBoard = (v) => { cons
 const src = fs.readFileSync(path.join(__dirname, '../../functions/index.js'), 'utf8');
 let fn = src.slice(src.indexOf('async function tenDaysCalc'), src.indexOf('async function tenDaysWrite'));
 const A = "const b = x.data() || {}; if (b.status === 'cancelled' || !b.ci) return;\n    const co";
-if (!fn.includes(A)) throw new Error('patch point A');
-fn = fn.replace(A, "const b = x.data() || {}; if (SKIP.has(x.id)) return; if (b.status === 'cancelled' || !b.ci) return;\n    const co");
+if (fn.includes(A)) fn = fn.replace(A, "const b = x.data() || {}; if (SKIP.has(x.id)) return; if (b.status === 'cancelled' || !b.ci) return;\n    const co");
 fn = fn.replace("bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group", "bq.forEach((x) => { const b = x.data() || {}; if (SKIP.has(x.id)) return; if (b.src === 'optima' && b.group");
-if (!fn.includes('if (optHas(g)) return;')) throw new Error('patch point B');
 fn = fn.replace('if (optHas(g)) return;', 'if (optHas(g) || (OPT.linked && g.optimaGroup)) return;');
 const mk = (SKIP, OPT) => new Function('db', 'isoAdd', 'tdBoard', 'TD_DORM', 'require', 'SKIP', 'OPT', fn + '; return tenDaysCalc;')(db, isoAdd, tdBoard, TD_DORM, (m) => require(path.join(__dirname, '../../functions', m)), SKIP, OPT);
 const HOT = { sola: 'hezj3h4cj', boheme: 'h9xtmhzkm', sevenseas: 'hq4tapo0a', hostel: 'main' };

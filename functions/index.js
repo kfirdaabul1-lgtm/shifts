@@ -2241,15 +2241,18 @@ const BK_GRP = /\bgroups?\b|קבוצ/i;
 const BK_FL = ['bk', 'grp', 'twin', 'cot', 'vip'];
 const bkRoomsOf = (b) => (b.rooms || []).map((r) => String(r.room || '').trim()).filter((r) => /^[\w-]{1,10}$/.test(r));
 function bkMarks(b, day) {
-  const out = {}; if (!b || b.status === 'cancelled' || !b.ci) return out;
+  const out = {}; if (!b || b.status === 'cancelled' || b.optMissing || !b.ci) return out; // optMissing: left Optima's file (Dec 28)
   const co = b.co || b.ci; if (day < b.ci || day > co) return out;
-  const stay = !b.co || day < b.co || b.co === b.ci, cm = String(b.comment || '').trim(), rs = b.rooms || [];
+  const cm = String(b.comment || '').trim(), rs = b.rooms || [];
   const grp = BK_GRP.test(cm + ' ' + (b.guest || '')) || !!b.group || rs.filter((l) => l.room).length >= 5; // b.group = Optima group name (Nov 27)
   rs.forEach((l) => {
-    const r = String(l.room || '').trim(); if (!/^[\w-]{1,10}$/.test(r)) return;
+    const r = String(l.room || '').trim(); if (!/^[\w-]{1,10}$/.test(r) || l.stay === 'cancelled') return;
+    // each room line has its own dates (Optima group bookings: lines leave on different days; Dec 28 — C/O was missing on lines that left before the booking's last day)
+    const lci = l.ci || b.ci, lco = l.co || b.co || ''; if (day < lci || (lco && day > lco)) return;
+    const stay = !lco || day < lco || lco === lci;
     const m = { occ: [], stay };
     const inH = ['in', 'out'].includes(l.stay) || (!l.stay && ['in', 'out'].includes(b.stay)); // checked in at Optima → no RES (owner, Dec 2)
-    if (day === (l.ci || b.ci) && !inH) m.occ.push('res'); if (b.co && day === b.co && b.co !== b.ci) m.occ.push('co');
+    if (day === lci && !inH) m.occ.push('res'); if (lco && day === lco && lco !== lci) m.occ.push('co');
     if (stay) {
       if (bkIsCom(b)) m.bk = true; if (grp) m.grp = true; if (BK_TWIN.test(cm)) m.twin = true; if (BK_COT.test(cm)) m.cot = true; if (BK_VIP.test(cm) || l.vip) m.vip = true;
       const p = +l.people || 0; if (p > 0 && p < 30) m.pax = p;
@@ -2296,12 +2299,23 @@ async function bkHkMark(h, day, id, nb, ob) {
 }
 async function bkHkAll(h, day) {
   const q = await db.collection('bookings').where('hotel', '==', h).get(); let n = 0;
-  for (const d of q.docs) { const b = d.data() || {}; if (Object.keys(bkMarks(b, day)).length) n += await bkHkMark(h, day, d.id, b, null); }
+  for (const d of q.docs) { const b = d.data() || {};
+    if (b.optMissing) { const was = { ...b, optMissing: null }; if (Object.keys(bkMarks(was, day)).length) n += await bkHkMark(h, day, d.id, b, was); continue; } // take its marks off
+    if (Object.keys(bkMarks(b, day)).length) n += await bkHkMark(h, day, d.id, b, null); }
   return n;
 }
+// one-off resync (Dec 28): optimaJobs/{id} {kind:'hkresync'} → Seven Seas missing sweep + every hotel's booking marks for the board's day and the next
+exports.optimaJob = trig('optimaJobs/{id}').onCreate(async (snap) => {
+  const j = snap.data() || {}; if (j.kind !== 'hkresync') return; const out = {};
+  try { out.miss = await require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok })._t.missSweep('sevenseas', true); } catch (e) { out.missErr = e.message; }
+  for (const d of (await db.collection('hotels').get()).docs) { const h = d.id; let day = ilDate(new Date());
+    try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}
+    try { out[h] = [await bkHkAll(h, day), await bkHkAll(h, addDaysIso(day, 1))]; } catch (e) { out[h] = e.message; } }
+  await snap.ref.set({ done: Date.now(), out }, { merge: true });
+});
 exports.onBookingHk = trig('bookings/{id}').onWrite(async (ch, ctx) => {
   const a = ch.after.exists ? ch.after.data() : null, b = ch.before.exists ? ch.before.data() : null;
-  const sig = (x) => x ? JSON.stringify([x.status, x.ci, x.co, x.channel, x.comment || '', x.guest || '', x.group || '', x.stay || '', (x.rooms || []).map((r) => [r.room || '', +r.people || 0, !!r.vip, r.stay || '', r.ci || ''])]) : '';
+  const sig = (x) => x ? JSON.stringify([x.status, !!x.optMissing, x.ci, x.co, x.channel, x.comment || '', x.guest || '', x.group || '', x.stay || '', (x.rooms || []).map((r) => [r.room || '', +r.people || 0, !!r.vip, r.stay || '', r.ci || '', r.co || ''])]) : '';
   if (sig(a) === sig(b)) return;
   const h = (a && a.hotel) || (b && b.hotel); if (!h) return;
   let day = ilDate(new Date()); try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}
@@ -2342,15 +2356,20 @@ async function tenDaysCalc(h, hotelName, today, len) {
   const bq = await db.collection('bookings').where('hotel', '==', h).get();
   // Optima group names present in the bookings: a group linked to one of them is already counted line by line (Dec 9, double count fix)
   const gN = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), optGrp = new Map();
-  bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled' && b.ci) { const k = gN(b.group); if (!optGrp.has(k)) optGrp.set(k, []); optGrp.get(k).push([b.ci, b.co || isoAdd(b.ci, 1)]); } });
+  bq.forEach((x) => { const b = x.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled' && !b.optMissing && b.ci) { const k = gN(b.group); if (!optGrp.has(k)) optGrp.set(k, []); optGrp.get(k).push([b.ci, b.co || isoAdd(b.ci, 1)]); } });
   // Dec 10 (owner): a group whose Optima code OR name matches Optima group bookings with overlapping dates is skipped (Optima already holds its rooms)
   const optHas = (g) => [g.optimaGroup, g.name].filter(Boolean).some((n) => (optGrp.get(gN(n)) || []).some(([a, z]) => a < (g.co || isoAdd(g.ci, 1)) && g.ci < z));
   // Dec 19 (7EVEN 220 gap): Optima group bookings carry no meal plan, so take it from the app group they belong to (board / dayBoards per night)
   const gqB = await db.collection('groups').where('hotel', '==', h).get(), grpBd = new Map();
   gqB.forEach((x) => { const g = x.data() || {}; if (g.status === 'cancelled') return; const DB = {}; (g.dayBoards || []).forEach((y) => { if (y && y.d) DB[y.d] = tdBoard(y.b); });
     const f = (night) => DB[night] || tdBoard(g.board); [g.optimaGroup, g.name].filter(Boolean).forEach((n) => { const k = gN(n); if (k && !grpBd.has(k)) grpBd.set(k, f); }); });
+  // Dec 28 (owner): a booking from a mail/scan/import that is also in Optima (same number / voucher, or same guest + same dates) counts once — Optima's
+  const optNum = new Set(), optGst = new Set(), gst = (v) => String(v || '').toLowerCase().replace(/[^\p{L}]/gu, '');
+  bq.forEach((x) => { const b = x.data() || {}; if (b.src !== 'optima' || b.status === 'cancelled' || b.optMissing || !b.ci) return;
+    [b.conf, b.voucher].filter(Boolean).forEach((v) => optNum.add(String(v).toLowerCase())); const g = gst(b.guest || ((b.rooms || [])[0] || {}).guest); if (g.length >= 3) optGst.add(g + '|' + b.ci + '|' + b.co); });
+  const dupOpt = (b) => b.src !== 'optima' && ([b.conf, b.voucher].filter(Boolean).some((v) => optNum.has(String(v).toLowerCase())) || (gst(b.guest).length >= 3 && optGst.has(gst(b.guest) + '|' + b.ci + '|' + b.co)));
   bq.forEach((x) => {
-    const b = x.data() || {}; if (b.status === 'cancelled' || !b.ci) return;
+    const b = x.data() || {}; if (b.status === 'cancelled' || b.optMissing || !b.ci || dupOpt(b)) return; // optMissing = left Optima's file (Dec 28)
     const co = b.co || isoAdd(b.ci, 1); if (co <= from || b.ci > days[days.length - 1]) return;
     const gBd = b.src === 'optima' && b.group && !b.board ? grpBd.get(gN(b.group)) : null;
     const lines = (b.rooms || []).length ? b.rooms : [{ type: '', people: +b.people || 0, board: b.board }];
@@ -2377,7 +2396,7 @@ async function tenDaysCalc(h, hotelName, today, len) {
   const held = []; gq.forEach((x) => { const g = x.data() || {}; if (g.status !== 'cancelled' && g.ci && optHas(g)) held.push({ id: x.id, g }); });
   gq.forEach((x) => {
     const g = x.data() || {}; if (!['confirmed', 'option'].includes(g.status) || !g.ci) return;
-    if (optHas(g)) return; // its rooms come from the Optima bookings
+    if (optHas(g) || g.optimaGroup) return; // its rooms come from the Optima bookings (linked to an Optima group code = Optima holds it, Dec 28)
     if (held.some((o) => o.id !== x.id && !(g.dupOk || []).includes(o.id) && !((o.g.dupOk || []).includes(x.id)) && isDup(g, o.g))) return; // likely duplicate of a group Optima holds
     const rooms = +g.rooms || 0, pax = +g.pax || 0, DB = {};
     (g.dayBoards || []).forEach((y) => { if (y && y.d) DB[y.d] = tdBoard(y.b); });
@@ -2719,6 +2738,7 @@ exports.ratesIngest = functions.region(REGION).https.onRequest(async (req, res) 
 // Optima Agent (Nov 27, owner): the Windows agent on the Optima server sends each hotel's bookings (rooms by reservation id, check-in/out) → optima.js
 exports.optimaIngest = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok }).optimaIngest;
 exports.onHkToOptima = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok }).onHkToOptima;
+exports.optimaMissSweep = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok }).optimaMissSweep; // Seven Seas bookings that left Optima's file (Dec 28)
 exports.optimaWatch = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok }).optimaWatch; // owner push when the Optima server stops (Nov 30)
 const gads = require('./gads.js');
 exports.gadsPoll = gads.gadsPoll;

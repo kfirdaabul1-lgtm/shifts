@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=4ea098a7a4"></script>
+<script src="lang.js?v=1fb03ad5d0"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2288,8 +2288,8 @@ function vBk(){bkSub();const F=S.bkF||(S.bkF={h:'all',st:'booked',from:todayISO(
   if(S.bkErr)return wrap(head+`<div class="notice">לא הצלחתי לטעון: ${esc(S.bkErr)}</div>`+foldCard(bkCfgHTML(),'pmsc'));
   const list=Object.entries(S.bks||{}).filter(([,b])=>(F.h==='all'||b.hotel===F.h)&&(F.st==='all'||(b.status||'booked')===F.st)&&(!b.ci||!F.to||b.ci<=F.to)&&(!b.co||!F.from||b.co>=F.from)).sort(([,a],[,b])=>String(a.ci||'').localeCompare(String(b.ci||'')));
   const nights=(a,b)=>a&&b?Math.round((new Date(b)-new Date(a))/864e5):0,dd=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'—';
-  const row=([id,b])=>{const cx=b.status==='cancelled',bs=String(b.board||'').split('/').filter(Boolean),n=nights(b.ci,b.co),types=[...new Set((b.rooms||[]).map(r=>r.type).filter(Boolean))];
-    return `<div class="prow" role="button" tabindex="0" data-act="bkv-open" data-id="${esc(id)}" style="cursor:pointer;${cx?'opacity:.55':''}"><span class="who"><b style="${cx?'text-decoration:line-through':''}">${esc(b.guest||'אורח')}</b>
+  const row=([id,b])=>{const cx=b.status==='cancelled'||!!b.optMissing,bs=String(b.board||'').split('/').filter(Boolean),n=nights(b.ci,b.co),types=[...new Set((b.rooms||[]).map(r=>r.type).filter(Boolean))];
+    return `<div class="prow" role="button" tabindex="0" data-act="bkv-open" data-id="${esc(id)}" style="cursor:pointer;${cx?'opacity:.55':''}"><span class="who"><b style="${cx?'text-decoration:line-through':''}">${esc(b.guest||'אורח')}</b>${b.optMissing?' <span class="pill warn">לא נמצאה ב-Optima</span>':''}
       <small>${b.channel?`<b>${esc(b.channel)}</b> · `:''}${esc(hotelName(b.hotel))} · ${dd(b.ci)}–${dd(b.co)}${n?` (${n} לילות)`:''} · 👤 ${+b.people||0}${(b.rooms||[]).length>1?` · ${(b.rooms||[]).length} חדרים`:''}${types.length?' · '+types.map(esc).join(', '):''}${(b.rooms||[]).some(r=>r.room)?' · 🚪 '+(b.rooms||[]).map(r=>r.room).filter(Boolean).map(esc).join(', '):''}</small></span>
       <span class="actions" style="gap:4px">${bs.map(x=>`<span class="pill" style="background:${(BK_BOARD[x]||['', '#64748B'])[1]};color:#fff">${x}</span>`).join('')}${cx?'<span class="pill">בוטלה</span>':''}</span></div>`};
   const ppl=list.filter(([,b])=>b.status!=='cancelled').reduce((a,[,b])=>a+(+b.people||0),0);
@@ -2315,7 +2315,7 @@ function bkHotelSub(h){S.bkH=S.bkH||{};if(!h)return null;if(!S.live['bkh:'+h]){S
   return S.bkH[h]}
 const bkIsCom=b=>/booking/i.test(String((b&&b.channel)||''));
 function frontBkList(h){const M=bkHotelSub(h);if(!M)return [];const t=todayISO(),tm=addDays(t,1);
-  return Object.entries(M).filter(([,b])=>b.status!=='cancelled'&&b.ci&&b.ci<=tm&&(b.co?b.co>t:b.ci>=t)).sort(([,a],[,b])=>String(a.ci).localeCompare(String(b.ci))||String(a.guest||'').localeCompare(String(b.guest||'')))}
+  return Object.entries(M).filter(([,b])=>b.status!=='cancelled'&&!b.optMissing&&b.ci&&b.ci<=tm&&(b.co?b.co>t:b.ci>=t)).sort(([,a],[,b])=>String(a.ci).localeCompare(String(b.ci))||String(a.guest||'').localeCompare(String(b.guest||'')))}
 const bkMiss=b=>!(b.rooms||[]).length||(b.rooms||[]).some(r=>!r.room);
 function frontBkHTML(h){const all=frontBkList(h);if(!all.length)return '';roomCfgSub(h);const t=todayISO(),F=S.bkAsgF||'todo';
   const todo=all.filter(([,b])=>bkMiss(b)),L=F==='todo'?todo:all;
@@ -4651,7 +4651,7 @@ function vFront(){const hs=modHs('front',scopeHs());if(!hs.length)return wrap(em
   // left = room assignment for bookings + the schedule. 10days is no longer typed here: the server fills it from bookings + groups (tenDaysAuto).
   const t=todayISO(),fCalls=Object.values(callsSub(h)||{}),openCalls=fCalls.filter(c=>c.status==='open'),nHk=openCalls.filter(c=>c.kind!=='pub').length,nPub=openCalls.filter(c=>c.kind==='pub').length;
   const openF=faultsOf(h).filter(([,f])=>f.status!=='done'),cmps=Object.entries(frontCmpSub(h)||{});
-  const BK=bkHotelSub(h)||{},bkL=Object.values(BK).filter(b=>b.status!=='cancelled'),nRooms=b=>Math.max(1,(b.rooms||[]).length);
+  const BK=bkHotelSub(h)||{},bkL=Object.values(BK).filter(b=>b.status!=='cancelled'&&!b.optMissing),nRooms=b=>Math.max(1,(b.rooms||[]).length);
   const gN=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),oG={};bkL.forEach(b=>{if(b.src==='optima'&&b.group&&b.ci)(oG[gN(b.group)]=oG[gN(b.group)]||[]).push([b.ci,b.co||addDays(b.ci,1)])});
   const oHas=g=>[g.optimaGroup,g.name].filter(Boolean).some(n=>(oG[gN(n)]||[]).some(([a,z])=>a<(g.co||addDays(g.ci,1))&&g.ci<z)); // Dec 10: Optima already holds this group's rooms
   const GM=grpFrSub(h)||{},held=Object.entries(GM).filter(([,g])=>g.status!=='cancelled'&&g.ci&&oHas(g)),G=Object.entries(GM).filter(([gid,g])=>['confirmed','option'].includes(g.status)&&g.ci&&!oHas(g)&&!held.some(([oid,o])=>oid!==gid&&!(g.dupOk||[]).includes(oid)&&grpIsDup(g,o))).map(([,g])=>g);

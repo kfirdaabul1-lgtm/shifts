@@ -2308,7 +2308,11 @@ async function bkHkAll(h, day) {
 }
 // one-off resync (Dec 28): optimaJobs/{id} {kind:'hkresync'} → Seven Seas missing sweep + every hotel's booking marks for the board's day and the next
 exports.optimaJob = trig('optimaJobs/{id}').onCreate(async (snap) => {
-  const j = snap.data() || {}; if (j.kind !== 'hkresync') return; const out = {};
+  const j = snap.data() || {}, out = {};
+  if (j.kind === 'cifix') { const O = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok })._t;
+    for (const d of (await db.collection('hotels').get()).docs) { try { out[d.id] = await O.checkinFix(d.id); } catch (e) { out[d.id] = e.message; } }
+    return snap.ref.set({ done: Date.now(), out }, { merge: true }); }
+  if (j.kind !== 'hkresync') return;
   try { out.miss = await require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok })._t.missSweep('sevenseas', true); } catch (e) { out.missErr = e.message; }
   for (const d of (await db.collection('hotels').get()).docs) { const h = d.id; let day = ilDate(new Date());
     try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}

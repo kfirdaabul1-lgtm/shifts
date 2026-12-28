@@ -1,5 +1,7 @@
 name: HK resync
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch:
+    inputs: { kind: { default: 'hkresync' } }
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -12,4 +14,4 @@ jobs:
       - env: { KEY: '${{ secrets.FIREBASE_DEPLOY_KEY }}' }
         run: |
           echo "$KEY" > "$RUNNER_TEMP/key.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/key.json"
-          export NODE_PATH="$PWD/functions/node_modules"; node tools/diag/resync.js; node tools/diag/hkprev.js; rm -f "$RUNNER_TEMP/key.json"
+          export NODE_PATH="$PWD/functions/node_modules"; KIND='${{ inputs.kind }}' node tools/diag/resync.js; [ "${{ inputs.kind }}" = hkresync ] && node tools/diag/hkprev.js || true; rm -f "$RUNNER_TEMP/key.json"

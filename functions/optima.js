@@ -69,7 +69,9 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
     const was = {}; old.forEach((r) => { if (r && r.rid) was[r.rid] = r.stay; });
     // dorm beds are included (owner, Nov 28): in Optima every bed is a room of its own (1011 = dorm 101, bed 1), the same id as the app's bed unit
     const out = lines.filter((r) => r.stay === 'out' && was[r.rid] === 'in' && r.room).map((r) => r.room);
-    return { up, same, gone, out, firstTime };
+    // rooms that checked in (res → in) in this export: the app's housekeeping day shows them as occupied (owner, Dec 28: 109 was VC after check-in)
+    const inn = lines.filter((r) => r.stay === 'in' && r.room && (was[r.rid] === 'res' || (!was[r.rid] && r.ci === ilDate(new Date())))).map((r) => r.room);
+    return { up, same, gone, out, inn, firstTime };
   }
 
   const HK_WIPE = ['pri', 'vip', 'bal', 'wine', 'cot', 'twin', 'trt', 'trtDone', 'trtBy', 'trtByName', 'bk', 'grp', 'pax', 'note', 'noteBy', 'noteAt', 'aliPri', 'bkSrc', 'dnd', 'dndBy'];
@@ -97,6 +99,27 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
     const hn = await hotelName(h);
     await Promise.all(Object.entries(per).map(([u, rs]) => sendTo([u], { title: rs.length > 1 ? 'חדרים התפנו (צ׳ק אאוט)' : 'החדר התפנה (צ׳ק אאוט)', body: `${hn ? hn + ': ' : ''}חדר ${rs.join(', ')} עשה צ׳ק אאוט, אפשר לנקות`, hash: '#hk', tag: 'optco-' + u + '-' + rs.join('-') })));
     return { set };
+  }
+
+  // Optima check-in → the app's housekeeping day (owner, Dec 28): VC/VI → OC (occupied clean), VD → OD (occupied dirty); OOO/OOS/OD/OC stay.
+  // lastBy 'optima' so it is never sent back to Optima (Optima already has it as occupied). The RES mark is removed by onBookingHk (stay in).
+  async function checkinPush(h, rooms, day0) {
+    if (!rooms.length) return { set: [] };
+    const dd = await db.doc('hkday/' + h).get(), day = day0 || (dd.exists && dd.data().date) || ilDate(new Date());
+    const ref = db.doc('hk/' + h + '__' + day), D = (await ref.get()).data() || {}, cl = D.clean || {}, now = Date.now();
+    const to = (v) => (v === 'vc' || v === 'vi') ? 'oc' : v === 'vd' ? 'od' : '';
+    const set = rooms.filter((r) => to(cl[r]));
+    if (set.length) await ref.set({ hotel: h, date: day, updatedAt: now, lastBy: 'optima',
+      clean: Object.fromEntries(set.map((r) => [r, to(cl[r])])), cleanBy: Object.fromEntries(set.map((r) => [r, 'Optima · צ׳ק אין'])), cleanAt: Object.fromEntries(set.map((r) => [r, now])) }, { merge: true });
+    return { set };
+  }
+  // one-off fix: rooms of today's arrivals that are already checked in at Optima but still vacant on the board
+  async function checkinFix(h) {
+    const dd = await db.doc('hkday/' + h).get(), day = (dd.exists && dd.data().date) || ilDate(new Date()), rooms = new Set();
+    const bs = await db.collection('bookings').where('hotel', '==', h).get();
+    bs.forEach((d) => { const b = d.data() || {}; if (b.src !== 'optima' || b.status === 'cancelled' || b.optMissing) return;
+      (b.rooms || []).forEach((r) => { if (r && r.room && r.stay === 'in' && (r.ci || b.ci) === day) rooms.add(String(r.room)); }); });
+    const r = await checkinPush(h, [...rooms], day); return { inHouse: rooms.size, changed: r.set.length };
   }
 
   // ---------- housekeeping, app → Optima ----------
@@ -171,7 +194,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       const st0 = b.full ? ((await db.doc('optimaState/' + hotel).get()).data() || {}) : {};
       if (raw.length > 300) { res.status(400).json({ error: 'too many items' }); return; }
       const win = b.window && iso(b.window.from) && iso(b.window.to) ? { from: b.window.from, to: b.window.to } : null;
-      let saved = 0, skipped = 0, grpTouched = false; const bad = [], outRooms = [], planDays = new Set();
+      let saved = 0, skipped = 0, grpTouched = false; const bad = [], outRooms = [], inRooms = [], planDays = new Set();
       const td = ilDate(new Date(now)), tm = new Date(Date.parse(td + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
       // which board days (today / tomorrow) a booking's room assignment touches — rid:room of live lines staying that day
       const asg = (rooms, d) => (rooms || []).filter((r) => r.stay !== 'cancelled' && (r.ci || '') <= d && (r.co || '') >= d).map((r) => (r.rid || '') + ':' + (r.room || '')).sort().join(',');
@@ -191,10 +214,11 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
           for (const d of [td, tm]) if (asg(cd.rooms, d) !== asg(after, d)) planDays.add(d);
           return m;
         });
-        if (r.skip) skipped++; else { saved++; outRooms.push(...(r.out || [])); if (it.group || r.grp) grpTouched = true; }
+        if (r.skip) skipped++; else { saved++; outRooms.push(...(r.out || [])); inRooms.push(...(r.inn || [])); if (it.group || r.grp) grpTouched = true; }
       }
       await db.doc('optimaState/' + hotel).set({ hotelId: hid, lastAt: now, lastSnap: snap, lastItems: raw.length, lastSaved: saved, lastBad: bad.length, ...(b.full ? { fullAt: now, ...(st0.fullSnap !== snap ? { fullSnap: snap, fullStart: now, ...(win ? { fullWin: win } : {}) } : {}) } : {}) }, { merge: true });
       try { await checkoutPush(hid, [...new Set(outRooms)]); } catch (e) { console.warn('optima checkout push', e.message); }
+      try { await checkinPush(hid, [...new Set(inRooms)].filter((r) => !outRooms.includes(r))); } catch (e) { console.warn('optima checkin', e.message); }
       await db.doc('optimaLive/' + hid).set({ at: now, hotel: hotel });
       // room assignment for today/tomorrow changed → Aliana rebuilds the housekeeping plan (opsHkPlanConfirm reacts to optReq)
       for (const d of planDays) { try { await db.doc('hkPlan/' + hid + '__' + d).set({ hotel: hid, date: d, optReq: now }, { merge: true }); } catch (e) { console.warn('hkPlan optReq', e.message); } }
@@ -260,5 +284,5 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
     const cfg = (await db.doc('optimacfg/main').get()).data() || {}; if (!cfg.on) return;
     for (const sh of (Array.isArray(cfg.missMark) ? cfg.missMark : ['sevenseas']).filter((x) => HOTEL_ID[x])) { try { await missSweep(sh); } catch (e) { console.error('missSweep', sh, e.message); } }
   });
-  return { optimaIngest, onHkToOptima, optimaWatch, optimaMissSweep, _t: { missSweep, merge, cleanItem, hkQueueJobs, optUnit, watchKind } };
+  return { optimaIngest, onHkToOptima, optimaWatch, optimaMissSweep, _t: { missSweep, checkinFix, merge, cleanItem, hkQueueJobs, optUnit, watchKind } };
 };

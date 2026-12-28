@@ -48,9 +48,11 @@ const live = (b) => b.status !== 'cancelled' && b.ci;
       if (n || k) { dup.add(x.id); why[n ? 'num' : 'guest']++; srcs[x.b.by || x.b.src || '?'] = (srcs[x.b.by || x.b.src || '?'] || 0) + 1; }
     });
     const dupFut = [...dup].filter((id) => ov(B.find((x) => x.id === id).b)).length;
-    const gq = await db.collection('groups').where('hotel', '==', hid).get(); let lg = 0, lgRooms = 0;
-    gq.forEach((d) => { const g = d.data() || {}; if (['confirmed', 'option'].includes(g.status) && g.optimaGroup && (g.co || g.ci) >= wf && g.ci <= wt) { lg++; lgRooms += +g.rooms || 0; } });
-    note(sh + ' fix2', JSON.stringify({ dupBookings: dup.size, inWindow: dupFut, by: why, from: srcs, linkedGroupsAhead: lg, theirRooms: lgRooms }));
+    const gq = await db.collection('groups').where('hotel', '==', hid).get(); let lg = 0, lgRooms = 0, lgAll = 0;
+    const og = new Map(); B.forEach((x) => { const b = x.b; if (b.src === 'optima' && b.group && live(b) && !miss.has(x.id)) { const k = gN(b.group); if (!og.has(k)) og.set(k, []); og.get(k).push([b.ci, b.co || isoAdd(b.ci, 1)]); } });
+    const has = (g) => [g.optimaGroup, g.name].filter(Boolean).some((n) => (og.get(gN(n)) || []).some(([a, z]) => a < (g.co || isoAdd(g.ci, 1)) && g.ci < z));
+    gq.forEach((d) => { const g = d.data() || {}; if (['confirmed', 'option'].includes(g.status) && g.optimaGroup && (g.co || g.ci) >= isoAdd(today, -1) && g.ci <= isoAdd(today, 10)) { lgAll++; if (!has(g)) { lg++; lgRooms += +g.rooms || 0; } } });
+    note(sh + ' fix2', sh + ' ' + JSON.stringify({ dupBookings: dup.size, inWindow: dupFut, by: why, from: srcs, linkedNext10: lgAll, linkedStillCounted: lg, theirRooms: lgRooms }));
     if (!fc) { note(sh + ' 220', 'no forecast'); continue; }
     const RN = { arr: 'arrivals', dep: 'departures', occ: 'occupied', gst: 'total guests', bf: 'breakfast mdr', dn: 'dinner mdr' }, rows = {};
     Object.entries(fc.rows || {}).forEach(([k, v]) => { rows[String(k).trim().toLowerCase()] = v; });
@@ -64,6 +66,6 @@ const live = (b) => b.status !== 'cancelled' && b.ci;
       lines.push(d.slice(5) + ' ' + parts.join(' ')); });
     note(`${sh} 220 from ${fc.start} (Optima|now/fix1/fix1+2)`, lines.slice(0, 5).join(' ;; '));
     note(`${sh} 220 cont.`, lines.slice(5).join(' ;; '));
-    note(`${sh} total abs gap`, JSON.stringify(tot) + ' · file ' + (fc.at ? new Date(fc.at).toISOString() : '?'));
+    note(`${sh} total abs gap`, sh + ' ' + JSON.stringify(tot) + ' · file ' + (fc.at ? new Date(fc.at).toISOString() : '?'));
   }
 })().catch((e) => { console.log('::error title=prev::' + e.message); process.exit(1); });

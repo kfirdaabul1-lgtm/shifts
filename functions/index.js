@@ -2299,7 +2299,9 @@ async function bkHkMark(h, day, id, nb, ob) {
 }
 async function bkHkAll(h, day) {
   const q = await db.collection('bookings').where('hotel', '==', h).get(); let n = 0;
-  for (const d of q.docs) { const b = d.data() || {};
+  // bookings that left Optima take their marks off FIRST, then the live ones put theirs (a removed RES must not wipe a live booking's RES in the same room, Dec 28)
+  const docs = [...q.docs].sort((x, y) => (y.data().optMissing ? 1 : 0) - (x.data().optMissing ? 1 : 0));
+  for (const d of docs) { const b = d.data() || {};
     if (b.optMissing) { const was = { ...b, optMissing: null }; if (Object.keys(bkMarks(was, day)).length) n += await bkHkMark(h, day, d.id, b, was); continue; } // take its marks off
     if (Object.keys(bkMarks(b, day)).length) n += await bkHkMark(h, day, d.id, b, null); }
   return n;

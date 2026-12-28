@@ -85,7 +85,7 @@ function startGame(mode,idx){
   const c=V();for(const u of G.gnd)c.add(u.pos);c.multiplyScalar(1/G.gnd.length);ax=c.x;az=c.z;
   sx=clamp(ax-2500,-2600,2600);sz=clamp(az+(az>0?-1500:1500),-3000,3000);if(M.zone==='sea'){sx=ax+2300;}}
  const h0=Math.atan2(ax-sx,az-sz),fx=Math.sin(h0),fz=Math.cos(h0);
- me.pos.set(sx,Math.max(650,height(sx,sz)+450),sz);me.h=h0;me.thr=.6;setThr(.6);
+ me.pos.set(sx,Math.max(650,height(sx,sz)+450),sz);me.h=h0;
  K.wing.forEach((t,i)=>{const j=new Jet(t,0,.55,false),side=i%2?1:-1;j.pos.set(sx+fz*side*(70+40*i)-fx*(50+30*i),me.pos.y+rnd(-30,60),sz-fx*side*(70+40*i)-fz*(50+30*i));j.h=h0;G.jets.push(j);});
  K.foes.forEach((t,i)=>{const ace=i<(M.ace||0);const j=new Jet(t,1,ace?.95:M.sk,false);j.ace=ace;if(ace){j.hp=j.maxhp=220;j.msl=8;j.flr=8;}
   const d=M.g?3300:2100+rnd(0,700);j.pos.set(sx+fx*d+rnd(-600,600),Math.max(650+rnd(-120,260),height(sx+fx*d,sz+fz*d)+500),sz+fz*d+rnd(-300,300));j.h=h0+Math.PI;G.jets.push(j);});
@@ -177,8 +177,7 @@ function player(j,dt){
  let x=IN.x,y=IN.y;const k=IN.keys;
  if(k.ArrowLeft)x=-1;if(k.ArrowRight)x=1;if(k.ArrowUp)y=1;if(k.ArrowDown)y=-1;
  if(SAVE.inv)y=-y;
- const boost=IN.boost||k.Shift;
- if(k.w)setThr(j.thr+dt*.6);if(k.s)setThr(j.thr-dt*.6);
+ const boost=IN.boost||k.Shift, brake=IN.brake||k.z;
  /* the airframe has weight: stick movements build up and die away */
  j.ix=lerp(j.ix,x,Math.min(1,dt*6));j.iy=lerp(j.iy,y,Math.min(1,dt*6));x=j.ix;const rawY=y;y=j.iy;
  let rate=j.P.turn*clamp(1+(1-j.sp/j.P.spd)*.55,.82,1.32)*(G.off?1.75:1);
@@ -187,7 +186,7 @@ function player(j,dt){
  if(!rawY&&!G.off)j.p*=1-dt*.5;
  j.p=clamp(j.p,-1.35,1.35);
  j.bank=lerp(j.bank,x*1.45,Math.min(1,dt*5));
- let want=j.P.spd*(boost?1.55:thrMul(j.thr));
+ let want=j.P.spd*(boost?1.55:brake?.55:1);
  if(G.off){want*=1-Math.min(.35,Math.abs(x)*.2+Math.abs(y)*.2);want-=Math.sin(j.p)*55;}
  j.sp=lerp(j.sp,want,dt*(G.off?.7:1.1));
  /* stay in the arena */
@@ -195,8 +194,7 @@ function player(j,dt){
  if(j.pos.y>2400)j.p=Math.min(j.p,-.1);
  /* targeting */
  const d=j.dir();
- if(!j.tgt||j.tgt.dead){let b=null,bs=1e9;for(const e of foes()){const r=e.pos.clone().sub(j.pos);const s=d.angleTo(r)*900+r.length()*.4;if(s<bs){bs=s;b=e;}}j.tgt=b;j.lock=0;}
- if(j.tgt!==j.lastTgt){autoSelect(j);j.lastTgt=j.tgt;}
+ if(!j.tgt||j.tgt.dead){let b=null,bs=1e9;const all=foes(),ok=all.filter(e=>fits(j.sel,e));for(const e of ok.length?ok:all){const r=e.pos.clone().sub(j.pos);const s=d.angleTo(r)*900+r.length()*.4;if(s<bs){bs=s;b=e;}}j.tgt=b;j.lock=0;}
  const w=WPN[j.sel];
  if(j.tgt&&j.sel!=='bomb'&&fits(j.sel,j.tgt)&&j.ammo[j.sel]>0){const r=j.tgt.pos.clone().sub(j.pos),L=r.length(),a=d.angleTo(r);
   const was=j.lock>=1;
@@ -213,8 +211,6 @@ function player(j,dt){
  if(j.flr<=0){j.flrT2=(j.flrT2||18)-dt;if(j.flrT2<=0){j.flr=4;j.flrT2=0;say('חימוש מחדש: נורים');}}
 }
 const fits=(w,t)=>w==='agm'?!!t.ground:w==='bomb'?!!t.ground:!t.ground;
-function autoSelect(j){const t=j.tgt;if(!t)return;if(fits(j.sel,t)&&j.ammo[j.sel]>0)return;
- const far=t.pos.distanceTo(j.pos)>1300;const order=t.ground?['agm','bomb']:far?['rad','ir']:['ir','rad'];const w=order.find(w=>j.ammo[w]>0);if(w){j.sel=w;j.lock=0;}}
 function ers(dt){ /* assistance rings: a path to the target's six o'clock */
  const me=G.me,t=me.tgt;G.gateT-=dt;
  for(let i=G.gates.length-1;i>=0;i--){const g=G.gates[i];g.userData.t-=dt;
@@ -314,8 +310,11 @@ let wSig='';
 function updateWeapons(){const me=G.me,sig=me.sel+WKEYS.map(w=>me.ammo[w]).join();if(sig===wSig)return;wSig=sig;
  for(const w of WKEYS){const b=$('w_'+w);b.style.display=G.load[w]?'':'none';b.classList.toggle('on',me.sel===w);b.innerHTML=WPN[w].short+'<b>'+me.ammo[w]+'</b>';}
  $('bMsl').innerHTML=me.sel==='bomb'?'הטל<br>פצצה':'שגר<br>'+WPN[me.sel].short;}
-function selectWeapon(w){const me=G.me;if(!G.load[w])return;me.sel=w;me.lock=0;me.lastTgt=me.tgt;
- if(me.tgt&&!fits(w,me.tgt)){const l=foes().filter(t=>fits(w,t)).sort((a,b)=>a.pos.distanceTo(me.pos)-b.pos.distanceTo(me.pos));if(l.length){me.tgt=me.lastTgt=l[0];}else say('אין מטרה מתאימה ל'+WPN[w].name);}}
+function selectWeapon(w){const me=G.me;if(!G.load[w])return;me.sel=w;me.lock=0;
+ if(me.tgt&&!fits(w,me.tgt)){const l=foes().filter(t=>fits(w,t)).sort((a,b)=>a.pos.distanceTo(me.pos)-b.pos.distanceTo(me.pos));if(l.length)me.tgt=l[0];}
+ say(WPN[w].name+' · '+me.ammo[w]);sfx.beep(700,.05,.07);}
+/* the switch button walks through the weapons that were loaded */
+function nextWeapon(){const l=WKEYS.filter(w=>G.load[w]);if(!l.length)return;selectWeapon(l[(l.indexOf(G.me.sel)+1)%l.length]);}
 function drawHud(){
  H.setTransform(DPR,0,0,DPR,0,0);H.clearRect(0,0,W,HH); cam.updateMatrixWorld();
  {const q=proj(cam.position.clone().addScaledVector(SUN,1000));
@@ -387,28 +386,22 @@ function drawHud(){
 
 /* ---------- input ---------- */
 const stick={on:false,id:null,x0:0,y0:0};
-$('touch').addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||e.target.closest('#thr')||e.clientX>innerWidth*.6||stick.on)return;IN.used=true;stick.on=true;stick.id=e.pointerId;stick.x0=e.clientX;stick.y0=e.clientY;try{$('touch').setPointerCapture(e.pointerId)}catch(_){}});
+$('touch').addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||e.clientX>innerWidth*.6||stick.on)return;IN.used=true;stick.on=true;stick.id=e.pointerId;stick.x0=e.clientX;stick.y0=e.clientY;try{$('touch').setPointerCapture(e.pointerId)}catch(_){}});
 $('touch').addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let x=(e.clientX-stick.x0)/56,y=(stick.y0-e.clientY)/56;const L=Math.hypot(x,y);if(L>1){x/=L;y/=L;}IN.x=x;IN.y=y;});
 const drop=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;IN.x=IN.y=0;}};
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 function hold(id,key){const b=$(id);const set=v=>e=>{e.preventDefault();IN[key]=v;b.classList.toggle('on',v);if(v)try{b.setPointerCapture(e.pointerId)}catch(_){}};
  b.addEventListener('pointerdown',set(true));b.addEventListener('pointerup',set(false));b.addEventListener('pointercancel',set(false));b.addEventListener('lostpointercapture',set(false));}
-hold('bFire','fire');hold('bBoost','boost');
-const thrMul=t=>t<.6?.4+t:1+(t-.6);
-function setThr(t){t=clamp(t,0,1);if(G&&G.me)G.me.thr=t;$('thrF').style.height=t*100+'%';$('thrK').style.bottom=t*100+'%';$('thrV').textContent=G&&G.me?Math.round(G.me.P.spd*thrMul(t)*3.6):'';}
-{const el=$('thr'),tr=$('thrT');let id=null;const at=e=>{const b=tr.getBoundingClientRect();setThr((b.bottom-e.clientY)/b.height);};
- el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}at(e);});
- el.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e);});
- const up=e=>{if(e.pointerId===id)id=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);}
+hold('bFire','fire');hold('bBoost','boost');hold('bBrake','brake');
 const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(G&&!G.done&&!G.me.dead)fn();});
 function missileBtn(){const me=G.me;if(me.sel==='bomb')return dropBomb(me);
- if(!me.ammo[me.sel])return say('אין '+WPN[me.sel].name);if(!me.tgt||!fits(me.sel,me.tgt))return say('אין מטרה מתאימה ל'+WPN[me.sel].name);if(me.lock<1)return say('אין נעילה · כוון אל המטרה');fireMissile(me,me.tgt,me.sel);}
+ if(!me.ammo[me.sel])return say('נגמר '+WPN[me.sel].name+' · לחץ "החלף נשק"');if(!me.tgt||!fits(me.sel,me.tgt))return say('אין מטרה מתאימה ל'+WPN[me.sel].name);if(me.lock<1)return say('אין נעילה · כוון אל המטרה');fireMissile(me,me.tgt,me.sel);}
 function offBtn(){G.off=!G.off;$('bOff').classList.toggle('on',G.off);say(G.off?'תמרון: פניות חדות, המטוס מחליק':'חזרה לטיסה רגילה');}
 function tgtBtn(){const me=G.me,l=foes().sort((a,b)=>a.pos.distanceTo(me.pos)-b.pos.distanceTo(me.pos));if(!l.length)return;me.tgt=l[(l.indexOf(me.tgt)+1)%l.length];me.lock=0;G.gateT=0;}
 function wingBtn(){G.wing=G.wing==='attack'?'cover':'attack';for(const j of G.jets)j.think=0;say(G.wing==='attack'?'צוות: תקפו את האויב':'צוות: תחפו עליי');}
-tap('bMsl',missileBtn);WKEYS.forEach(w=>tap('w_'+w,()=>selectWeapon(w)));tap('bFlr',()=>dropFlares(G.me));tap('bOff',offBtn);tap('bTgt',tgtBtn);tap('bWing',wingBtn);
+tap('bMsl',missileBtn);tap('bSw',nextWeapon);WKEYS.forEach(w=>tap('w_'+w,()=>selectWeapon(w)));tap('bFlr',()=>dropFlares(G.me));tap('bOff',offBtn);tap('bTgt',tgtBtn);tap('bWing',wingBtn);
 $('bPause').addEventListener('pointerdown',e=>{e.preventDefault();if(G&&!G.done){G.paused=true;pauseMenu();}});
-addEventListener('keydown',e=>{IN.keys[e.key]=true;if(!G||G.done||e.repeat)return;if(e.key==='x')missileBtn();if(e.key>='1'&&e.key<='4')selectWeapon(WKEYS[e.key-1]);if(e.key==='c')dropFlares(G.me);if(e.key==='v')offBtn();if(e.key==='t')tgtBtn();});
+addEventListener('keydown',e=>{IN.keys[e.key]=true;if(!G||G.done||e.repeat)return;if(e.key==='x')missileBtn();if(e.key==='q')nextWeapon();if(e.key>='1'&&e.key<='4')selectWeapon(WKEYS[e.key-1]);if(e.key==='c')dropFlares(G.me);if(e.key==='v')offBtn();if(e.key==='t')tgtBtn();});
 addEventListener('keyup',e=>{IN.keys[e.key]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done&&!G.paused){G.paused=true;pauseMenu();}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -436,7 +429,7 @@ function drawHome(){
   free:()=>`<p>קרב אוויר</p><div class="row">${[1,2,4,6].map(n=>`<button data-f="${n}">${n} על ${n}</button>`).join('')}</div>
    <p>תקיפת קרקע</p><div class="row">${['מערך נ״מ','שדה תעופה','צי אויב','מפקדה','שיירה'].map((n,i)=>`<button data-g="${i}">${n}</button>`).join('')}</div>`,
   set:()=>`<div class="row"><button data-a>עזרת טיסה: ${SAVE.assist?'פועלת':'כבויה'}</button><button data-i>${SAVE.inv?'גרירה למטה = עלייה':'גרירה למעלה = עלייה'}</button><button data-s>צליל: ${SAVE.mute?'כבוי':'פועל'}</button></div>
-   <p class="how">גוררים בצד שמאל כדי לטוס. המצערת בקצה השמאלי קובעת מהירות. מחזיקים את המטרה מול המטוס עד "נעול" ויורים טיל. "פצצה" נופלת בעיגול הצהוב. טסים נמוך כדי לחמוק ממכ״ם. כשטיל רודף אחריך לוחצים "נורים".</p>
+   <p class="how">גוררים בצד שמאל כדי לטוס. "מבער" מאיץ ו"בלם" מאט. "שגר" יורה את הנשק שבחרת, ו"החלף נשק" עובר לנשק הבא. מחזיקים את המטרה מול המטוס עד "נעול" ויורים טיל. "פצצה" נופלת בעיגול הצהוב. טסים נמוך כדי לחמוק ממכ״ם. כשטיל רודף אחריך לוחצים "נורים".</p>
    <p class="credit">דגמי המטוסים מפרויקט FlightGear, ברישיון GPL · <a href="models/CREDITS.txt">קרדיטים</a></p>`};
  show(`<div class="hd"><h1>שליטי השמיים</h1><p>${PLANES.length} מטוסי קרב</p></div><div class="sp"></div>
   <div class="panel card"><div class="tabs">${[['plane','מטוס'],['camp','קמפיין'],['free','קרב חופשי'],['set','הגדרות']].map(([k,n])=>`<button data-t="${k}" class="${k===TAB?'on':''}">${n}</button>`).join('')}</div>

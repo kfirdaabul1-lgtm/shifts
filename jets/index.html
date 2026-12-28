@@ -19,8 +19,10 @@ button.on{background:#1d6fb8;border-color:#9fe0ff}
 button.go{background:#c8572b;border-color:#ffb08a;font-size:18px;padding:13px 30px}
 #touch{position:fixed;inset:0;z-index:2;display:none;direction:ltr}
 #touch button{position:absolute;border-radius:50%;width:66px;height:66px;font-size:12px;padding:0;line-height:1.15}
-#bFire{right:calc(16px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important;background:#7a2a1acc!important;font-size:15px!important}
-#bMsl{right:calc(116px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:76px!important;height:76px!important}
+#bMsl{right:calc(16px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important;background:#7a2a1acc!important;font-size:15px!important}
+#bFire{right:calc(116px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:76px!important;height:76px!important}
+#bSw{right:calc(112px + env(safe-area-inset-right));bottom:calc(192px + env(safe-area-inset-bottom));width:70px!important;height:70px!important;background:#1d6fb8dd!important;border-color:#9fe0ff!important}
+#bBrake{left:calc(14px + env(safe-area-inset-left));bottom:calc(82px + env(safe-area-inset-bottom))}
 #bFlr{right:calc(30px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom))}
 #bBoost{right:calc(110px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom))}
 #bOff{right:calc(186px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom))}
@@ -29,14 +31,9 @@ button.go{background:#c8572b;border-color:#ffb08a;font-size:18px;padding:13px 30
 #touch #wbar button{position:static;width:58px;height:40px;border-radius:9px;font-size:11px}
 #wbar b{display:block;font-size:14px;line-height:1.1;color:#ffe27a}
 #touch #wbar button.on{background:#1d6fb8;border-color:#fff}
-#thr{position:absolute;left:calc(6px + env(safe-area-inset-left));top:calc(170px + env(safe-area-inset-top));bottom:calc(78px + env(safe-area-inset-bottom));width:50px;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:none;direction:rtl}
-#thr span{font-size:11px;font-weight:800;text-shadow:0 1px 3px #000;line-height:1}
-#thrT{position:relative;flex:1;width:16px;border-radius:9px;background:#0d1b2acc;border:1px solid #7fd4ff66}
-#thrF{position:absolute;left:0;right:0;bottom:0;border-radius:9px;background:linear-gradient(#ffb24a,#2f8fe0)}
-#thrK{position:absolute;left:-13px;width:40px;height:18px;margin-bottom:-9px;border-radius:6px;background:#e8f4ff;box-shadow:0 2px 8px #000a}
 #bWing{left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:56px!important;height:56px!important}
 #bPause{left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);width:40px!important;height:40px!important}
-@media (orientation:portrait){#bBoost{bottom:calc(124px + env(safe-area-inset-bottom))}#thr{top:auto;height:240px;bottom:calc(86px + env(safe-area-inset-bottom))}#wbar{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(206px + env(safe-area-inset-bottom))}#touch #wbar button{width:56px}}
+@media (orientation:portrait){#bBoost{bottom:calc(124px + env(safe-area-inset-bottom))}#wbar{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(272px + env(safe-area-inset-bottom))}#touch #wbar button{width:56px}}
 #menu{position:fixed;inset:0;z-index:3;overflow:hidden;background:linear-gradient(#0b131c00,#0b131c22 34%,#0b131ccc 75%);padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));text-align:center}
 #menu .box{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
 .box>*{width:100%;max-width:520px;flex-shrink:0}
@@ -60,7 +57,6 @@ p{font-size:13px;line-height:1.45;text-shadow:0 1px 4px #000}
 .grid button:disabled{opacity:.3}
 .how{font-size:12px}
 .credit{opacity:.6;font-size:11px}.credit a{color:#9fd8ff}
-#touch #bMsl{font-size:13px}
 .arm p{margin-bottom:4px}.presets button{flex:1;padding:5px 0;font-size:12px}
 .wl{display:grid;grid-template-columns:1fr 40px 34px 40px;align-items:center;gap:6px;margin-top:5px;text-align:right;font-size:13px}
 .wl button{padding:3px 0;font-size:17px}.wl b{text-align:center;font-size:16px;color:#ffe27a}.wl.off{grid-template-columns:1fr auto;opacity:.45}
@@ -79,7 +75,7 @@ p{font-size:13px;line-height:1.45;text-shadow:0 1px 4px #000}
 <canvas id="c3"></canvas><div id="vig"></div><canvas id="hud"></canvas>
 <div id="touch">
 <button id="bFire">תותח</button><button id="bMsl">טיל</button><button id="bFlr">נורים</button><button id="bBoost">מבער</button>
-<button id="bOff">תמרון</button><button id="bTgt">מטרה</button><div id="thr"><span id="thrV"></span><div id="thrT"><i id="thrF"></i><b id="thrK"></b></div><span>מצערת</span></div><div id="wbar"><button id="w_rad"></button><button id="w_ir"></button><button id="w_agm"></button><button id="w_bomb"></button></div><button id="bWing">צוות</button><button id="bPause">II</button>
+<button id="bOff">תמרון</button><button id="bTgt">מטרה</button><button id="bSw">החלף<br>נשק</button><button id="bBrake">בלם</button><div id="wbar"><button id="w_rad"></button><button id="w_ir"></button><button id="w_agm"></button><button id="w_bomb"></button></div><button id="bWing">צוות</button><button id="bPause">II</button>
 </div>
 <div id="menu"></div>
 <script src="three.min.js"></script>

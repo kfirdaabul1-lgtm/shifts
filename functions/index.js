@@ -2876,6 +2876,7 @@ exports.waDoc = functions.region(REGION).runWith({ timeoutSeconds: 60, memory: '
 // Blog / SEO agent (Nov 21): weekly drafts → owner approval → WordPress. Off until agentcfg/blog.enabled === true.
 const blogAgent = require('./agent-blog.js');
 exports.blogWeekly = blogAgent.blogWeekly;
+exports.blogFill = blogAgent.blogFill;
 exports.blogMonthly = blogAgent.blogMonthly;
 exports.blogPublish = blogAgent.blogPublish;
 exports.blogRunNow = blogAgent.blogRunNow;

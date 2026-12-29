@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seven">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="lang.js?v=1fb03ad5d0"></script>
+<script src="lang.js?v=daaf090af9"></script>
 <title>Seven Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5738,8 +5738,8 @@ function sheetGTerms(){const c=(S.camps||{})[S.sheet.id]||{},key=(c.gadsId||'')+
    <p class="muted" style="font-size:.78rem">עודכן ${d.at?new Date(d.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):''}. גוגל מסתירה חלק ממונחי החיפוש שיש להם מעט חיפושים, ולכן הסכום כאן יכול להיות נמוך מסך הקמפיין.</p>`)+
    `<div class="actions"><button class="btn" data-act="close">סגירה</button></div>`}
 // ---------- blog / SEO agent Gili (owner, Nov 21): drafts to approve, edit, reject + WordPress connections. Owner only; inside the social media page ----------
-const BLOG_ST={draft:['מוכן לאישור','#E6F1FB','#0C447C'],needs_fix:['הערות בדיקה','#FAEEDA','#633806'],approved:['נשלח לאתר…','#EAF3DE','#27500A'],published:['פורסם','#EAF3DE','#27500A'],approved_manual:['אושר · להעתקה ידנית','#EAF3DE','#27500A'],failed:['הפרסום נכשל','#FCEBEB','#791F1F'],rejected:['נדחה','#F1EFE8','#444441']};
-const BLOG_F=[['wait','מחכים לי',s=>s==='draft'||s==='needs_fix'],['pub','אושרו ופורסמו',s=>['approved','published','approved_manual'].includes(s)],['fail','נכשלו',s=>s==='failed'],['rej','נדחו',s=>s==='rejected'],['all','הכול',()=>true]];
+const BLOG_ST={draft:['מוכן לאישור','#E6F1FB','#0C447C'],needs_fix:['הערות בדיקה','#FAEEDA','#633806'],approved:['אושר · מתרגם ומכניס לתור…','#EAF3DE','#27500A'],scheduled:['מאושר · בתור לפרסום','#EAF3DE','#27500A'],published:['פורסם','#EAF3DE','#27500A'],approved_manual:['אושר · להעתקה ידנית','#EAF3DE','#27500A'],failed:['הפרסום נכשל','#FCEBEB','#791F1F'],rejected:['נדחה','#F1EFE8','#444441']};
+const BLOG_F=[['wait','מחכים לי',s=>s==='draft'||s==='needs_fix'],['q','בתור לפרסום',s=>s==='approved'||s==='scheduled'],['pub','פורסמו',s=>['published','approved_manual'].includes(s)],['fail','נכשלו',s=>s==='failed'],['rej','נדחו',s=>s==='rejected'],['all','הכול',()=>true]];
 const blogPill=s=>{const x=BLOG_ST[s]||[s,'#F1EFE8','#444441'];return `<span class="pill" style="background:${x[1]};color:${x[2]}">${esc(x[0])}</span>`};
 function blogLoad(){if(!S.isOwner)return;liveColl('blogs','blogDrafts');if(S.blogLive)return;S.blogLive=true;
   fdb.doc('agentcfg/blog').onSnapshot(d=>{S.blogA=d.exists?d.data():{};render()},()=>{S.blogA={};render()});

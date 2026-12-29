@@ -21,6 +21,15 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     note('Nag WhatsApp 48h', `sent=${wl.length} ok=${wl.filter((d) => !d.error).length} errors=${[...new Set(wl.map((d) => d.error).filter(Boolean))].slice(0, 3).join(' | ')}`);
   }
   const kind = process.env.KIND;
+  if (kind === 'gili29') { // Dec 29 owner by voice: guest-facing facts for Gili (7seas + Hostel 180)
+    const F = { hq4tapo0a: `\n\n(הבעלים, 29/12)\n- סבן סיז (7SEAS): מלון 3 כוכבים על חוף הים של תל אביב, מתאים למשפחות.\n- 50 חדרים: 30 עם נוף לים ו-20 בלי נוף לים.\n- ארוחת בוקר כל יום; בימי שישי גם ארוחת ערב (לפי ביקוש).\n- ממש על החוף: יוצאים מהכניסה, חוצים את כביש החוף (2–3 נתיבים) במעבר חצייה ומגיעים לים.`,
+      main: `\n\n(הבעלים, 29/12)\n- הוסטל 180: הוסטל ותיק בתל אביב, הייחוד שלו – ממש על הים.\n- כל סוגי החדרים: דורמיטורי (לינה משותפת, חדר של 8, שוכרים מיטה ולא חדר) וחדרים פרטיים מזוג ועד 8 ואפילו 9 אנשים בחדר.\n- מחיר זול, לא מחיר של מלון.\n- החופשה המושלמת למי שרוצה בעיקר להיות בים, או להיות בתל אביב בלי לשלם הרבה.\n- יש מטבח משותף. ארוחת הבוקר מוגשת במלון סבן סיז (7SEAS) שממול.` };
+    for (const [h, blk] of Object.entries(F)) { const r = db.doc('agentKB/blog_' + h), o = String(((await r.get()).data() || {}).text || '');
+      if (o.includes('(הבעלים, 29/12)')) { note('gili29', h + ' already'); continue; }
+      if (o) await r.collection('versions').doc(String(Date.now())).set({ text: o, at: Date.now(), by: 'owner-voice' });
+      await r.set({ text: o + blk, updatedAt: Date.now(), updatedBy: 'owner-voice' }, { merge: true }); note('gili29', h + ' ' + (o + blk).length); }
+    return;
+  }
   if (kind === 'opskb29') { // Dec 29 owner by voice: housekeeping 12 rooms/day, reception 1 clerk up to 50 check-ins, ready rooms by 15:00 + updates to the hotel manager
     const ref = db.doc('agentcfg/ops'), c0 = (await ref.get()).data() || {}, R = c0.ratios || {}, d = R.default || {};
     const po = Array.isArray(c0.pushOnly) ? [...new Set([...c0.pushOnly, 'ready'])] : c0.pushOnly;

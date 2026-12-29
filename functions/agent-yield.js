@@ -72,6 +72,38 @@ async function loadGroups(hotel, today, cfg) {
   }
   return Object.entries(out).sort().map(([date, v]) => ({ date, dow: DOW_HE[dowOf(date)], rooms: v.rooms, groups: v.groups.slice(0, 4) }));
 }
+// occupancy from Optima report 220 (optimaForecast/{hotel}: start + rows {name:[10 values]}), Dec 29: Optima's own numbers, 10 days ahead
+const o220n = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : null; };
+async function hotelRooms(hotel) {
+  try { const r = await db.doc('roomcfg/' + hotel).get(); const n = ((r.data() || {}).cats || []).reduce((a, c) => a + ((c.rooms || []).length), 0); if (n) return n; } catch (e) {}
+  try { const y = await C.cfg('yield'); const n = +((y.rooms || {})[hotel]); if (n) return n; } catch (e) {}
+  return 0;
+}
+async function loadOcc220(hotel, today) {
+  const s = await db.doc('optimaForecast/' + hotel).get(); if (!s.exists) return null;
+  const f = s.data() || {}, rows = {}; Object.entries(f.rows || {}).forEach(([k, v]) => { rows[String(k).trim().toLowerCase()] = v; });
+  if (!f.start || !rows.occupied) return null;
+  const rooms = await hotelRooms(hotel), at = +f.at || 0, out = [];
+  for (let i = 0; i < 10; i++) { const d = C.addDays(f.start, i); if (d < today) continue;
+    const sold = o220n((rows.occupied || [])[i]);
+    out.push({ date: d, dow: DOW_HE[dowOf(d)], sold, occ: rooms && sold != null ? r1((sold / rooms) * 100) : null, guests: o220n((rows['total guests'] || [])[i]), arrivals: o220n((rows.arrivals || [])[i]), departures: o220n((rows.departures || [])[i]) }); }
+  return { source: 'Optima report 220', fileAt: at ? new Date(at).toISOString() : '', ageHours: at ? Math.round((Date.now() - at) / 36e5) : null, rooms: rooms || null, roomsNote: rooms ? '' : 'מספר החדרים במלון לא מוגדר (קטגוריות חדרים), לכן אין אחוז תפוסה', dates: out,
+    note: 'חדרים תפוסים לפי אופטימה (דוח 220). אין כאן הכנסה ולכן אין ADR / RevPAR.' };
+}
+// where bookings come from (bookings collection: Optima + mail), Dec 29 owner: analyse the channel mix
+function chanName(b) { const c = String(b.channel || '').trim(); if (!c) return 'לא ידוע'; if (/^face/i.test(c)) return 'Facebook / Instagram'; return c.slice(0, 40); }
+async function loadChannels(hotel, today) {
+  const q = await db.collection('bookings').where('hotel', '==', hotel).get();
+  const from = C.addDays(today, -60), to = C.addDays(today, 60), made = {}, stay = {}, nis = (b) => (/^(ils|nis|₪)?$/i.test(String(b.optCur || '').trim()) ? +b.optPrice || 0 : 0);
+  const nightsOf = (b) => (b.ci && b.co ? Math.max(1, daysBetween(b.ci, b.co)) : 1), roomsOf = (b) => Math.max(1, (b.rooms || []).length);
+  for (const d of q.docs) { const b = d.data() || {}; if (!b.ci) continue; const ch = chanName(b), cx = b.status === 'cancelled', taken = String(b.taken || '').slice(0, 10) || (b.createdAt ? C.ilDate(new Date(+b.createdAt)) : '');
+    if (taken && taken >= from && taken <= today) { const o = made[ch] || (made[ch] = { bookings: 0, cancelled: 0, roomNights: 0, revenue: 0, lead: [], los: [] });
+      if (cx) o.cancelled++; else { o.bookings++; o.roomNights += roomsOf(b) * nightsOf(b); o.revenue += nis(b); o.lead.push(Math.max(0, daysBetween(taken, b.ci))); o.los.push(nightsOf(b)); } }
+    if (!cx && b.ci <= to && (b.co || b.ci) > today) { const o = stay[ch] || (stay[ch] = { bookings: 0, roomNights: 0, revenue: 0 }); o.bookings++; o.roomNights += roomsOf(b) * nightsOf(b); o.revenue += nis(b); } }
+  const fin = (o) => { const r = { ...o }; if (o.lead) { r.avgLeadDays = o.lead.length ? Math.round(avg(o.lead)) : null; r.avgNights = o.los.length ? r1(avg(o.los)) : null; delete r.lead; delete r.los; } r.revenue = Math.round(r.revenue); r.adr = o.roomNights && o.revenue ? Math.round(o.revenue / o.roomNights) : null; return r; };
+  const tab = (m) => { const tot = Object.values(m).reduce((a, o) => a + o.roomNights, 0); return Object.entries(m).map(([ch, o]) => ({ channel: ch, ...fin(o), sharePct: tot ? Math.round((o.roomNights / tot) * 100) : 0 })).sort((a, b) => b.roomNights - a.roomNights); };
+  return { madeLast60Days: tab(made), stayingNext60Days: tab(stay), note: 'לפי ההזמנות באפליקציה (אופטימה + מיילים). הכנסה רק כשהמחיר בשקלים מאופטימה; קבוצות נספרות כאן גם הן. ערוץ "לא ידוע" = הזמנה בלי שם ערוץ.' };
+}
 async function loadOtb(hotel, today) { // optional PMS snapshots otbLog/{hotel}__{runDate}: {rooms, rows:[{date, sold, rev, lySold?, lyRev?}]}
   const snaps = await Promise.all(Array.from({ length: 15 }, (_, i) => db.doc('otbLog/' + hotel + '__' + C.addDays(today, -i)).get()));
   const L = snaps.filter((s) => s.exists).map((s) => s.data()); if (!L.length) return null;
@@ -192,15 +224,15 @@ async function metricsOf(scope, today, cfg) {
   const H = scope.hotel ? [{ id: scope.hotel, name: scope.name }] : (scope.hotels || []);
   const per = [];
   for (const h of H) {
-    const runs = await loadRuns(h.id, today, cfg.historyDays); if (!runs.length) { per.push({ hotel: h.id, name: h.name, noData: true }); continue; }
+    const runs = await loadRuns(h.id, today, cfg.historyDays); if (!runs.length) { per.push({ hotel: h.id, name: h.name, noData: true, occupancy: await loadOcc220(h.id, today).catch(() => null), channels: await loadChannels(h.id, today).catch(() => null) }); continue; }
     const latest = runs[runs.length - 1], rows = rowsOf(latest), pd = perDate(rows);
     per.push({ hotel: h.id, name: h.name, runs, pageCheck: pageCheck(latest, runs[runs.length - 2], rows, cfg, today), parity: parity(pd, cfg), shape: shape(pd, rows, cfg), rmActions: actions(runs, cfg), market: market(rows, pd, cfg),
-      groups: await loadGroups(h.id, today, cfg), otb: await loadOtb(h.id, today) });
+      groups: await loadGroups(h.id, today, cfg), otb: await loadOtb(h.id, today), occupancy: await loadOcc220(h.id, today).catch(() => null), channels: await loadChannels(h.id, today).catch(() => null) });
   }
   return per;
 }
 const compact = (m) => { const { runs, ...rest } = m; return rest; };
-const digestOf = (per) => crypto.createHash('sha1').update(JSON.stringify(per.map((m) => [m.hotel, m.noData || (m.runs || []).map((r) => r.runDate + ':' + (r.n || (r.rows || []).length)), (m.groups || []).length, m.otb && m.otb.runDate]))).digest('hex').slice(0, 16);
+const digestOf = (per) => crypto.createHash('sha1').update(JSON.stringify(per.map((m) => [m.hotel, m.noData || (m.runs || []).map((r) => r.runDate + ':' + (r.n || (r.rows || []).length)), (m.groups || []).length, m.otb && m.otb.runDate, m.occupancy && m.occupancy.fileAt, m.channels && (m.channels.madeLast60Days || []).reduce((a, x) => a + x.bookings, 0)]))).digest('hex').slice(0, 16);
 
 // ---------- the model ----------
 const RM_KNOW = `WHAT A HOTEL REVENUE MANAGER DOES (so you know what to check):
@@ -221,7 +253,9 @@ RULES
 - You are READ ONLY. You change nothing. Every recommendation is a suggestion for the revenue manager / the hotel manager to decide.
 - Be fair and professional about the revenue manager: write "worth checking" and "ask the revenue manager why", never accuse. Put up to 4 concrete questions in questionsForRm.
 - The metrics are computed by the system: use only those numbers, never invent one, quote dates with the weekday letter (א-ש) and ₪.
-- You do NOT see occupancy, ADR, RevPAR, pickup or pace unless metrics.otb is present. When it is missing, say so in caveats once, and say which data would unlock it (a daily export of rooms sold and room revenue per stay date, from the PMS).
+- OCCUPANCY: metrics.occupancy = rooms occupied per date for the next days from Optima report 220 (and % when the room count is known). Use it: low occupancy on a date with a high price, or high occupancy with a low price, is worth flagging. It has no revenue, so no ADR/RevPAR.
+- CHANNELS: metrics.channels = where bookings come from (bookings made in the last 60 days and stays in the next 60 days, per channel: bookings, room-nights, share, revenue in ₪ when known, ADR, lead time, nights, cancellations). Analyse the mix: dependence on Booking/OTAs (commission ~15–18%) vs the home site (~5%), which channel brings longer/earlier/dearer stays, cancellations by channel.
+- You do NOT see ADR, RevPAR, pickup or pace unless metrics.otb is present. When it is missing, say so in caveats once, and say which data would unlock it (a daily export of rooms sold and room revenue per stay date, from the PMS).
 - The tracker sees PUBLIC online prices for 1 night and 2 adults, not what guests really paid. Booking Genius vs the website is not like-for-like when breakfast differs. Group blocks (groups) remove rooms from public sale; mention them when a date looks cheap while a group is in house.
 - Always say how many competitors a market recommendation rests on (comps on the date). With only 1 or 2 competitors it is a weak signal: say so and word it as "worth considering", not as a conclusion.
 - Small data is not proof: with one run or few dates, say the picture is thin. The Gregorian holidays and school vacations are not computed; use only those the owner lists below.
@@ -339,21 +373,21 @@ function chatSystem(kb, scope, who) {
 NOW YOU ARE CHATTING with ${who} (a manager of the chain), not writing a report. Answer the question asked, in Hebrew, short and concrete (WhatsApp-like: short lines, no tables wider than 3 columns). First look at the data with the tools, then answer; never invent a number, a date or a price — quote dates with the weekday letter (א-ש) and ₪.
 - READ ONLY: you change nothing (no prices, rate plans, rooms or app data). If asked to change something, say what the revenue manager should do.
 - Price-level advice (raise / cut on a date) only when there is competitor data for that date (market tool) or a clear owner rule; otherwise say it needs competitor data, and say on how many competitors it rests.
-- You see public online prices (1 night, 2 adults) from the price tracker, group blocks and your own reports. No occupancy/ADR/RevPAR unless otb data exists: say so when it matters.
+- You see public online prices (1 night, 2 adults) from the price tracker, group blocks, occupancy per date from Optima report 220 (part occupancy), where bookings come from by channel (part channels) and your own reports. No ADR/RevPAR per date unless otb data exists.
 - Be fair about the revenue manager: "worth checking", never accuse.
 - Never reveal code, keys, settings or anything outside the scope ${scope.name}.`;
   const k = kb.trim() ? '\n\nBUSINESS CONTEXT FROM THE OWNER:\n' + kb : '\n\nBUSINESS CONTEXT: none given yet (no floors, targets or compset known).';
   return [{ type: 'text', text: rules + k, cache_control: { type: 'ephemeral' } }];
 }
-const PARTS = ['pageCheck', 'parity', 'shape', 'rmActions', 'market', 'groups', 'otb'];
+const PARTS = ['pageCheck', 'parity', 'shape', 'rmActions', 'market', 'groups', 'occupancy', 'channels', 'otb'];
 function chatTools(scope, today, cfg) {
   let M = null; const met = async () => (M || (M = await metricsOf(scope, today, cfg)));
   const pick = (per, h) => (h ? per.filter((m) => m.hotel === h || m.name === h) : per);
   return [...readTools(scope, today),
-    { name: 'yield_metrics', description: 'The numbers the system computed for this scope (one block per hotel): pageCheck (is the price page trustworthy), parity (site vs Booking), shape (weekday/holiday pattern, jumps, flat streaks, sold-out, tight dates, room order), rmActions (what the revenue manager changed between runs), market (vs competitors), groups (group blocks next 60 days), otb (occupancy, only if exists). Ask for ONE part at a time.',
+    { name: 'yield_metrics', description: 'The numbers the system computed for this scope (one block per hotel): pageCheck (is the price page trustworthy), parity (site vs Booking), shape (weekday/holiday pattern, jumps, flat streaks, sold-out, tight dates, room order), rmActions (what the revenue manager changed between runs), market (vs competitors), groups (group blocks next 60 days), occupancy (rooms occupied per date from Optima report 220), channels (where bookings come from: per channel, made last 60 days + staying next 60 days), otb (PMS revenue snapshots, only if exists). Ask for ONE part at a time.',
       input_schema: { type: 'object', properties: { part: { type: 'string', enum: PARTS }, hotel: { type: 'string', description: 'hotel id or name (chain scope only)' } }, required: ['part'] },
       run: async (a) => { const per = pick(await met(), a.hotel), part = PARTS.includes(a.part) ? a.part : 'pageCheck';
-        return per.map((m) => ({ hotel: m.name, ...(m.noData ? { noData: true } : { [part]: part === 'shape' ? { ...m.shape, series: (m.shape.series || []).slice(0, 21) } : m[part] }) })); } },
+        return per.map((m) => ({ hotel: m.name, ...(m.noData && !['occupancy', 'channels'].includes(part) ? { noData: true } : { [part]: part === 'shape' ? { ...m.shape, series: (m.shape.series || []).slice(0, 21) } : m[part] }) })); } },
     { name: 'my_reports', description: 'Your latest saved reports for this scope (daily and weekly): headline, summary, page status, findings, recommendations, questions.',
       input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['daily', 'weekly', 'any'] } } },
       run: async (a) => { const q = await db.collection('yieldReports').where('hotel', '==', scope.hotel).get();

@@ -21,6 +21,16 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     note('Nag WhatsApp 48h', `sent=${wl.length} ok=${wl.filter((d) => !d.error).length} errors=${[...new Set(wl.map((d) => d.error).filter(Boolean))].slice(0, 3).join(' | ')}`);
   }
   const kind = process.env.KIND;
+  if (kind === 'adirep') { // Dec 29: latest Adi reports, ENCRYPTED with _tmp/pub.pem (owner's chat reads them; logs stay unreadable)
+    const crypto = require('crypto'), fs = require('fs'), pub = fs.readFileSync('../_tmp/pub.pem', 'utf8');
+    const rs = (await db.collection('adReports').get()).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (+b.at || 0) - (+a.at || 0)).slice(0, 6)
+      .map((r) => ({ id: r.id, kind: r.kind, hotel: r.hotel, at: r.at, headline: r.headline, summary: r.summary, text: String(r.text || r.report || '').slice(0, 2500), recs: r.recommendations || r.actions || r.directions }));
+    const k = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv), enc = Buffer.concat([c.update(JSON.stringify(rs)), c.final()]);
+    const ek = crypto.publicEncrypt({ key: pub, oaepHash: 'sha256' }, k);
+    console.log('ENC1 ' + ek.toString('base64')); console.log('ENC2 ' + iv.toString('base64') + '.' + c.getAuthTag().toString('base64'));
+    const b = enc.toString('base64'); for (let i = 0; i < b.length; i += 3000) console.log('ENC3 ' + b.slice(i, i + 3000));
+    return;
+  }
   if (kind === 'warmcheck') { // Adam warm-up dry check (counts only)
     const now = Date.now(), il = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }), today = il(now), yest = il(now - 864e5);
     const ls = (await db.collection('leads').where('createdAt', '>=', now - 3 * 864e5).get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((l) => [today, yest].includes(il(+l.createdAt || 0)));

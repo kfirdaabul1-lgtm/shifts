@@ -2385,7 +2385,8 @@ async function tenDaysCalc(h, hotelName, today, len) {
       const ppl = Math.max(0, +l.people || 0), dorm = hostel && TD_DORM.test(String(l.type || '')), bd = tdBoard(l.board || b.board);
       if (hostel && dorm) add(lci, 'cid', ppl || 1); else add(lci, 'ci', 1);
       if (!dorm) add(lco, 'co', 1);
-      const bdN = (night) => (!(l.board || b.board) && gBd) ? gBd(night) : bd;
+      // Dec 29 (220 gap at Seven Seas): an Optima group line with no meal plan whose app group has none either counts as BB (Optima counts breakfast for them)
+      const bdN = (night) => (!(l.board || b.board) && b.src === 'optima' && b.group) ? ((gBd && gBd(night)) || 'bb') : bd;
       for (const d of days) {
         if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bdN(isoAdd(d, -1)))) add(d, 'bf', ppl);
         if (stays(lci, lco, d) && ['hb', 'fb'].includes(bdN(d))) add(d, 'dn', ppl);

@@ -401,8 +401,11 @@ function suggest(day, ratio, cfg, grp) {
   const hkRooms = co + rf;
   if (day) out.housekeeping = { suggest: hkRooms ? Math.ceil(hkRooms / cfg.hkTarget) : 0, why: `${co} עזיבות + ${rf} רפרש = ${hkRooms} חדרים, ${cfg.hkTarget} לעובד` };
   const r = ratio || {};
-  if (day && r.dining && (r.dining.bf || r.dining.dn)) out.dining = { suggest: Math.max(r.dining.bf ? Math.ceil(bf / r.dining.bf) : 0, r.dining.dn ? Math.ceil(dn / r.dining.dn) : 0), why: `${bf} ארוחות בוקר, ${dn} ארוחות ערב, ${r.dining.bf || r.dining.dn} סועדים למלצר` };
-  if (day && r.kitchen && r.kitchen.covers) out.kitchen = { suggest: Math.ceil(Math.max(bf, dn) / r.kitchen.covers), why: `עד ${Math.max(bf, dn)} סועדים בארוחה, ${r.kitchen.covers} לטבח` };
+  const waiters = (g, d) => (g > 0 ? (g <= d.upTo ? 1 : 1 + Math.ceil((g - d.upTo) / d.per)) : 0); // Dec 29 owner: ≤100 guests 1 waiter, +1 per 50 more
+  if (day && r.dining && r.dining.upTo && r.dining.per) out.dining = { suggest: Math.max(waiters(bf, r.dining), waiters(dn, r.dining)), why: `${bf} ארוחות בוקר, ${dn} ארוחות ערב: מלצר אחד עד ${r.dining.upTo} סועדים ועוד מלצר לכל ${r.dining.per}` };
+  else if (day && r.dining && (r.dining.bf || r.dining.dn)) out.dining = { suggest: Math.max(r.dining.bf ? Math.ceil(bf / r.dining.bf) : 0, r.dining.dn ? Math.ceil(dn / r.dining.dn) : 0), why: `${bf} ארוחות בוקר, ${dn} ארוחות ערב, ${r.dining.bf || r.dining.dn} סועדים למלצר` };
+  if (day && r.kitchen && r.kitchen.perMeal && (bf || dn)) out.kitchen = { suggest: +r.kitchen.perMeal, why: `${r.kitchen.perMeal} טבח לכל ארוחה` };
+  else if (day && r.kitchen && r.kitchen.covers) out.kitchen = { suggest: Math.ceil(Math.max(bf, dn) / r.kitchen.covers), why: `עד ${Math.max(bf, dn)} סועדים בארוחה, ${r.kitchen.covers} לטבח` };
   if (day && r.dishwash && r.dishwash.perMeal && (bf || dn)) out.dishwash = { suggest: +r.dishwash.perMeal, why: `${r.dishwash.perMeal} לכל ארוחה` };
   if (day && r.reception && r.reception.upTo) out.reception = { suggest: ciDesk > r.reception.upTo ? +r.reception.high || 2 : +r.reception.low || 1, why: `${ciDesk} צ׳ק אין לדלפק${g.n && g.rooms ? ` (${g.n} קבוצות נספרות כאחד)` : ''}, עד ${r.reception.upTo}: ${+r.reception.low || 1}, מעל: ${+r.reception.high || 2}` };
   return { demand: { ci, ciDesk, co, bf, dn, rf, groupRooms: g.rooms }, depts: out };

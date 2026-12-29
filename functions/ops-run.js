@@ -24,10 +24,12 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
   if (kind === 'opskb29') { // Dec 29 owner by voice: housekeeping 12 rooms/day, reception 1 clerk up to 50 check-ins, ready rooms by 15:00 + updates to the hotel manager
     const ref = db.doc('agentcfg/ops'), c0 = (await ref.get()).data() || {}, R = c0.ratios || {}, d = R.default || {};
     const po = Array.isArray(c0.pushOnly) ? [...new Set([...c0.pushOnly, 'ready'])] : c0.pushOnly;
-    await ref.set({ hkTarget: 12, ratios: { ...R, default: { ...d, reception: { ...(d.reception || {}), upTo: 50, low: 1, high: 2 } } }, ...(po ? { pushOnly: po } : {}), ready: true }, { merge: true });
+    await ref.set({ hkTarget: 12, ratios: { ...R, default: { ...d, reception: { ...(d.reception || {}), upTo: 50, low: 1, high: 2 }, dining: { upTo: 100, per: 50 }, kitchen: { perMeal: 1 }, dishwash: { perMeal: 1 } } }, ...(po ? { pushOnly: po } : {}), ready: true }, { merge: true });
     const kr = db.doc('agentKB/ops'), k0 = (await kr.get()).data() || {}, old = String(k0.text || '');
     const blk = `\n\n(הבעלים, 29/12)\n- משק: חדרן אחד מנקה 12 חדרים ביום: 8 חדרים מלאים (צ׳ק אאוט / הכנה לצ׳ק אין) ועוד עד 4 רפרש. Full refresh נספר כמו חדר מלא (כמו צ׳ק אין). אותו מספר בכל המלונות, כולל 7seas וההוסטל.\n- קבלה: עד 50 צ׳ק אינים במשמרת – פקיד אחד; מעל 50 – שני פקידים.\n- צ׳ק אין מתחיל ב-16:00. עד 15:00 כל חדרי ההגעות צריכים להיות נקיים. ב-14:00 עדכון ראשון למנהל המלון על חדרי הגעות שעוד לא נקיים, ומ-15:00 עדכון כל 20 דקות כמה נשארו, עד שכולם מוכנים.\n- המטרה היא לשקף למנהל את המצב, לא להציק לו: הוא לא חייב להגיב. כשיש מנהל במלון לא מסלימים לאף אחד אחר.`;
-    if (!old.includes('(הבעלים, 29/12)')) { if (old) await kr.collection('versions').doc(String(Date.now())).set({ text: old, at: Date.now(), by: 'owner-voice' }); await kr.set({ text: old + blk, updatedAt: Date.now(), updatedBy: 'owner-voice' }, { merge: true }); }
+    const blk2 = `\n- מטבח וחדר אוכל: טבח אחד לכל ארוחה, שוטף כלים אחד לכל ארוחה. מלצרים: עד 100 סועדים מלצר אחד, ומעל 100 עוד מלצר לכל 50 סועדים.`;
+    if (old.includes('(הבעלים, 29/12)') && !old.includes('טבח אחד לכל ארוחה')) { await kr.collection('versions').doc(String(Date.now())).set({ text: old, at: Date.now(), by: 'owner-voice' }); await kr.set({ text: old + blk2, updatedAt: Date.now(), updatedBy: 'owner-voice' }, { merge: true }); }
+    if (!old.includes('(הבעלים, 29/12)')) { if (old) await kr.collection('versions').doc(String(Date.now())).set({ text: old, at: Date.now(), by: 'owner-voice' }); await kr.set({ text: old + blk + blk2, updatedAt: Date.now(), updatedBy: 'owner-voice' }, { merge: true }); }
     note('opskb29', `hkTarget=12 reception.upTo=50 pushOnly=${JSON.stringify(po)} kb=${(old + blk).length}`); return;
   }
   if (kind === 'adirep') { // Dec 29: latest Adi reports, ENCRYPTED with _tmp/pub.pem (owner's chat reads them; logs stay unreadable)

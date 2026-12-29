@@ -569,6 +569,34 @@ async function runAll(kind, opt = {}) {
 }
 const sched = (cron, kind) => functions.region(REGION).runWith({ timeoutSeconds: 540, memory: '512MB' }).pubsub.schedule(cron).timeZone('Asia/Jerusalem').onRun(async () => { await runAll(kind); return null; });
 exports.opsMorning = sched('15 7 * * *', 'morning');
+// Dec 29 (owner): arrival rooms must be clean by 15:00 (check-in 16:00). 14:00 first update to the hotel manager(s), from 15:00 an update every 20 min
+// with how many arrival rooms are still not clean, until all are ready (then one "all ready"). Only a status picture: no escalation, no reply needed.
+async function readyRooms(h, today) {
+  const board = ((await docData('hkday/' + h)) || {}).date || today; if (board !== today) return null;
+  const D = (await docData('hk/' + h + '__' + today)) || {}, clean = D.clean || {}, arr = new Set();
+  const blocks = new Set((await q('hkBlocks', ['hotel', '==', h])).filter((b) => (!b.from || b.from <= today) && (!b.until || b.until >= today)).map((b) => String(b.room)));
+  for (const b of await q('bookings', ['hotel', '==', h])) { if (b.status === 'cancelled' || b.optMissing) continue;
+    for (const l of b.rooms || []) { const lci = l.ci || b.ci; if (lci !== today || !l.room || ['cancelled', 'in', 'out'].includes(l.stay)) continue; arr.add(String(l.room)); } }
+  const GS = require('./grpsegs.js');
+  for (const g of await q('groups', ['hotel', '==', h])) { if (!['confirmed', 'option'].includes(g.status)) continue; const sg = GS.segOn(g, today); if (!sg || sg.ci !== today || GS.segCi(g, sg)) continue; for (const r of roomsSpec(g.guideRooms)) arr.add(String(r)); }
+  const left = [...arr].filter((r) => !blocks.has(r) && !['vc', 'vi', 'ooo', 'oos'].includes(clean[r] || '')).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
+  return { total: arr.size, left };
+}
+exports.opsReadyWatch = functions.region(REGION).runWith({ timeoutSeconds: 300, memory: '512MB' }).pubsub.schedule('*/10 14-15 * * *').timeZone('Asia/Jerusalem').onRun(async () => {
+  const cfg = { ...DEFAULTS, ...((await docData('agentcfg/ops')) || {}) }; if (!cfg.enabled || cfg.ready === false || !pushOn(cfg, 'ready')) return null;
+  const now = new Date(), today = C.ilDate(now), hm = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false }), [H, M] = hm.split(':').map(Number), mins = H * 60 + M;
+  for (const hotel of await loadHotels()) { try {
+    const ref = db.doc('opsState/ready_' + hotel.id + '_' + today), st = (await ref.get()).data() || {};
+    if (st.allDone) continue;
+    const r = await readyRooms(hotel.id, today); if (!r || !r.total) continue;
+    const due = !st.first ? mins >= 14 * 60 : mins >= 15 * 60 && Date.now() - (+st.last || 0) >= 19 * 60e3;
+    if (!r.left.length) { if (st.first) { await sendPush(await hotelGms(hotel.id), { title: '✅ אליאנה · כל חדרי ההגעות מוכנים', body: hotel.name + ': כל ' + r.total + ' חדרי ההגעות של היום נקיים.', hash: '#hk', tag: 'ready-' + hotel.id }); } await ref.set({ allDone: Date.now() }, { merge: true }); continue; }
+    if (!due) continue;
+    const n = await sendPush(await hotelGms(hotel.id), { title: '🧹 אליאנה · חדרי הגעות שעוד לא נקיים', body: hotel.name + ': ' + r.left.length + ' מתוך ' + r.total + ' חדרי ההגעות עוד לא נקיים (צ׳ק אין ב-16:00): ' + r.left.slice(0, 15).join(', ') + (r.left.length > 15 ? '…' : ''), hash: '#hk', tag: 'ready-' + hotel.id });
+    await ref.set({ first: st.first || Date.now(), last: Date.now(), leftN: r.left.length, total: r.total, sent: n }, { merge: true });
+  } catch (e) { console.error('readyWatch', hotel.id, e.message); } }
+  return null;
+});
 exports.opsCheckin = sched('0 14 * * *', 'checkin'); // check-in is at 16:00 (owner, Nov 12): two hours to fix what is not ready
 exports.opsWeekly = sched('0 8 * * 0', 'weekly'); // Sunday: availability for next week opens today, so the draft must be ready (owner, Nov 12)
 exports.opsWatch = functions.region(REGION).runWith({ timeoutSeconds: 120 }).pubsub.schedule('every 5 minutes').timeZone('Asia/Jerusalem').onRun(async () => { await runAll('watch'); return null; });

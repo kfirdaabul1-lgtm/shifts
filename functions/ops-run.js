@@ -21,6 +21,15 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     note('Nag WhatsApp 48h', `sent=${wl.length} ok=${wl.filter((d) => !d.error).length} errors=${[...new Set(wl.map((d) => d.error).filter(Boolean))].slice(0, 3).join(' | ')}`);
   }
   const kind = process.env.KIND;
+  if (kind === 'opskb29') { // Dec 29 owner by voice: housekeeping 12 rooms/day, reception 1 clerk up to 50 check-ins, ready rooms by 15:00 + updates to the hotel manager
+    const ref = db.doc('agentcfg/ops'), c0 = (await ref.get()).data() || {}, R = c0.ratios || {}, d = R.default || {};
+    const po = Array.isArray(c0.pushOnly) ? [...new Set([...c0.pushOnly, 'ready'])] : c0.pushOnly;
+    await ref.set({ hkTarget: 12, ratios: { ...R, default: { ...d, reception: { ...(d.reception || {}), upTo: 50, low: 1, high: 2 } } }, ...(po ? { pushOnly: po } : {}), ready: true }, { merge: true });
+    const kr = db.doc('agentKB/ops'), k0 = (await kr.get()).data() || {}, old = String(k0.text || '');
+    const blk = `\n\n(הבעלים, 29/12)\n- משק: חדרן אחד מנקה 12 חדרים ביום: 8 חדרים מלאים (צ׳ק אאוט / הכנה לצ׳ק אין) ועוד עד 4 רפרש. Full refresh נספר כמו חדר מלא (כמו צ׳ק אין). אותו מספר בכל המלונות, כולל 7seas וההוסטל.\n- קבלה: עד 50 צ׳ק אינים במשמרת – פקיד אחד; מעל 50 – שני פקידים.\n- צ׳ק אין מתחיל ב-16:00. עד 15:00 כל חדרי ההגעות צריכים להיות נקיים. ב-14:00 עדכון ראשון למנהל המלון על חדרי הגעות שעוד לא נקיים, ומ-15:00 עדכון כל 20 דקות כמה נשארו, עד שכולם מוכנים.\n- המטרה היא לשקף למנהל את המצב, לא להציק לו: הוא לא חייב להגיב. כשיש מנהל במלון לא מסלימים לאף אחד אחר.`;
+    if (!old.includes('(הבעלים, 29/12)')) { if (old) await kr.collection('versions').doc(String(Date.now())).set({ text: old, at: Date.now(), by: 'owner-voice' }); await kr.set({ text: old + blk, updatedAt: Date.now(), updatedBy: 'owner-voice' }, { merge: true }); }
+    note('opskb29', `hkTarget=12 reception.upTo=50 pushOnly=${JSON.stringify(po)} kb=${(old + blk).length}`); return;
+  }
   if (kind === 'adirep') { // Dec 29: latest Adi reports, ENCRYPTED with _tmp/pub.pem (owner's chat reads them; logs stay unreadable)
     const crypto = require('crypto'), fs = require('fs'), pub = fs.readFileSync('../_tmp/pub.pem', 'utf8');
     const rs = (await db.collection('adReports').get()).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (+b.at || 0) - (+a.at || 0)).slice(0, 6)

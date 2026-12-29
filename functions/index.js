@@ -2602,6 +2602,7 @@ exports.guyChat = yld.guyChat;
 const ops = require('./agent-ops.js');
 exports.opsMorning = ops.opsMorning;
 exports.opsCheckin = ops.opsCheckin;
+exports.opsReadyWatch = ops.opsReadyWatch;
 exports.opsWeekly = ops.opsWeekly;
 exports.opsRunNow = ops.opsRunNow;
 exports.opsWatch = ops.opsWatch;

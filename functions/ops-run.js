@@ -21,6 +21,14 @@ const note = (t, m) => console.log(`::notice title=${t}::${String(m).replace(/\n
     note('Nag WhatsApp 48h', `sent=${wl.length} ok=${wl.filter((d) => !d.error).length} errors=${[...new Set(wl.map((d) => d.error).filter(Boolean))].slice(0, 3).join(' | ')}`);
   }
   const kind = process.env.KIND;
+  if (kind === 'gilikb') { // Dec 29: Gili's knowledge texts, ENCRYPTED with _tmp/pub.pem (read in the owner's chat only)
+    const crypto = require('crypto'), fs = require('fs'), pub = fs.readFileSync('../_tmp/pub.pem', 'utf8'), o = {};
+    for (const id of ['blog', 'blog_h9xtmhzkm', 'blog_hezj3h4cj', 'blog_hq4tapo0a', 'blog_main']) o[id] = String(((await db.doc('agentKB/' + id).get()).data() || {}).text || '');
+    const k = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv), enc = Buffer.concat([c.update(JSON.stringify(o)), c.final()]);
+    console.log('ENC1 ' + crypto.publicEncrypt({ key: pub, oaepHash: 'sha256' }, k).toString('base64')); console.log('ENC2 ' + iv.toString('base64') + '.' + c.getAuthTag().toString('base64'));
+    const b = enc.toString('base64'); for (let i = 0; i < b.length; i += 3000) console.log('ENC3 ' + b.slice(i, i + 3000));
+    return;
+  }
   if (kind === 'gili29') { // Dec 29 owner by voice: guest-facing facts for Gili (7seas + Hostel 180)
     const F = { hq4tapo0a: `\n\n(הבעלים, 29/12)\n- סבן סיז (7SEAS): מלון 3 כוכבים על חוף הים של תל אביב, מתאים למשפחות.\n- 50 חדרים: 30 עם נוף לים ו-20 בלי נוף לים.\n- ארוחת בוקר כל יום; בימי שישי גם ארוחת ערב (לפי ביקוש).\n- ממש על החוף: יוצאים מהכניסה, חוצים את כביש החוף (2–3 נתיבים) במעבר חצייה ומגיעים לים.`,
       main: `\n\n(הבעלים, 29/12)\n- הוסטל 180: הוסטל ותיק בתל אביב, הייחוד שלו – ממש על הים.\n- כל סוגי החדרים: דורמיטורי (לינה משותפת, חדר של 8, שוכרים מיטה ולא חדר) וחדרים פרטיים מזוג ועד 8 ואפילו 9 אנשים בחדר.\n- מחיר זול, לא מחיר של מלון.\n- החופשה המושלמת למי שרוצה בעיקר להיות בים, או להיות בתל אביב בלי לשלם הרבה.\n- יש מטבח משותף. ארוחת הבוקר מוגשת במלון סבן סיז (7SEAS) שממול.` };

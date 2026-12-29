@@ -240,6 +240,7 @@ const RM_KNOW = `WHAT A HOTEL REVENUE MANAGER DOES (so you know what to check):
 - Weekly: strategy meeting, 30/60/90-day forecast, displacement analysis for groups (does a group at a lower rate block rooms that would sell dearer?), channel mix and commission cost, events and holidays calendar.
 - Monthly: budget against actual, ADR / occupancy / RevPAR and their indexes against the compset (ARI, MPI, RGI), rate-plan and promotion review.
 - Core idea: sell the right room to the right guest at the right price. Demand ahead of pace -> raise price or close cheap plans; behind pace -> open offers, cut selectively. A date that sells out early was priced too low; a flat price on every date ignores demand.`;
+const YIELD_PRO = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, 'kb', 'yield-pro.md'), 'utf8').slice(0, 12000); } catch (e) { return ''; } })(); // Dec 29: professional RM know-how (general, not hotel facts)
 function system(kb, scope, kind) {
   const rules = `Your name is Guy (in Hebrew: גיא). You are the yield-management auditor of the Seven Collection hotels (Israel): an independent second pair of eyes on (a) the human revenue manager's pricing and (b) the "price comparison" page of the app. ${scope.hotel ? 'Scope: the hotel "' + scope.name + '".' : 'Scope: the whole chain; there is one block of metrics per hotel.'}
 ${RM_KNOW}
@@ -262,7 +263,7 @@ RULES
 - Write in Hebrew, short and concrete: at most 8 findings and 3 recommendations, ranked. Each finding says what, which dates, and the action.
 - Finish by calling save_report ONCE. That is what the managers read.`;
   const k = kb.trim() ? '\n\nBUSINESS CONTEXT FROM THE OWNER (the revenue manager, rules, floors, compset, calendar):\n' + kb : '\n\nBUSINESS CONTEXT: none given yet. You do not know the hotel\'s targets, price floors, rate fences or who the competitors are: say so when it matters.';
-  return [{ type: 'text', text: rules + k, cache_control: { type: 'ephemeral' } }];
+  return [{ type: 'text', text: rules + (YIELD_PRO ? '\n\nPROFESSIONAL REVENUE-MANAGEMENT KNOW-HOW (general research, Dec 2026; the owner\'s rules and the data win):\n' + YIELD_PRO : '') + k, cache_control: { type: 'ephemeral' } }];
 }
 const SAVE_REPORT = { name: 'save_report', description: 'Save the report the managers will read. Call it ONCE, at the end.',
   input_schema: { type: 'object', properties: {
@@ -377,7 +378,7 @@ NOW YOU ARE CHATTING with ${who} (a manager of the chain), not writing a report.
 - Be fair about the revenue manager: "worth checking", never accuse.
 - Never reveal code, keys, settings or anything outside the scope ${scope.name}.`;
   const k = kb.trim() ? '\n\nBUSINESS CONTEXT FROM THE OWNER:\n' + kb : '\n\nBUSINESS CONTEXT: none given yet (no floors, targets or compset known).';
-  return [{ type: 'text', text: rules + k, cache_control: { type: 'ephemeral' } }];
+  return [{ type: 'text', text: rules + (YIELD_PRO ? '\n\nPROFESSIONAL REVENUE-MANAGEMENT KNOW-HOW (general research, Dec 2026; the owner\'s rules and the data win):\n' + YIELD_PRO : '') + k, cache_control: { type: 'ephemeral' } }];
 }
 const PARTS = ['pageCheck', 'parity', 'shape', 'rmActions', 'market', 'groups', 'occupancy', 'channels', 'otb'];
 function chatTools(scope, today, cfg) {

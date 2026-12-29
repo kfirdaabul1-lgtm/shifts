@@ -203,7 +203,7 @@ How to work:
 - Write in Hebrew. Short. Numbers with ₪. Never invent a number.
 - Finish by calling save_report ONCE with the final content. That is what the manager reads.`;
   const k = kb.trim() ? '\n\nBUSINESS CONTEXT FROM THE OWNER (goals, budgets, seasons, rules):\n' + kb : '\n\nBUSINESS CONTEXT: none given yet. Do not assume goals or budgets; state your assumption when it matters.';
-  return [{ type: 'text', text: rules + k + AUDIT_KB + GOOGLE_KB, cache_control: { type: 'ephemeral' } }];
+  return [{ type: 'text', text: rules + k + AUDIT_KB + GOOGLE_KB + C.proKB('adi'), cache_control: { type: 'ephemeral' } }];
 }
 
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);

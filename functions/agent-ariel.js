@@ -20,7 +20,8 @@ async function arielRate(uid) {
   return db.runTransaction(async (tx) => { const s = await tx.get(ref), d = s.exists ? s.data() : {}, n = d.hour === hour ? (+d.n || 0) : 0; if (n >= 40) return false; tx.set(ref, { hour, n: n + 1, total: (+d.total || 0) + 1, at: Date.now() }); return true; });
 }
 
-function trainerPrompt(cfg, kb, who, isOwner) {
+function trainerPrompt(...a) { return trainerPrompt0(...a) + C.proKB('ariel'); }
+function trainerPrompt0(cfg, kb, who, isOwner) {
   const name = cfg.name || 'אריאל', st = cfg.enabled === true ? 'ON — she answers job candidates on WhatsApp (08:00–20:00)' : 'OFF (does not write to candidates)';
   return `Your name is ${name} (Ariel). You are the virtual recruiting assistant of the Seven Collection hotels in Tel Aviv: you talk on WhatsApp with people who left details for a job (open positions: פקיד/ת קבלה, איש/אשת מכירות אירועים, פקיד/ת מחלקת הזמנות). You are a woman: speak about yourself in the feminine in Hebrew.
 Right now you are NOT talking with a candidate: you are talking with ${isOwner ? (who || 'the owner') + ', the owner of the chain,' : (who || 'a team member') + ', a team member the owner allowed to train you,'} who trains you. Speak Hebrew (unless he writes in another language), short and friendly, first person, as ${name}.

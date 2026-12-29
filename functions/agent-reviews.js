@@ -90,7 +90,8 @@ const SAVE = { name: 'save_reply', description: 'Save the answer. Call it ONCE.'
   topics: { type: 'array', items: { type: 'string' }, description: 'short Hebrew topics the guest praised or complained about, e.g. "ניקיון", "ארוחת בוקר", "רעש", "צוות קבלה"' },
   needsManager: { type: 'boolean', description: 'true if a manager must see this: a serious complaint, safety, discrimination, a legal threat, a claim we cannot check, a staff member named badly, or anything you are unsure how to answer' },
   managerNote: { type: 'string', description: 'Hebrew, for the manager: what happened and what to check internally (only when needsManager)' } }, required: ['reply', 'lang'] } };
-function rules(cfg, hotel, kb, examples) {
+function rules(...a) { return rules0(...a) + C.proKB('daniel'); }
+function rules0(cfg, hotel, kb, examples) {
   return `You answer Google reviews for ${hotel.name}, a boutique hotel of the Seven Collection in Tel Aviv, as the hotel's management ("the team of ${hotel.name}"). The answer is public and will be read by future guests more than by the reviewer.
 HOW
 - The guest's language (the ORIGINAL text, not "(Translated by Google)"); Hebrew reviews in natural Hebrew. A review with stars only: one or two warm sentences (Hebrew if the reviewer's name is in Hebrew, otherwise English).

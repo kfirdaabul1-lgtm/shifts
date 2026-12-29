@@ -157,4 +157,7 @@ function custSafe(t) {
   return keep.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-module.exports = { custSafe, ilHourF, inHours, shabbat, shabbatReply, SHABBAT_MSG, WEB_TOOLS, WEB_RULES, db, admin, PLATFORM, ilDate, addDays, weekOf, isoOk, sleep, cfg, loadKB, claude, runLoop, ownerOnly, logRun };
+// Dec 29 (owner): professional know-how per agent (general research, not our hotels' facts) = functions/kb/<name>-pro.md, always appended to that agent's prompt
+const _pro = {};
+function proKB(name) { if (!(name in _pro)) { try { _pro[name] = require('fs').readFileSync(require('path').join(__dirname, 'kb', name + '-pro.md'), 'utf8').slice(0, 14000); } catch (e) { _pro[name] = ''; } } return _pro[name] ? '\n\nPROFESSIONAL KNOW-HOW (general research, Dec 2026; the owner\'s knowledge and rules above win; never present it as a fact about our hotels):\n' + _pro[name] : ''; }
+module.exports = { proKB, custSafe, ilHourF, inHours, shabbat, shabbatReply, SHABBAT_MSG, WEB_TOOLS, WEB_RULES, db, admin, PLATFORM, ilDate, addDays, weekOf, isoOk, sleep, cfg, loadKB, claude, runLoop, ownerOnly, logRun };

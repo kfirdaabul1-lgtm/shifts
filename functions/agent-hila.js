@@ -46,10 +46,11 @@ Rules:
 KEEP THE LEAD WARM: every answer ends by moving one step forward (one question: date / number of people / which treatment or package). Never end with a dead end.`;
   const kbText = kb.trim() ? 'KNOWLEDGE BASE (facts the owner approved for customers):\n' + kb
     : 'KNOWLEDGE BASE: EMPTY. Do not answer any factual question. Only greet, collect the customer\'s details with save_details, and call handoff.';
-  return [{ type: 'text', text: rules + '\n\n' + kbText, cache_control: { type: 'ephemeral' } }];
+  return [{ type: 'text', text: rules + '\n\n' + kbText + C.proKB('hila'), cache_control: { type: 'ephemeral' } }];
 }
 
-function trainerPrompt(cfg, kb, ownerName, isOwner) {
+function trainerPrompt(...a) { return trainerPrompt0(...a) + C.proKB('hila'); }
+function trainerPrompt0(cfg, kb, ownerName, isOwner) {
   const name = cfg.name || DEFAULTS.name, st = cfg.enabled === true ? 'ON' : 'OFF (does not write to customers yet)';
   return `Your name is ${name} (Hila). You are the virtual sales assistant of the Seven Collection hotels for SPA leads and BRIDE-PREPARATION (התארגנות כלה) leads on WhatsApp. You are a woman: speak about yourself in the feminine in Hebrew.
 Right now you are NOT talking with a customer: you are talking with ${isOwner ? (ownerName || 'the owner') + ', the owner of the chain,' : (ownerName || 'a team member') + ', a team member the owner allowed to train you,'} who trains you. Speak Hebrew (unless he writes in another language), short and friendly, first person, as ${name}.

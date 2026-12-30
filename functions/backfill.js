@@ -287,6 +287,11 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
     let gone = 0; try { const r = await require('./grpopt.js')(db, { write: true }); gone = r.roomsGone || 0; } catch (e) { console.log('::warning title=grpopt::' + e.message); }
     await db.collection('optimaJobs').add({ kind: 'hkresync', at: Date.now() + 60000 });
     console.log('::notice title=Dec30 fix::mails with a channel ' + seen + ' · bookings channel restored ' + fixed + ' · stale group rooms cleared ' + gone + ' · resync queued'); } } catch (e) { console.log('::warning title=chanGrp::' + e.message); }
+  // Dec 30 (2nd): bookings that left Optima no longer keep a group's rooms; same-room lines merged on the board → grpopt + resync once more
+  try { const m = db.doc('migrations/grpMissDec30'); if (!(await m.get()).exists) { await m.set({ at: Date.now() }); let gone = 0;
+    try { const r = await require('./grpopt.js')(db, { write: true }); gone = r.roomsGone || 0; } catch (e) { console.log('::warning title=grpopt::' + e.message); }
+    await new Promise((ok) => setTimeout(ok, 20000)); await db.collection('optimaJobs').add({ kind: 'hkresync', at: Date.now() });
+    console.log('::notice title=Dec30 fix 2::stale group rooms cleared ' + gone + ' · resync queued'); } } catch (e) { console.log('::warning title=grpMiss::' + e.message); }
   // Aliana opens maintenance / housekeeping / public-area calls from Arsona requests by herself (Dec 8, owner). Once (marker greqAutoDec8).
   { const ref = db.doc('agentcfg/ops'), d = (await ref.get()).data() || {};
     if (!d.greqAutoDec8) { await ref.set({ greq: 'auto', greqAutoKinds: ['fault', 'hk', 'pub'], greqAutoDec8: Date.now() }, { merge: true }); console.log('::notice title=Aliana::guest requests auto (enabled=' + (d.enabled === true) + ')'); } }

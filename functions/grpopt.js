@@ -29,7 +29,7 @@ module.exports = async function grpOptSync(db, { write = false, today, hotel, _a
   const pprOf = (r) => Math.max(1, Math.min(12, (+r.adults || 0) + (+r.children || 0) || +r.people || 0)) || 2;
   for (const [hid, list] of Object.entries(byHotel)) {
     const bq = await db.collection('bookings').where('hotel', '==', hid).get(), bks = [];
-    bq.forEach((d) => { const b = d.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled' && b.ci) bks.push({ id: d.id, k: norm(b.group), b }); });
+    bq.forEach((d) => { const b = d.data() || {}; if (b.src === 'optima' && b.group && b.status !== 'cancelled' && !b.optMissing && b.ci) bks.push({ id: d.id, k: norm(b.group), b }); });
     const used = new Set(), matchedG = new Set();
     for (const { id: gid, ref, g } of list) {
       out.groups++;

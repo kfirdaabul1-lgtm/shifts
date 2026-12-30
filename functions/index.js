@@ -2261,6 +2261,10 @@ function bkMarks(b, day) {
       if (bkIsCom(b)) m.bk = true; if (grp) m.grp = true; if (BK_TWIN.test(cm)) m.twin = true; if (BK_COT.test(cm)) m.cot = true; if (BK_VIP.test(cm) || l.vip) m.vip = true;
       const p = +l.people || 0; if (p > 0 && p < 30) m.pax = p;
     }
+    // the same booking can have two lines in one room on this day (one leaving, the next arriving — Optima group bookings, Dec 30: 7seas
+    // 302/210 lost RES and 305/310 lost C/O because the second line overwrote the first) → merge them
+    const p0 = out[r];
+    if (p0) { m.occ = [...new Set([...p0.occ, ...m.occ])]; for (const k of ['bk', 'grp', 'twin', 'cot', 'vip']) if (p0[k]) m[k] = true; if (p0.stay && !m.stay) { m.stay = true; if (p0.pax) m.pax = p0.pax; } else if (!m.pax && p0.pax) m.pax = p0.pax; }
     out[r] = m;
   });
   return out;

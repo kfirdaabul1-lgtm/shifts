@@ -294,6 +294,7 @@ const KEYS = ['hotel', 'month', 'date', 'shift', 'name', 'empUid', 'ooo', 'fault
     console.log('::notice title=Dec30 fix 2::stale group rooms cleared ' + gone + ' · resync queued'); } } catch (e) { console.log('::warning title=grpMiss::' + e.message); }
   // Dec 30 (3rd): RES / C/O owner per booking (occSrc) → resync the boards once more
   try { const m = db.doc('migrations/occSrcDec30'); if (!(await m.get()).exists) { await m.set({ at: Date.now() }); await db.collection('optimaJobs').add({ kind: 'hkresync', at: Date.now() }); console.log('::notice title=Dec30 fix 3::resync queued'); } } catch (e) { console.log('::warning title=occSrc::' + e.message); }
+  try { const m = db.doc('migrations/occSrcDec30b'); if (!(await m.get()).exists) { await m.set({ at: Date.now() }); for (const h of ['hq4tapo0a', 'h9xtmhzkm', 'main', 'hezj3h4cj']) await db.collection('optimaJobs').add({ kind: 'hkresync', hotel: h, at: Date.now() }); console.log('::notice title=Dec30 fix 4::resync per hotel queued'); } } catch (e) { console.log('::warning title=occSrc4::' + e.message); }
   // Aliana opens maintenance / housekeeping / public-area calls from Arsona requests by herself (Dec 8, owner). Once (marker greqAutoDec8).
   { const ref = db.doc('agentcfg/ops'), d = (await ref.get()).data() || {};
     if (!d.greqAutoDec8) { await ref.set({ greq: 'auto', greqAutoKinds: ['fault', 'hk', 'pub'], greqAutoDec8: Date.now() }, { merge: true }); console.log('::notice title=Aliana::guest requests auto (enabled=' + (d.enabled === true) + ')'); } }

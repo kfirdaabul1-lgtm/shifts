@@ -2275,7 +2275,10 @@ async function bkHkMark(h, day, id, nb, ob) {
   const ref = db.doc('hk/' + h + '__' + day), cur = (await ref.get()).data() || {}, src = cur.bkSrc || {}, occ = cur.occ || {};
   const del = admin.firestore.FieldValue.delete(), now = Date.now(), who = 'הזמנה ' + String((nb || ob || {}).conf || '').slice(0, 30);
   // rooms this booking marked earlier (occBy = its number) but no longer holds — room moved at Optima (owner, Dec 2: 429 kept RES)
-  const stale = Object.keys(cur.occBy || {}).filter((r) => cur.occBy[r] === who && !nm[r]);
+  // occSrc {room:{res:id, co:id}} = which booking set each RES / C/O (Dec 30: occBy only remembers the last writer, so a booking that moved
+  // out of a room wiped the RES / C/O another booking had in it — 7seas 302, 210, 305, 310)
+  const os = cur.occSrc || {}, ownK = (r, k) => { const x = (os[r] || {})[k]; return x ? x === id : true; };
+  const stale = [...new Set([...Object.keys(cur.occBy || {}).filter((r) => cur.occBy[r] === who), ...Object.keys(os).filter((r) => Object.values(os[r] || {}).includes(id))])].filter((r) => !nm[r]);
   const rooms = [...new Set([...Object.keys(nm), ...Object.keys(om), ...stale])];
   if (!rooms.length) return 0;
   const o = { hotel: h, date: day, updatedAt: now, lastBy: 'bk', bkSrc: {}, pax: {}, note: {}, noteBy: {}, noteAt: {}, occ: {}, occBy: {}, occAt: {} };
@@ -2294,11 +2297,12 @@ async function bkHkMark(h, day, id, nb, ob) {
       if (P && P.pax && +((cur.pax || {})[r] || 0) === P.pax) o.pax[r] = del;
       if (ourNote) { o.note[r] = del; o.noteBy[r] = del; o.noteAt[r] = del; }
     }
-    let v = occ[r] || ''; const was = v;
-    ((P && P.occ) || []).forEach((k) => { if (!(N && N.occ.includes(k))) v = occDel(v, k); });
-    if (!N && stale.includes(r)) { v = occDel(occDel(v, 'res'), 'co'); if (src[r] === id) o.bkSrc[r] = del; }
-    ((N && N.occ) || []).forEach((k) => { v = occAdd(v, k); });
-    if (v !== was) { o.occ[r] = v || del; if (v) { o.occBy[r] = who; o.occAt[r] = now; } }
+    let v = occ[r] || ''; const was = v, osr = {};
+    ((P && P.occ) || []).forEach((k) => { if (!(N && N.occ.includes(k)) && ownK(r, k)) { v = occDel(v, k); if ((os[r] || {})[k]) osr[k] = del; } });
+    if (!N && stale.includes(r)) { for (const k of ['res', 'co']) if (ownK(r, k)) { v = occDel(v, k); if ((os[r] || {})[k]) osr[k] = del; } if (src[r] === id) o.bkSrc[r] = del; }
+    ((N && N.occ) || []).forEach((k) => { v = occAdd(v, k); if ((os[r] || {})[k] !== id) osr[k] = id; });
+    if (Object.keys(osr).length) (o.occSrc = o.occSrc || {})[r] = osr;
+    if (v !== was) { o.occ[r] = v || del; if (v) { o.occBy[r] = who; o.occAt[r] = now; } } else if (N && N.occ.length && (cur.occBy || {})[r] !== who) { o.occBy[r] = who; o.occAt[r] = now; }
     n++;
   }
   for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object' && !Object.keys(o[k]).length) delete o[k];

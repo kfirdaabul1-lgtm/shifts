@@ -17,7 +17,7 @@ const rp = (s) => String(s || '').split(/[\s,;]+/).map((x) => x.trim()).filter(B
     const rs = b.rooms || []; const grp = BK_GRP.test(String(b.comment || '') + ' ' + (b.guest || '')) || !!b.group || rs.filter((l) => l.room).length >= 5;
     rs.forEach((l) => { const r = String(l.room || '').trim(); if (!r || l.stay === 'cancelled') return; const ci = l.ci || b.ci, co = l.co || b.co; if (day < ci || day > co) return;
       const stay = day < co || co === ci; const inH = ['in', 'out'].includes(l.stay || b.stay);
-      (holders[r] = holders[r] || []).push(x.id.slice(-6) + ':' + (b.src || '-') + ':' + (b.channel || '-').slice(0, 12) + ':grp=' + (b.group ? 'Y' : 'N') + ':lines=' + rs.filter((y) => y.room).length + ':' + ci + '>' + co + ':' + (l.stay || b.stay || '-'));
+      (holders[r] = holders[r] || []).push(x.id.slice(-6) + ':' + (b.src || '-') + ':grp=' + (b.group ? 'Y' : 'N') + ':lines=' + rs.filter((y) => y.room).length + ':' + ci + '>' + co + ':' + (l.stay || '-') + '/' + (b.stay || '-') + ':bk ' + b.ci + '>' + b.co + ':miss=' + !!b.optMissing);
       if (day === ci && !inH) want.res.add(r); if (day === co && co !== ci) want.co.add(r);
       if (stay) { if (grp) want.grp.add(r); if (isBk(b)) want.bk.add(r); if (+l.people) want.pax[r] = +l.people; } }); });
   const gq = await db.collection('groups').where('hotel', '==', hid).get(); const gHold = {};
@@ -33,5 +33,5 @@ const rp = (s) => String(s || '').split(/[\s,;]+/).map((x) => x.trim()).filter(B
   note('RES', JSON.stringify({ extra: Object.keys(D.occ || {}).filter((r) => has(r, 'res') && !want.res.has(r)), missing: [...want.res].filter((r) => !has(r, 'res')) }));
   note('C/O', JSON.stringify({ extra: Object.keys(D.occ || {}).filter((r) => has(r, 'co') && !want.co.has(r)), missing: [...want.co].filter((r) => !has(r, 'co')) }));
   note('pax wrong', JSON.stringify(Object.entries(want.pax).filter(([r, p]) => +((D.pax || {})[r] || 0) !== p).map(([r, p]) => r + ':' + ((D.pax || {})[r] || 0) + '→' + p)));
-  note('room ' + ROOM, JSON.stringify({ flags: ['grp', 'bk', 'pax', 'vip', 'twin'].filter((k) => (D[k] || {})[ROOM] !== undefined).map((k) => k + '=' + D[k][ROOM]), occ: (D.occ || {})[ROOM], occBy: String(((D.occBy || {})[ROOM]) || '').slice(0, 14), bkSrc: ((D.bkSrc || {})[ROOM] || '').slice(-6), bookings: holders[ROOM] || [], groups: gHold[ROOM] || [] }));
+  for (const ROOM of ['302','210','305','310']) note('room ' + ROOM, JSON.stringify({ flags: ['grp', 'bk', 'pax', 'vip', 'twin'].filter((k) => (D[k] || {})[ROOM] !== undefined).map((k) => k + '=' + D[k][ROOM]), occ: (D.occ || {})[ROOM], occBy: String(((D.occBy || {})[ROOM]) || '').slice(0, 14), bkSrc: ((D.bkSrc || {})[ROOM] || '').slice(-6), bookings: holders[ROOM] || [], groups: gHold[ROOM] || [] }));
 })().catch((e) => { console.log('::error title=hk2::' + e.message); process.exit(1); });

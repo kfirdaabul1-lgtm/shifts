@@ -273,7 +273,7 @@ async function hkCarry(h, today, yday) {
 }
 // every day at 05:00 Israel time the housekeeping day changes automatically (owner's wish): carry the clean statuses
 // (VC → VI, OD and the rest stay) from the board's current day to today and move hkday/{hotel} to today
-exports.hkNightly = functions.region(REGION).pubsub.schedule('0 5 * * *').timeZone('Asia/Jerusalem').onRun(async () => {
+exports.hkNightly = functions.region(REGION).runWith({ timeoutSeconds: 540, memory: '512MB' }).pubsub.schedule('0 5 * * *').timeZone('Asia/Jerusalem').onRun(async () => {
   const today = ilDate(new Date());
   const hs = await db.collection('hotels').get();
   for (const d of hs.docs) {

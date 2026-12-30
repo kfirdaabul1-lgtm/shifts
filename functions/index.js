@@ -2345,7 +2345,8 @@ exports.onHkCoMarks = trig('hk/{id}').onWrite(async (ch) => {
 // board / dayBoards). Written into the week's schedule doc `daily.<date>` with field paths + `auto` time, only when a number changed.
 // A date whose night shift report wrote ci/co (daily.<date>.src == 'sr') keeps the report's ci/co/cid. rf (refresh) is not touched.
 const TD_DORM = /do+r?m|\bbeds?\b|מיטה|מעורב/i;
-const tdBoard = (v) => { const b = String(v || '').toLowerCase(); return ['ro', 'bb', 'hb', 'fb'].includes(b) ? b : ''; };
+// 'bl' = breakfast + lunch (Optima "FB היפוך", owner Dec 30): counted as breakfast, never as dinner
+const tdBoard = (v) => { const b = String(v || '').toLowerCase(); return ['ro', 'bb', 'hb', 'fb', 'bl'].includes(b) ? b : ''; };
 async function tenDaysOne(h, hotelName, today) {
   const { N, days } = await tenDaysCalc(h, hotelName, today, 14);
   return tenDaysWrite(h, N, days);
@@ -2387,7 +2388,7 @@ async function tenDaysCalc(h, hotelName, today, len) {
       if (!dorm) add(lco, 'co', 1);
       const bdN = (night) => (!(l.board || b.board) && gBd) ? gBd(night) : bd;
       for (const d of days) {
-        if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb'].includes(bdN(isoAdd(d, -1)))) add(d, 'bf', ppl);
+        if (stays(lci, lco, isoAdd(d, -1)) && ['bb', 'hb', 'fb', 'bl'].includes(bdN(isoAdd(d, -1)))) add(d, 'bf', ppl);
         if (stays(lci, lco, d) && ['hb', 'fb'].includes(bdN(d))) add(d, 'dn', ppl);
         if (stays(lci, lco, d)) { addX(d, 'oc', dorm ? (ppl || 1) : 1); addX(d, 'gs', ppl); }
       }
@@ -2414,7 +2415,7 @@ async function tenDaysCalc(h, hotelName, today, len) {
       add(ci, 'ci', rooms); add(co, 'co', rooms);
       for (const d of days) {
         const y = isoAdd(d, -1);
-        if (stays(ci, co, y) && ['bb', 'hb', 'fb'].includes(bOf(y))) add(d, 'bf', pax);
+        if (stays(ci, co, y) && ['bb', 'hb', 'fb', 'bl'].includes(bOf(y))) add(d, 'bf', pax);
         if (stays(ci, co, d) && ['hb', 'fb'].includes(bOf(d))) add(d, 'dn', pax);
         if (stays(ci, co, d)) { addX(d, 'oc', rooms); addX(d, 'gs', pax); }
       }
@@ -2461,6 +2462,8 @@ async function tenDaysAll(force) {
 // Any difference counts (owner: "even the smallest"). The morning push (optima220Morning, 07:30) sends the gaps of the next 3 days
 // from the stored comparison to the owner, the hotel's managers (gm) and the hotel's reception managers (job role "מנהל קבלה").
 const O220 = [['arr', 'Arrivals', 'הגעות'], ['dep', 'Departures', 'עזיבות'], ['occ', 'Occupied', 'חדרים תפוסים'], ['gst', 'Total Guests', 'אורחים'], ['bf', 'Breakfast MDR', 'ארוחות בוקר'], ['dn', 'Dinner MDR', 'ארוחות ערב']];
+// Dec 30 (owner): Seven Seas' report 220 has a bug in its dinner row (it shows 0 while dinners ARE served) — its dinner gaps are not raised until the report is fixed
+const O220_SKIP = { hq4tapo0a: ['dn'] };
 const o220Num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
 async function o220Compare(h, fc) {
   const hn = await hotelName(h), rowOf = {};
@@ -2468,7 +2471,7 @@ async function o220Compare(h, fc) {
   const { N, X, days, hostel } = await tenDaysCalc(h, hn, fc.start, 10), out = {}, gaps = {};
   days.forEach((d, i) => {
     const a = { arr: (N[d].ci || 0) + (N[d].cid || 0), dep: N[d].co || 0, occ: X[d].oc, gst: X[d].gs, bf: N[d].bf || 0, dn: N[d].dn || 0 }, row = {};
-    for (const [k, nm] of O220) { const v = rowOf[nm.toLowerCase()]; if (!v) continue; const o = o220Num(v[i]); row[k] = { o, a: a[k] }; if (o !== a[k]) (gaps[d] = gaps[d] || []).push(k); }
+    for (const [k, nm] of O220) { const v = rowOf[nm.toLowerCase()]; if (!v) continue; const o = o220Num(v[i]); row[k] = { o, a: a[k] }; if (o !== a[k] && !(O220_SKIP[h] || []).includes(k)) (gaps[d] = gaps[d] || []).push(k); }
     out[d] = row;
   });
   await db.doc('optima220/' + h).set({ hotel: h, start: fc.start, fcAt: fc.at || 0, at: Date.now(), hostel: !!hostel, days: out, gaps });

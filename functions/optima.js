@@ -23,7 +23,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
     const rooms = (Array.isArray(x && x.rooms) ? x.rooms : []).slice(0, 30).map((r) => ({
       rid: s(r.rid, 44).replace(/[^\w#-]/g, ''), room: s(r.room, 10).replace(/[^\w-]/g, ''), beds: (Array.isArray(r.beds) ? r.beds : []).slice(0, 12).map((b) => s(b, 10)),
       type: s(r.type, 60), ci: iso(r.ci), co: iso(r.co), adults: int(r.adults), children: int(r.children), babies: int(r.babies),
-      people: int(r.people) || int(r.adults) + int(r.children) + int(r.babies), board: ['RO', 'BB', 'HB', 'FB'].includes(r.board) ? r.board : '',
+      people: int(r.people) || int(r.adults) + int(r.children) + int(r.babies), board: ['RO', 'BB', 'HB', 'FB', 'BL'].includes(r.board) ? r.board : '',
       stay: STAYS.includes(r.stay) ? r.stay : '', ...(r.guest ? { guest: s(r.guest, 100) } : {}), ...(r.vip ? { vip: true } : {}),
       ...(['can', 'nosho', 'del'].includes(r.cx) ? { cx: r.cx } : {}),
       ...(+r.price > 0 && +r.price < 1e7 ? { price: Math.round(+r.price * 100) / 100, ...(r.cur ? { cur: s(r.cur, 4) } : {}) } : {}) }));

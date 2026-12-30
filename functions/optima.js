@@ -1,4 +1,6 @@
 // Optima Agent → bookings (owner, Nov 20). The Windows agent on Hotels.Terminal reads each hotel's Optima export and POSTs the CHANGED
+// specific sales channel from an Optima source / agency name (OTA names); '' when generic
+const chanSpec = (v) => { const t = String(v || ''); if (/booking/i.test(t)) return 'Booking.com'; if (/expedia/i.test(t)) return 'Expedia'; if (/airbnb/i.test(t)) return 'Airbnb'; if (/agoda/i.test(t)) return 'Agoda'; if (/hotels\.com/i.test(t)) return 'Hotels.com'; if (/trip\.com|ctrip/i.test(t)) return 'Trip.com'; if (/אתר המלון|homesite|home site/i.test(t)) return 'אתר המלון'; return ''; };
 // bookings here (all of them once a day). Same docs as the PMS mails: bookings/{hotel}__{Optima Master ID}, so nothing is duplicated.
 // optimacfg/main (owner only) {on, keys:{sola, boheme, sevenseas, hostel}, hotelIds?, hkSync?:{hostel:true}} — a key can write ONLY its own hotel.
 // The agent names the hotels by short name; bookings use the real hotel ids (HOTEL_ID; optimacfg.hotelIds may override).
@@ -28,7 +30,7 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       ...(['can', 'nosho', 'del'].includes(r.cx) ? { cx: r.cx } : {}),
       ...(+r.price > 0 && +r.price < 1e7 ? { price: Math.round(+r.price * 100) / 100, ...(r.cur ? { cur: s(r.cur, 4) } : {}) } : {}) }));
     if (!conf || !rooms.length || rooms.some((r) => !r.rid || !r.ci || !r.co || !r.stay)) return null;
-    return { conf, rooms, guest: s(x.guest, 100), comment: s(x.comment, 600).replace(/\s+/g, ' ').trim(), channel: s(x.channel, 60), group: s(x.group, 80), taken: iso(x.taken), seg: s(x.seg, 30) };
+    return { conf, rooms, guest: s(x.guest, 100), comment: s(x.comment, 600).replace(/\s+/g, ' ').trim(), channel: s(x.channel, 60), agent: s(x.agent, 60), group: s(x.group, 80), taken: iso(x.taken), seg: s(x.seg, 30) };
   }
 
   // pure: the new booking fields from the current doc + one item of one export. Returns null when there is nothing to write.
@@ -60,7 +62,10 @@ module.exports = ({ functions, admin, db, REGION, sendTo, hotelName, ilDate, own
       ci: use.map((r) => r.ci).sort()[0], co: use.map((r) => r.co).sort().slice(-1)[0],
       people: use.reduce((a, r) => a + (+r.people || 0), 0), board: [...new Set(use.map((r) => r.board).filter(Boolean))].join('/'),
     };
-    if (it.guest) up.guest = it.guest; if (it.comment) up.comment = it.comment; if (it.channel) up.channel = it.channel; if (it.group) up.group = it.group; if (it.taken) up.taken = it.taken; if (it.seg) up.seg = it.seg;
+    if (it.guest) up.guest = it.guest; if (it.comment) up.comment = it.comment; { // Dec 30 (owner: 107 at Seven Seas is a Booking guest): Optima's source is only 'OTA' — keep the real channel (from the agency field or the booking mail)
+      const spec = chanSpec(it.agent) || chanSpec(it.channel);
+      if (spec) up.channel = spec; else if (it.channel && !chanSpec(cd.channel)) up.channel = it.channel;
+      if (it.channel) up.optChan = it.channel; if (it.agent) up.optAgent = it.agent; } if (it.group) up.group = it.group; if (it.taken) up.taken = it.taken; if (it.seg) up.seg = it.seg;
     if (use.some((r) => +r.price > 0)) { up.optPrice = Math.round(use.reduce((a, r) => a + (+r.price || 0), 0) * 100) / 100; up.optCur = (use.find((r) => r.cur) || {}).cur || ''; }
     const cx = all.filter((r) => r.stay === 'cancelled');
     if (!act.length && cx.length) { up.cancelWhy = cx[0].cx || ''; up.cancelSeenAt = Math.min(...cx.map((r) => r.xAt || now)); up.cancelSrc = 'optima'; }

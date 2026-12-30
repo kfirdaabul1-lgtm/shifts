@@ -2209,8 +2209,12 @@ async function grpHkMark(h, day, g, oldG) {
   const ref = db.doc('hk/' + h + '__' + day), cur = (await ref.get()).data() || {}, occ = cur.occ || {}, now = Date.now(), del = admin.firestore.FieldValue.delete();
   const o = { hotel: h, date: day, updatedAt: now, lastBy: 'grp', grp: {}, pax: {}, occ: {}, occBy: {}, occAt: {} }; let n = 0;
   for (const r of oldR) if (!nowR.includes(r)) {
-    o.grp[r] = del; const op = +((oldG.roomPax || {})[r] || 0); if (op && +((cur.pax || {})[r] || 0) === op) o.pax[r] = del;
-    let v = occ[r] || ''; if (sO && day === sO.ci) v = occDel(v, 'res'); if (sO && day === sO.co) v = occDel(v, 'co'); if (v !== (occ[r] || '')) o.occ[r] = v || del; n++;
+    // Dec 30 (7seas 107/305/310): a room taken away from the group may now belong to a booking — never remove the booking's own marks
+    const bs = (cur.bkSrc || {})[r]; let bm = null;
+    if (bs) { try { const bd = await db.doc('bookings/' + bs).get(); if (bd.exists) bm = bkMarks(bd.data() || {}, day)[r] || null; } catch (e) {} }
+    if (!(bm && bm.grp)) o.grp[r] = del; const op = +((oldG.roomPax || {})[r] || 0); if (op && +((cur.pax || {})[r] || 0) === op && !(bm && bm.pax)) o.pax[r] = del;
+    const bo = (bm && bm.occ) || [];
+    let v = occ[r] || ''; if (sO && day === sO.ci && !bo.includes('res')) v = occDel(v, 'res'); if (sO && day === sO.co && !bo.includes('co')) v = occDel(v, 'co'); if (v !== (occ[r] || '')) o.occ[r] = v || del; n++;
   }
   for (const r of nowR) {
     o.grp[r] = true; const p = +((g.roomPax || {})[r] || 0); if (p) o.pax[r] = p;

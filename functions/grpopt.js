@@ -36,7 +36,15 @@ module.exports = async function grpOptSync(db, { write = false, today, hotel, _a
       const key = norm(g.optimaGroup) || norm(g.name), gci = g.ci, gco = g.co && g.co > g.ci ? g.co : g.ci;
       if (!key) continue;
       const mine = bks.filter(({ k, b }) => k === key && ov(b, gci, gco));
-      if (!mine.length) continue;
+      if (!mine.length) {
+        // Dec 30 (7seas: a group's Optima code no longer has any booking for its stay, its old room numbers kept the group mark on
+        // rooms now held by single guests): Optima decides — rooms that came from Optima are cleared; rooms reception picked by hand stay
+        if (g.optimaGroup && g.roomsSrc === 'optima' && (g.guideRooms || (g.optRooms || {}).rooms)) {
+          out.roomsGone = (out.roomsGone || 0) + 1;
+          if (write) { await ref.update({ guideRooms: '', roomPax: {}, roomCat: {}, optRooms: { rooms: '', pax: {}, at: Date.now() }, roomsAt: Date.now(), optGoneAt: Date.now(), updatedAt: Date.now() }); out.written++; }
+        }
+        continue;
+      }
       out.matched++; matchedG.add(gid); mine.forEach((m) => used.add(m.id));
       const up = {};
       if (!g.optimaGroup) { const c = {}; mine.forEach(({ b }) => { c[b.group] = (c[b.group] || 0) + 1; }); up.optimaGroup = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; up.optimaGroupBy = 'auto'; out.autoLinked++; }

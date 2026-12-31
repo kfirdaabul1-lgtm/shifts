@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1410">
+<title>כוננות אש</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1b1410;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;touch-action:none}
+button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:14px;padding:10px 12px;background:#2c3440;box-shadow:0 3px 0 #141920;cursor:pointer}
+#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;font-size:13px}
+#top span{background:rgba(15,18,24,.82);border-radius:10px;padding:8px 9px;white-space:nowrap}
+#top button{padding:7px 10px}
+#top i{flex:1}
+#bar{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;display:flex;gap:6px;justify-content:center}
+.u{flex:1;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(30,36,46,.94);border:2px solid transparent;font-size:12px;padding:7px 2px}
+.u b{font-size:24px;line-height:1.1}
+.u small{font-weight:400;color:#b9c6d4;font-size:11px;min-height:14px}
+.u.on{border-color:#ffb02e;background:#4a3618}
+.u em{width:80%;height:4px;border-radius:2px;background:#111;overflow:hidden}
+.u em s{display:block;height:100%;background:#4cc3ff}
+#ban{position:fixed;top:calc(58px + env(safe-area-inset-top));right:0;padding:6px 16px;border-right:5px solid #ff7a2e;background:linear-gradient(270deg,rgba(0,0,0,.75),transparent);pointer-events:none;opacity:0;transition:opacity .3s}
+#ban small{display:block;color:#ffc46b;font-weight:700}
+#ban b{font-size:26px;font-weight:900}
+#tip{position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(22px + env(safe-area-inset-top)) 16px 30px;background:linear-gradient(rgba(20,10,6,.82),rgba(60,22,8,.9));text-align:center}
+#menu>*{flex-shrink:0;width:100%;max-width:440px}
+h1{font-size:42px;color:#ffb02e;text-shadow:0 3px 0 #8c2f12}
+p{line-height:1.5;color:#f1ddcf}
+.go{background:linear-gradient(#ff8f3c,#d9481a);box-shadow:0 4px 0 #7c2708;font-size:19px;padding:13px}
+.lv{display:flex;justify-content:space-between;gap:8px;text-align:right}
+button:disabled{opacity:.4}
+.st{color:#ffd23f;white-space:nowrap}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="top" class="hide"><button id="bm">☰</button><span id="sF"></span><span id="sH"></span><span id="sW"></span><i></i><button id="bs">×1</button></div>
+<div id="ban"><small></small><b></b></div>
+<div id="tip"></div>
+<div id="bar" class="hide"></div>
+<div id="menu"></div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

@@ -2204,7 +2204,11 @@ async function grpHkMark(h, day, g, oldG) {
   const GS = require('./grpsegs.js'), segOf = (x) => (x ? GS.segOn(x, day) : null);
   const live = (x) => { const sg = segOf(x); return !!(x && sg && !GS.segCo(x, sg) && ['confirmed', 'option'].includes(x.status || 'offer')); };
   const sN = segOf(g), sO = segOf(oldG);
-  const nowR = live(g) ? roomsParse(g.guideRooms) : [], oldR = oldG && live(oldG) ? roomsParse(oldG.guideRooms) : [];
+  // Dec 31 (owner: 7seas singles marked as group): a group whose rooms come from Optima holds every room of its booking lines over the WHOLE
+  // stay (rooms change night to night), so marking them all every day put the group mark on rooms of single guests. Those rooms are marked
+  // by the Optima group bookings themselves (bkMarks: b.group, per line and day) — the group doc marks only rooms reception picked by hand.
+  const own = (x) => !!x && x.roomsSrc !== 'optima';
+  const nowR = live(g) && own(g) ? roomsParse(g.guideRooms) : [], oldR = oldG && live(oldG) && own(oldG) ? roomsParse(oldG.guideRooms) : [];
   if (!nowR.length && !oldR.length) return 0;
   const ref = db.doc('hk/' + h + '__' + day), cur = (await ref.get()).data() || {}, occ = cur.occ || {}, now = Date.now(), del = admin.firestore.FieldValue.delete();
   const o = { hotel: h, date: day, updatedAt: now, lastBy: 'grp', grp: {}, pax: {}, occ: {}, occBy: {}, occAt: {} }; let n = 0;
@@ -2223,6 +2227,27 @@ async function grpHkMark(h, day, g, oldG) {
   }
   for (const k of ['pax', 'occ', 'occBy', 'occAt']) if (!Object.keys(o[k]).length) delete o[k];
   await ref.set(o, { merge: true });
+  return n;
+}
+// one-off clean-up (Dec 31): group marks (grp, and the group's own RES/C/O/guests) on rooms that neither a group booking (bkMarks) nor a
+// hand-picked group room list holds on that day. A room with a single booking gets that booking's own occupancy/guests back.
+async function grpBoardClean(h, day) {
+  const GS = require('./grpsegs.js'), ref = db.doc('hk/' + h + '__' + day), cur = (await ref.get()).data() || {};
+  const keep = new Set(), gq = await db.collection('groups').where('hotel', '==', h).get();
+  gq.forEach((d) => { const g = d.data() || {}, sg = GS.segOn(g, day); if (g.roomsSrc !== 'optima' && sg && !GS.segCo(g, sg) && ['confirmed', 'option'].includes(g.status || 'offer')) roomsParse(g.guideRooms).forEach((r) => keep.add(r)); });
+  const occBy = cur.occBy || {}, rooms = [...new Set([...Object.keys(cur.grp || {}), ...Object.keys(occBy).filter((r) => String(occBy[r]).startsWith('קבוצה'))])];
+  const del = admin.firestore.FieldValue.delete(), o = { grp: {}, pax: {}, occ: {}, occBy: {} }; let n = 0;
+  for (const r of rooms) { if (keep.has(r)) continue;
+    const bs = (cur.bkSrc || {})[r]; let bm = null, b = null;
+    if (bs) { const bd = await db.doc('bookings/' + bs).get(); if (bd.exists) { b = bd.data() || {}; bm = bkMarks(b, day)[r] || null; } }
+    if (bm && bm.grp) continue;
+    if ((cur.grp || {})[r]) o.grp[r] = del;
+    if (String(occBy[r] || '').startsWith('קבוצה')) { const v = OCC_ORDER.filter((x) => (bm ? bm.occ : []).includes(x)).join(','); o.occ[r] = v || del; o.occBy[r] = v ? 'הזמנה ' + String(b.conf || '').slice(0, 30) : del; }
+    if (bm && bm.pax) o.pax[r] = bm.pax; else if (!bm && (cur.pax || {})[r]) o.pax[r] = del;
+    n++; }
+  if (!n) return 0;
+  for (const k of Object.keys(o)) if (!Object.keys(o[k]).length) delete o[k];
+  await ref.set({ ...o, updatedAt: Date.now(), lastBy: 'grp' }, { merge: true });
   return n;
 }
 async function grpHkAll(h, day) {
@@ -2323,6 +2348,10 @@ exports.optimaJob = functions.region(REGION).runWith({ timeoutSeconds: 540, memo
   const j = snap.data() || {}, out = {};
   if (j.kind === 'cifix') { const O = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok })._t;
     for (const d of (await db.collection('hotels').get()).docs) { try { out[d.id] = await O.checkinFix(d.id); } catch (e) { out[d.id] = e.message; } }
+    return snap.ref.set({ done: Date.now(), out }, { merge: true }); }
+  if (j.kind === 'grpclean') { const hs = j.hotel ? [j.hotel] : (await db.collection('hotels').get()).docs.map((d) => d.id);
+    for (const h of hs) { let day = ilDate(new Date()); try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}
+      try { out[h] = [await grpBoardClean(h, day), await grpBoardClean(h, addDaysIso(day, 1))]; } catch (e) { out[h] = e.message; } await snap.ref.set({ out }, { merge: true }); }
     return snap.ref.set({ done: Date.now(), out }, { merge: true }); }
   if (j.kind !== 'hkresync') return;
   try { out.miss = await require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok })._t.missSweep('sevenseas', true); } catch (e) { out.missErr = e.message; }

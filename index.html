@@ -1861,7 +1861,8 @@ function frontGrpHTML(h){const M=grpFrSub(h);if(!M)return '';const t=todayISO(),
 // group check-out from the reception page (owner, Nov 17): every room of the group that is OD/OC on today's housekeeping board → VD in one write,
 // then groups.coAt hides the group from "קבוצות במלון"
 // group check-in (owner, Nov 17): every group room on today's board → OD (occupied), RES removed; groups.ciAt/ciBy/ciByName
-function grpCiRooms(h,g){const D=hkSub(h,hkToday(h))||{},cl=D.clean||{},R=hkParse(g.guideRooms||''),go=R.filter(r=>cl[r]!=='ooo'&&cl[r]!=='oos');return {R,go,notReady:go.filter(r=>!['vc','vi'].includes(cl[r]||'')),occ:D.occ||{}}}
+function grpTodayR(D,g){const R=hkParse(g.guideRooms||'');return g.roomsSrc==='optima'?R.filter(r=>(D.grp||{})[r]):R}
+function grpCiRooms(h,g){const D=hkSub(h,hkToday(h))||{},cl=D.clean||{},R=grpTodayR(D,g),go=R.filter(r=>cl[r]!=='ooo'&&cl[r]!=='oos');return {R,go,notReady:go.filter(r=>!['vc','vi'].includes(cl[r]||'')),occ:D.occ||{}}}
 function grpCiHTML(id,g){const sg=grpSegOn(g,todayISO());if(!sg||(sg.co&&sg.co<=todayISO()))return '';const h=g.hotel||'',{R,go,notReady}=grpCiRooms(h,g),c=S.confirm==='grpci:'+id,tm=x=>new Date(x).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   if(grpSegCi(g,sg))return `<div class="muted" style="margin:6px 0;font-size:.85rem">✓ צ׳ק אין בוצע ב-${dm(new Date(g.ciAt).toISOString().slice(0,10))} ${tm(g.ciAt)}${g.ciByName?' · '+esc(g.ciByName):''}</div>`;
   return `<div class="actions" style="margin:6px 0;align-items:center"><button class="btn ${c?'danger':'pri'}" data-act="grp-ci" data-id="${esc(id)}">${c?`לחיצה נוספת · צ׳ק אין ל-${go.length} חדרים`:'🛎 צ׳ק אין לקבוצה'}</button><span class="muted" style="font-size:.85rem">${R.length?`${go.length} חדרים יעברו ל-OD (תפוס) במשק`+(notReady.length?` · <span class="bad-t">${notReady.length} עוד לא מוכנים: ${notReady.slice(0,12).map(esc).join(', ')}</span>`:''):'לקבוצה עוד אין חדרים'}</span></div>`}
@@ -1875,7 +1876,7 @@ async function grpCi(id){const g=gdDoc(id);if(!g)return;const h=g.hotel||'';if(h
     await fdb.doc('groups/'+id).update({ciAt:now,ciBy:S.uid,ciByName:who});
     g.ciAt=now;g.ciByName=who;toast(`צ׳ק אין לקבוצה ${g.name||''}: ${go.length} חדרים עברו ל-OD`);render()}
   catch(e){toast('הפעולה נכשלה: '+errMsg(mapErr(e)))}}
-function grpCoRooms(h,g){const D=hkSub(h,hkToday(h))||{},cl=D.clean||{},R=hkParse(g.guideRooms||'');return {R,go:R.filter(r=>['od','oc'].includes(cl[r]))}}
+function grpCoRooms(h,g){const D=hkSub(h,hkToday(h))||{},cl=D.clean||{},R=grpTodayR(D,g);return {R,go:R.filter(r=>['od','oc'].includes(cl[r]))}}
 function grpCoHTML(id,g){const h=g.hotel||'',{R,go}=grpCoRooms(h,g),c=S.confirm==='grpco:'+id;
   return `<div class="actions" style="margin:6px 0;align-items:center"><button class="btn ${c?'danger':''}" data-act="grp-co" data-id="${esc(id)}">${c?`לחיצה נוספת · צ׳ק אאוט ל-${go.length} חדרים`:'🧳 צ׳ק אאוט לקבוצה'}</button><span class="muted" style="font-size:.85rem">${R.length?`${go.length} מתוך ${R.length} חדרים תפוסים (OD/OC) יעברו ל-VD במשק`:'לקבוצה עוד אין חדרים'}</span></div>`}
 async function grpCo(id){const g=gdDoc(id);if(!g)return;const h=g.hotel||'';if(hkPlanBlock(h))return;

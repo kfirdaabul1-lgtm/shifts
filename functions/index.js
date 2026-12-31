@@ -2281,7 +2281,8 @@ function bkMarks(b, day) {
     const stay = !lco || day < lco || lco === lci;
     const m = { occ: [], stay };
     const inH = ['in', 'out'].includes(l.stay) || (!l.stay && ['in', 'out'].includes(b.stay)); // checked in at Optima → no RES (owner, Dec 2)
-    if (day === lci && !inH) m.occ.push('res'); if (lco && day === lco && lco !== lci) m.occ.push('co');
+    const outH = l.stay === 'out' || (!l.stay && b.stay === 'out'); // checked out at Optima → no C/O any more (owner, Dec 31)
+    if (day === lci && !inH) m.occ.push('res'); if (lco && day === lco && lco !== lci && !outH) m.occ.push('co');
     if (stay) {
       if (bkIsCom(b)) m.bk = true; if (grp) m.grp = true; if (BK_TWIN.test(cm)) m.twin = true; if (BK_COT.test(cm)) m.cot = true; if (BK_VIP.test(cm) || l.vip) m.vip = true;
       const p = +l.people || 0; if (p > 0 && p < 30) m.pax = p;
@@ -2348,6 +2349,13 @@ exports.optimaJob = functions.region(REGION).runWith({ timeoutSeconds: 540, memo
   const j = snap.data() || {}, out = {};
   if (j.kind === 'cifix') { const O = require('./optima.js')({ functions, admin, db, REGION, sendTo, hotelName, ilDate, ownTok })._t;
     for (const d of (await db.collection('hotels').get()).docs) { try { out[d.id] = await O.checkinFix(d.id); } catch (e) { out[d.id] = e.message; } }
+    return snap.ref.set({ done: Date.now(), out }, { merge: true }); }
+  if (j.kind === 'coclean') { const hs = j.hotel ? [j.hotel] : (await db.collection('hotels').get()).docs.map((d) => d.id);
+    for (const h of hs) { let day = ilDate(new Date()); try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}
+      let n = 0; try { const q = await db.collection('bookings').where('hotel', '==', h).get();
+        for (const d of q.docs) { const b = d.data() || {}; const outL = (b.rooms || []).some((l) => (l.stay === 'out' || (!l.stay && b.stay === 'out')) && (l.co || b.co) === day);
+          if (!outL) continue; const was = { ...b, stay: b.stay === 'out' ? 'in' : b.stay, rooms: (b.rooms || []).map((l) => (l.stay === 'out' ? { ...l, stay: 'in' } : l)) };
+          n += await bkHkMark(h, day, d.id, b, was); } out[h] = n; } catch (e) { out[h] = e.message; } await snap.ref.set({ out }, { merge: true }); }
     return snap.ref.set({ done: Date.now(), out }, { merge: true }); }
   if (j.kind === 'grpclean') { const hs = j.hotel ? [j.hotel] : (await db.collection('hotels').get()).docs.map((d) => d.id);
     for (const h of hs) { let day = ilDate(new Date()); try { const hd = await db.doc('hkday/' + h).get(); if (hd.exists && hd.data().date) day = hd.data().date; } catch (e) {}

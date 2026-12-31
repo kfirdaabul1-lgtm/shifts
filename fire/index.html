@@ -12,42 +12,60 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#1b1410;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
-canvas{position:fixed;inset:0;touch-action:none}
-button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:14px;padding:10px 12px;background:#2c3440;box-shadow:0 3px 0 #141920;cursor:pointer}
-#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;font-size:13px}
-#top span{background:rgba(15,18,24,.82);border-radius:10px;padding:8px 9px;white-space:nowrap}
-#top button{padding:7px 10px}
+canvas#gl,body>canvas{position:fixed;inset:0;touch-action:none}
+button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:14px;padding:11px;background:#2c3440;box-shadow:0 3px 0 #141920;cursor:pointer;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button,#stick{pointer-events:auto}
+#top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;font-size:13px;align-items:flex-start}
+#top span{background:rgba(15,18,24,.75);border-radius:10px;padding:8px 9px;white-space:nowrap}
+#top button{padding:6px 11px}
 #top i{flex:1}
-#bar{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;display:flex;gap:6px;justify-content:center}
-.u{flex:1;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(30,36,46,.94);border:2px solid transparent;font-size:12px;padding:7px 2px}
-.u b{font-size:24px;line-height:1.1}
-.u small{font-weight:400;color:#b9c6d4;font-size:11px;min-height:14px}
-.u.on{border-color:#ffb02e;background:#4a3618}
-.u em{width:80%;height:4px;border-radius:2px;background:#111;overflow:hidden}
-.u em s{display:block;height:100%;background:#4cc3ff}
-#ban{position:fixed;top:calc(58px + env(safe-area-inset-top));right:0;padding:6px 16px;border-right:5px solid #ff7a2e;background:linear-gradient(270deg,rgba(0,0,0,.75),transparent);pointer-events:none;opacity:0;transition:opacity .3s}
+#map{position:absolute;top:calc(52px + env(safe-area-inset-top));left:8px;width:110px;height:110px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:#333}
+#arrow{position:absolute;left:50%;top:21%;transform:translateX(-50%);text-align:center;font-weight:800;text-shadow:0 1px 4px #000}
+#arrow b{display:block;font-size:38px;line-height:1}
+#stick{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:rgba(0,0,0,.34);border:2px solid rgba(255,255,255,.4);touch-action:none}
+#knob{position:absolute;left:43px;top:43px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.75)}
+#act{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px}
+#drop{width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#5cc8ff,#1668b8);box-shadow:0 5px 0 #0c3d6e;font-size:17px}
+#drop.on{transform:translateY(4px);box-shadow:none}
+.row{display:flex;gap:8px}
+.row{direction:ltr}
+.row button{width:54px;height:50px;font-size:17px;padding:0;background:rgba(30,36,46,.85)}
+.bar{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(52px + env(safe-area-inset-top));width:120px;font-size:11px;text-shadow:0 1px 3px #000}
+.bar em{display:block;height:13px;border-radius:7px;background:rgba(0,0,0,.6);overflow:hidden;margin:2px 0 6px}
+.bar s{display:block;height:100%}
+#ban{position:absolute;top:36%;right:0;padding:7px 18px;border-right:5px solid #ff7a2e;background:linear-gradient(270deg,rgba(0,0,0,.75),transparent);opacity:0;transition:opacity .3s}
 #ban small{display:block;color:#ffc46b;font-weight:700}
-#ban b{font-size:26px;font-weight:900}
-#tip{position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}
-#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(22px + env(safe-area-inset-top)) 16px 30px;background:linear-gradient(rgba(20,10,6,.82),rgba(60,22,8,.9));text-align:center}
+#ban b{font-size:27px;font-weight:900}
+#tip{position:absolute;left:12px;right:12px;bottom:calc(196px + env(safe-area-inset-bottom));text-align:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000}
+@media (orientation:landscape){#tip{bottom:14px;left:180px;right:150px}#arrow{top:14px}}
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(22px + env(safe-area-inset-top)) 16px 30px;background:linear-gradient(rgba(20,10,6,.78),rgba(60,22,8,.9));text-align:center}
 #menu>*{flex-shrink:0;width:100%;max-width:440px}
 h1{font-size:42px;color:#ffb02e;text-shadow:0 3px 0 #8c2f12}
 p{line-height:1.5;color:#f1ddcf}
-.go{background:linear-gradient(#ff8f3c,#d9481a);box-shadow:0 4px 0 #7c2708;font-size:19px;padding:13px}
+.go{background:linear-gradient(#ff8f3c,#d9481a);box-shadow:0 4px 0 #7c2708;font-size:19px}
 .lv{display:flex;justify-content:space-between;gap:8px;text-align:right}
+.pick{display:flex;gap:8px}.pick button{flex:1}.pick .on{background:#4a3618;outline:2px solid #ffb02e}
+a.alt{color:#ffd9a8}
 button:disabled{opacity:.4}
 .st{color:#ffd23f;white-space:nowrap}
 .hide{display:none!important}
 </style>
 </head>
 <body>
-<div id="top" class="hide"><button id="bm">☰</button><span id="sF"></span><span id="sH"></span><span id="sW"></span><i></i><button id="bs">×1</button></div>
-<div id="ban"><small></small><b></b></div>
-<div id="tip"></div>
-<div id="bar" class="hide"></div>
+<div id="hud" class="hide">
+ <div id="top"><button id="bm">☰</button><span id="sF"></span><span id="sH"></span><i></i><button id="bp">⏸</button></div>
+ <canvas id="map" width="110" height="110"></canvas>
+ <div class="bar">מים<em><s id="gW" style="background:#4cc3ff"></s></em>מצב המטוס<em><s id="gD" style="background:#6fd36f"></s></em><span id="sA"></span></div>
+ <div id="arrow"><b></b><span></span></div>
+ <div id="ban"><small></small><b></b></div>
+ <div id="tip"></div>
+ <div id="stick"><div id="knob"></div></div>
+ <div id="act"><div class="row"><button id="bDn">▼</button><button id="bUp">▲</button></div><button id="drop">💧<br>הטל מים</button></div>
+</div>
 <div id="menu"></div>
 <script src="three.min.js"></script>
-<script src="game.js"></script>
+<script src="pilot.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

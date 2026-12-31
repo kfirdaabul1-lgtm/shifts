@@ -1,0 +1,2 @@
+C-130 model converted from FlightGear: https://github.com/Marsdolphin/C130 (GNU GPL v2, see LICENSE-GPL-2.0.txt).
+Modified with tools/c130.py: firefighting livery, parts split, format converted.

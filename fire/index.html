@@ -31,7 +31,7 @@ button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:14px;paddi
 .row{display:flex;gap:8px}
 .row{direction:ltr}
 .row button{width:54px;height:50px;font-size:17px;padding:0;background:rgba(30,36,46,.85)}
-.bar{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(52px + env(safe-area-inset-top));width:120px;font-size:11px;text-shadow:0 1px 3px #000}
+.bar{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(52px + env(safe-area-inset-top));width:145px;font-size:11px;text-shadow:0 1px 3px #000}
 .bar em{display:block;height:13px;border-radius:7px;background:rgba(0,0,0,.6);overflow:hidden;margin:2px 0 6px}
 .bar s{display:block;height:100%}
 #ban{position:absolute;top:36%;right:0;padding:7px 18px;border-right:5px solid #ff7a2e;background:linear-gradient(270deg,rgba(0,0,0,.75),transparent);opacity:0;transition:opacity .3s}
@@ -66,6 +66,8 @@ button:disabled{opacity:.4}
 <div id="menu"></div>
 <script src="three.min.js"></script>
 <script src="pilot.js"></script>
+<script src="gfx.js"></script>
+<script>boot()</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

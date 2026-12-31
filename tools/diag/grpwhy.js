@@ -9,6 +9,8 @@ const BK_GRP = /\bgroups?\b|קבוצ/i;
   const add = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const bq = await db.collection('bookings').where('hotel', '==', hid).get(), B = {}; bq.forEach((d) => { B[d.id] = d.data() || {}; });
   const gq = await db.collection('groups').where('hotel', '==', hid).get(), G = []; gq.forEach((d) => G.push({ id: d.id, ...d.data() }));
+  const jq = await db.collection('optimaJobs').where('kind', '==', 'coclean').get(); jq.forEach((d) => note('coclean', JSON.stringify(d.data().out || {}) + ' done ' + !!d.data().done));
+  { const D = (await db.doc('hk/' + hid + '__' + d0).get()).data() || {}, occ = D.occ || {}; const co = Object.keys(occ).filter((r) => String(occ[r]).split(',').includes('co')); const bad = co.filter((r) => { const b = (D.bkSrc || {})[r] && B[D.bkSrc[r]]; return b && (b.rooms || []).some((l) => String(l.room) === r && l.stay === 'out'); }); note('co today', co.length + ' rooms with C/O · still marked although checked out: ' + bad.join(' ')); }
   for (const day of [d0, add(d0, 1)]) {
     const D = (await db.doc('hk/' + hid + '__' + day).get()).data() || {};
     const grp = Object.keys(D.grp || {}), src = D.bkSrc || {}, rows = [], cnt = {};

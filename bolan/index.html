@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d6fd1">
+<title>הבולען</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1d6fd1;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:900;color:#fff;border:0;border-radius:18px;padding:13px 18px;background:linear-gradient(#4fc3ff,#1878e0);box-shadow:0 5px 0 #0d4a94;cursor:pointer}
+button.go{background:linear-gradient(#8be35a,#36a91f);box-shadow:0 5px 0 #216a12;font-size:20px}
+button:disabled{filter:grayscale(1);opacity:.5}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;display:none;pointer-events:none;text-align:center}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{background:#0b2f63d9;border:2px solid #ffffff55;border-radius:14px;padding:6px 12px;font-weight:900;font-size:17px}
+#time.low{background:#c0261fe8}
+#pause{pointer-events:auto;padding:6px 14px;box-shadow:none;border-radius:14px}
+#goals{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.goal{background:#fffffff0;color:#12386b;border-radius:14px;padding:3px 8px 5px;min-width:62px;font-weight:900;box-shadow:0 4px 0 #0003}
+.goal img{width:44px;height:44px;display:block;margin:0 auto}
+.goal.done{background:#c9f7b5}
+#boost{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:none;justify-content:center;gap:12px}
+#boost button{width:92px;padding:8px 4px;font-size:13px;line-height:1.35}
+#boost b{display:block;font-size:22px}
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(24px + env(safe-area-inset-top)) 16px 30px;background:radial-gradient(circle at 50% 0,#5fd0ff,#1452b8 75%);text-align:center}
+#menu.clear{background:#06204688;justify-content:center}
+#menu>*{flex-shrink:0;width:100%;max-width:380px}
+h1{font-size:46px;text-shadow:0 5px 0 #0d4a94}
+h2{font-size:28px;text-shadow:0 3px 0 #0d4a94}
+p{line-height:1.5}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+#grid button{padding:8px 0;font-size:19px}
+#grid small{display:block;font-size:11px;color:#ffe04a;min-height:15px;letter-spacing:1px}
+.stars{font-size:52px;color:#ffd52e;text-shadow:0 4px 0 #0005}
+#msg{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:24px;font-weight:900;text-shadow:0 3px 6px #000a;pointer-events:none;opacity:0;transition:opacity .25s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="top"><span class="pill" id="lvl"></span><span class="pill" id="time"></span><button id="pause" aria-label="עצירה">⏸</button></div><div id="goals"></div></div>
+<div id="boost"></div>
+<div id="msg"></div>
+<div id="menu"></div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

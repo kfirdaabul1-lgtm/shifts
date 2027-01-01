@@ -80,13 +80,19 @@ function buildArena(W,theme){if(ground){scene.remove(ground);ground.material.map
 /* ---------- levels ---------- */
 const POOL=['candy','cherry','apple','donut','ball','cone','flower','melon','bin','cake','scooter','bench','tree','car','truck','house','tower'];
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function levelDef(n){const R=rng(n*977),top=Math.min(POOL.length-1,4+Math.floor((n-1)*.5));
-  const avail=POOL.slice(0,top+1),goals=[],nG=n<4?1:n<12?2:3;
-  /* goals come from the newer (bigger) half as levels advance */
-  const cand=avail.slice(Math.max(0,avail.length-8));
-  while(goals.length<nG){const k=cand[Math.floor(R()*cand.length)];if(goals.some(g=>g.k===k))continue;const r=ITEMS[k].r;
-    goals.push({k,n:r>2?2:r>1.1?3+(n>20):r>.75?5:Math.min(16,8+Math.floor(n/4))})}
-  return {n,avail,goals,time:n<5?75:n<20?90:100,W:Math.min(30,19+n*.4),bombs:n<6?0:Math.min(14,2+Math.floor((n-6)/2)),theme:Math.floor((n-1)/5)%6,seed:n*977}}
+const LEVELS=600,PER=50;
+/* seconds a perfect automatic player needed for each level; the clock is a multiple of it */
+const BOT=[10,14,10,11,13,16,18,16,15,16,10,17,11,14,16,14,25,15,14,17,14,22,12,19,16,19,17,19,27,30,20,12,15,26,21,17,16,29,23,19,16,14,19,19,28,30,29,30,13,19,29,13,28,15,22,40,20,17,17,18,18,24,40,31,45,18,24,19,19,20,46,24,15,17,18,24,28,32,44,47,25,40,38,37,20,41,33,23,43,33,27,29,31,39,31,21,35,31,39,39,32,40,31,19,45,21,56,21,21,23,19,39,35,25,34,49,32,30,45,31,42,46,21,49,40,45,64,20,33,46,23,21,47,25,50,35,71,43,32,45,26,31,24,65,25,62,35,29,33,19,51,53,23,51,70,60,32,24,53,26,42,51,69,65,23,46,68,51,40,36,24,62,39,70,43,33,28,41,36,47,36,31,41,41,98,38,46,35,50,64,113,66,36,41,37,34,60,100,65,35,65,38,44,44,38,42,68,62,81,68,31,50,40,19,42,77,50,49,79,51,80,53,61,64,75,67,93,62,80,90,50,57,89,29,60,61,76,57,54,95,95,94,80,68,78,74,75,78,98,55,67,66,49,73,76,70,71,76,79,34,53,72,74,75,51,79,77,73,61,71,29,62,75,49,76,66,92,61,65,120,64,82,65,52,114,76,41,62,99,87,64,115,64,86,59,71,73,113,45,124,122,98,96,107,110,130,79,72,84,27,92,172,92,145,81,91,110,159,117,114,77,160,79,131,110,77,114,115,69,167,99,65,129,91,50,106,102,109,131,123,107,122,77,65,110,155,53,130,109,81,122,96,146,67,181,95,91,179,129,220,111,129,118,111,21,149,112,74,109,128,167,142,94,63,115,126,110,131,154,89,107,96,136,161,112,69,75,124,91,79,59,111,116,160,133,61,116,127,123,132,180,138,132,73,116,80,167,74,145,66,115,252,139,205,106,65,127,111,125,180,218,125,57,79,129,156,127,130,123,199,117,175,127,121,204,100,154,188,80,131,59,150,146,184,127,178,169,109,179,116,138,146,157,240,90,124,96,117,148,149,106,155,140,145,160,119,115,114,142,132,130,214,154,118,144,93,136,115,148,131,131,134,52,200,91,115,112,122,133,170,142,62,169,106,239,179,134,150,168,100,112,114,131,127,93,171,136,135,136,129,165,188,112,159,82,68,107,140,163,169,168,147,128,168,111,148,135,72,126,182,90,198,126,159,123,123,51,178,184,115,132,144,150,144,124,140,108,113,191,106,124,110,76,123,148,198,215,152,129,214,95,129,139,126,184,117,204,179,182,100,200,76,175,88,105,131,155,143,139,150,222,84,113,108,128,92,214,134,149,102,139,122,129,164,132,162,203,116,87,226];
+function levelDef(n){const R=rng(n*977),t=(n-1)/(LEVELS-1),top=Math.min(POOL.length-1,4+Math.floor((n-1)*.5));
+  const avail=POOL.slice(0,top+1),goals=[],nG=n<4?1:n<25?2:n<220?3:4;
+  /* mission items lean to the bigger half; late levels mix all sizes */
+  const cand=n<60?avail.slice(Math.max(0,avail.length-8)):avail.slice(2);
+  while(goals.length<nG){const k=cand[Math.floor(R()*cand.length)];if(goals.some(g=>g.k===k))continue;const r=ITEMS[k].r,m=1+t*.3;
+    const c=r>2?1:r>1.1?2:r>.75?3:Math.min(7,4+Math.floor(n/50));goals.push({k,n:Math.round(c*m)})}
+  const factor=(5-3.2*Math.sqrt(t))*(n%10?1:.9),time=Math.max(30,Math.ceil(((BOT[n-1]||40)*factor+8)/5)*5);
+  return {n,avail,goals,time,W:Math.min(26,18+n*.04),bombs:n<6?0:Math.min(26,2+Math.floor(n/16)),penalty:n<300?10:15,
+    drive:n<40?0:Math.min(3.5,1.2+n/200),bombMove:n<90?0:Math.min(3,.8+n/220),run:n<200?0:Math.min(2.4,.6+(n-200)/220),
+    theme:Math.floor((n-1)/PER)%6,seed:n*977}}
 
 /* ---------- state ---------- */
 let items=[],L=null,state='menu',hole={x:0,z:0,r:1,pts:0},timeLeft=0,got=[],boosts={},magnetT=0,shake=0,tSec=0;
@@ -95,13 +101,19 @@ const radiusFor=p=>Math.min(5,START_R+.17*Math.sqrt(p));
 function addItem(k,x,z,R){const it=ITEMS[k],ci=it.c?Math.floor(R()*it.c.length):0,m=new T.Mesh(geo(k,ci),mat);
   m.position.set(x,0,z);m.rotation.y=R()*6.28;m.castShadow=true;m.receiveShadow=false;scene.add(m);items.push({k,m,r:it.r,v:it.v,fall:null})}
 function place(k,R,W,minD){const r=ITEMS[k].r;for(let t=0;t<80;t++){const x=(R()*2-1)*(W-r-.3),z=(R()*2-1)*(W-r-.3);
-  if(Math.hypot(x,z)<minD+r)continue;if(items.some(o=>(o.m.position.x-x)**2+(o.m.position.z-z)**2<(o.r+r+.15)**2))continue;addItem(k,x,z,R);return true}return false}
+  if(Math.hypot(x,z)<minD+r)continue;if(items.some(o=>(o.m.position.x-x)**2+(o.m.position.z-z)**2<(o.r+r+.15)**2))continue;
+  /* keep a gap between bombs and mission items, so every item can be taken safely */
+  if(k==='bomb'&&items.some(o=>L.goals.some(g=>g.k===o.k)&&Math.hypot(o.m.position.x-x,o.m.position.z-z)<o.r+(L.n<150?4:2.5)))continue;addItem(k,x,z,R);return true}return false}
 function load(n){items.forEach(o=>scene.remove(o.m));items=[];L=levelDef(n);const R=rng(L.seed+5),W=L.W;
   buildArena(W,THEMES[L.theme]);
   /* biggest first so they always find room; goals get spares */
-  const want=[];for(const g of L.goals)for(let i=0;i<g.n+2;i++)want.push(g.k);
+  const want=[];
   const big=L.avail.filter(k=>ITEMS[k].r>1.1&&!L.goals.some(g=>g.k===k));for(let i=0;i<(W*W)/60;i++)if(big.length)want.push(big[Math.floor(R()*big.length)]);
+  const must=[];for(const g of L.goals)for(let i=0;i<g.n;i++)must.push(g.k);
+  must.sort((a,b)=>ITEMS[b].r-ITEMS[a].r).forEach(k=>place(k,R,W,3));
   want.sort((a,b)=>ITEMS[b].r-ITEMS[a].r).forEach(k=>place(k,R,W,3));
+  /* the mission is ALL of that item: count what is really on the map */
+  for(const g of L.goals)g.n=items.filter(o=>o.k===g.k).length;
   for(let i=0;i<L.bombs;i++)place('bomb',R,W,5);
   /* clusters of small food to grow on, one right at the start */
   /* fillers are never mission items, so the mission has to be searched for */
@@ -110,6 +122,10 @@ function load(n){items.forEach(o=>scene.remove(o.m));items=[];L=levelDef(n);cons
     for(let i=0;i<9;i++){const x=cx+(i%3-1)*d,z=cz+(Math.floor(i/3)-1)*d,r=ITEMS[k].r;if(Math.abs(x)>W-r||Math.abs(z)>W-r||Math.hypot(x,z)<1.4)continue;
       if(!items.some(o=>(o.m.position.x-x)**2+(o.m.position.z-z)**2<(o.r+r)**2))addItem(k,x,z,R)}}
   for(let i=0;i<W;i++)if(mid.length)place(mid[Math.floor(R()*mid.length)],R,W,3);
+  /* later levels: vehicles drive, bombs patrol, mission items run around */
+  const V=rng(L.seed+11);for(const o of items){const goal=L.goals.some(g=>g.k===o.k);
+    const v=o.k==='bomb'?L.bombMove:['car','truck','scooter'].includes(o.k)?L.drive:goal&&o.r<1.1?L.run:0;
+    if(v&&V()<.6){const a=V()*6.283;o.vx=Math.cos(a)*v;o.vz=Math.sin(a)*v;if(o.k!=='bomb')o.m.rotation.y=-a}}
   hole={x:0,z:0,r:START_R,pts:0};got=L.goals.map(()=>0);timeLeft=L.time;magnetT=0;shake=0;boosts={time:1,grow:1,magnet:1}}
 
 /* ---------- sound ---------- */
@@ -121,7 +137,7 @@ addEventListener('pointerdown',()=>{try{ac=ac||new (window.AudioContext||window.
 let drag=null,keys={};
 const cv=$('c');
 cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;const d=Math.hypot(dx,dy),M=55;
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;const d=Math.hypot(dx,dy),M=70;
   if(d>M){drag.x+=dx*(1-M/d);drag.y+=dy*(1-M/d);dx*=M/d;dy*=M/d}drag.dx=dx/M;drag.dy=dy/M});
 for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.key]=0);
@@ -130,7 +146,7 @@ addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.
 let msgT;
 function say(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,1100)}
 function swallow(o){
-  if(o.k==='bomb'){timeLeft=Math.max(0,timeLeft-10);hole.pts*=.7;shake=.5;say('בום! ‎-10 שניות');tone(160,.4,'sawtooth',.3,40);try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}
+  if(o.k==='bomb'){timeLeft=Math.max(0,timeLeft-L.penalty);hole.pts*=.7;shake=.5;say('בום! ‎-'+L.penalty+' שניות');tone(160,.4,'sawtooth',.3,40);try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}
   const before=hole.r;hole.pts+=o.v;tone(300+Math.random()*120,.09);
   if(radiusFor(hole.pts)>before&&Math.floor(radiusFor(hole.pts)/.6)>Math.floor(before/.6)){say('החור גדל!');tone(420,.25,'triangle',.2,1100)}
   const i=L.goals.findIndex(g=>g.k===o.k);
@@ -138,14 +154,17 @@ function swallow(o){
 function step(dt){
   let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iz=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
   if(drag){ix=drag.dx;iz=drag.dy}
-  const sp=7+hole.r*1.3,W=L.W,len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
-  hole.x=Math.max(-W+hole.r,Math.min(W-hole.r,hole.x+ix*sp*dt));hole.z=Math.max(-W+hole.r,Math.min(W-hole.r,hole.z+iz*sp*dt));
+  const sp=4.2+hole.r*.75,W=L.W,len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
+  hole.x=Math.max(-W+.5,Math.min(W-.5,hole.x+ix*sp*dt));hole.z=Math.max(-W+.5,Math.min(W-.5,hole.z+iz*sp*dt));
   hole.r+=(radiusFor(hole.pts)-hole.r)*Math.min(1,dt*6);
   timeLeft-=dt;if(magnetT>0)magnetT-=dt;
   for(let i=items.length-1;i>=0;i--){const o=items[i],p=o.m.position;
     if(o.fall){const f=o.fall;f.vy-=28*dt;p.y+=f.vy*dt;const k=Math.min(1,dt*7);p.x+=(hole.x-p.x)*k;p.z+=(hole.z-p.z)*k;o.m.rotation.x+=f.ax*dt;o.m.rotation.z+=f.az*dt;
       const s=Math.max(.35,1+p.y*.08);o.m.scale.setScalar(s);
       if(p.y<-7){scene.remove(o.m);items.splice(i,1);swallow(o);if(state!=='play')return}continue}
+    if(o.vx||o.vz){const e=W-o.r;p.x+=o.vx*dt;p.z+=o.vz*dt;
+      if(Math.abs(p.x)>e){p.x=Math.sign(p.x)*e;o.vx*=-1;if(o.k!=='bomb')o.m.rotation.y=-Math.atan2(o.vz,o.vx)}
+      if(Math.abs(p.z)>e){p.z=Math.sign(p.z)*e;o.vz*=-1;if(o.k!=='bomb')o.m.rotation.y=-Math.atan2(o.vz,o.vx)}}
     const dx=hole.x-p.x,dz=hole.z-p.z,d=Math.hypot(dx,dz),fits=o.r<=hole.r*.95;
     if(magnetT>0&&fits&&o.k!=='bomb'&&d<hole.r+5&&d>.01){p.x+=dx/d*9*dt;p.z+=dz/d*9*dt}
     if(fits&&d<hole.r-o.r*.45){o.fall={vy:-1,ax:(Math.random()-.5)*6,az:(Math.random()-.5)*6};o.m.castShadow=false}
@@ -170,26 +189,31 @@ const persist=()=>{try{localStorage.setItem('bolanSave',JSON.stringify(save))}ca
 function drawGoals(){$('goals').innerHTML=L.goals.map((g,i)=>`<div class="goal${got[i]>=g.n?' done':''}"><img src="${icon(g.k)}" alt="${ITEMS[g.k].n}">${got[i]>=g.n?'✔':g.n-got[i]}</div>`).join('')}
 function drawBoost(){$('boost').innerHTML=[['time','⏱️','‎+20 שניות'],['grow','🕳️','להגדיל'],['magnet','🧲','מגנט']].map(([k,e,t])=>`<button data-b="${k}" ${boosts[k]?'':'disabled'}><b>${e}</b>${t}</button>`).join('')}
 function screen(html,clear){const m=$('menu');m.innerHTML=html;m.className=clear?'clear':'';m.style.display='flex';$('boost').style.display='none'}
+const WORLD=['הפארק','השוק','מרכז העיר','החוף','השלג','עיר הלילה'];
+const worldName=w=>WORLD[w%6]+(w>=6?' · אלופים':'');
+let page=-1;
 function home(){state='menu';drag=null;$('hud').style.display='none';
-  let open=1;while(save.stars[open]&&open<30)open++;
-  const total=Object.values(save.stars).reduce((a,b)=>a+b,0);
-  screen(`<h1>🕳️ הבולען</h1><p>גוררים את האצבע, אוספים את מה שבמשימה לפני שנגמר הזמן.<br>כל מה שבולעים מגדיל את החור. זהירות מפצצות!</p>
-  <button class="go" data-lv="${open}">▶ שחק שלב ${open}</button><p>⭐ ${total} / 90</p>
-  <div id="grid">${Array.from({length:30},(_,i)=>{const n=i+1;return `<button data-lv="${n}" ${n>open?'disabled':''}>${n>open?'🔒':n}<small>${'★'.repeat(save.stars[n]||0)}</small></button>`}).join('')}</div>
+  let open=1;while(save.stars[open]&&open<LEVELS)open++;
+  const total=Object.values(save.stars).reduce((a,b)=>a+b,0),pages=LEVELS/PER;
+  if(page<0)page=Math.floor((open-1)/PER);page=Math.max(0,Math.min(pages-1,page));
+  screen(`<h1>🕳️ הבולען</h1><p>גוררים את האצבע ואוספים <b>את כל</b> מה שבמשימה לפני שנגמר הזמן.<br>כל מה שבולעים מגדיל את החור. זהירות מפצצות!</p>
+  <button class="go" data-lv="${open}">▶ שחק שלב ${open}</button><p>⭐ ${total} / ${LEVELS*3}</p>
+  <div class="pager"><button data-pg="${page-1}" ${page?'':'disabled'} aria-label="הקודם">▶</button><b>${worldName(page)}<small>שלבים ${page*PER+1}–${(page+1)*PER}</small></b><button data-pg="${page+1}" ${page<pages-1?'':'disabled'} aria-label="הבא">◀</button></div>
+  <div id="grid">${Array.from({length:PER},(_,i)=>{const n=page*PER+i+1;return `<button data-lv="${n}" ${n>open?'disabled':''}>${n>open?'🔒':n}<small>${'★'.repeat(save.stars[n]||0)}</small></button>`}).join('')}</div>
   <button data-a="mute">${mute?'🔇 צליל כבוי':'🔊 צליל פועל'}</button>`)}
 function intro(n){load(n);view(0,true);state='intro';$('hud').style.display='none';
-  screen(`<h2>שלב ${n} · ${PLACES[L.theme]}</h2><p>לאסוף תוך ${L.time} שניות:</p><div style="display:flex;justify-content:center;gap:10px">${L.goals.map(g=>`<div class="goal"><img src="${icon(g.k)}" alt="">${g.n} ${ITEMS[g.k].n}</div>`).join('')}</div>
-  ${L.bombs?'<p>💣 פצצה מורידה 10 שניות ומקטינה את החור</p>':''}<button class="go" data-a="start">יאללה!</button><button data-a="home">חזרה</button>`,true)}
+  screen(`<h2>שלב ${n} · ${worldName(Math.floor((n-1)/PER))}</h2><p>לאסוף <b>את כולם</b> תוך ${L.time} שניות:</p><div style="display:flex;justify-content:center;gap:10px">${L.goals.map(g=>`<div class="goal"><img src="${icon(g.k)}" alt="">${g.n} ${ITEMS[g.k].n}</div>`).join('')}</div>
+  ${L.bombs?'<p>💣 פצצה מורידה ${L.penalty} שניות ומקטינה את החור</p>':''}<button class="go" data-a="start">יאללה!</button><button data-a="home">חזרה</button>`,true)}
 function play(){state='play';$('menu').style.display='none';$('hud').style.display='block';$('boost').style.display='flex';$('lvl').textContent='שלב '+L.n;drawGoals();drawBoost();hud()}
 function hud(){const s=Math.ceil(timeLeft),e=$('time');e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');e.classList.toggle('low',s<=10)}
 function finish(win){state='end';drag=null;hud();
   if(win){const f=timeLeft/L.time,st=f>.4?3:f>.18?2:1;save.stars[L.n]=Math.max(st,save.stars[L.n]||0);persist();[523,659,784,1047].forEach((x,i)=>tone(x,.22,'triangle',.18,x,i*.12));
-    screen(`<h1>כל הכבוד!</h1><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${L.n===30?'סיימת את כל 30 השלבים 🏆':'נשארו '+Math.ceil(timeLeft)+' שניות'}</p>
-    ${L.n<30?`<button class="go" data-lv="${L.n+1}">לשלב הבא</button>`:''}<button data-lv="${L.n}">שוב</button><button data-a="home">לתפריט</button>`,true)}
+    screen(`<h1>כל הכבוד!</h1><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${L.n===LEVELS?'סיימת את כל '+LEVELS+' השלבים 🏆':'נשארו '+Math.ceil(timeLeft)+' שניות'}</p>
+    ${L.n<LEVELS?`<button class="go" data-lv="${L.n+1}">לשלב הבא</button>`:''}<button data-lv="${L.n}">שוב</button><button data-a="home">לתפריט</button>`,true)}
   else{tone(300,.6,'sawtooth',.15,90);screen(`<h1>נגמר הזמן</h1><p>חסרו: ${L.goals.map((g,i)=>got[i]<g.n?`${g.n-got[i]} ${ITEMS[g.k].n}`:'').filter(Boolean).join(', ')}</p><button class="go" data-lv="${L.n}">לנסות שוב</button><button data-a="home">לתפריט</button>`,true)}}
 function pauseGame(){if(state!=='play')return;state='pause';drag=null;screen(`<h2>הפסקה</h2><button class="go" data-a="start">להמשיך</button><button data-lv="${L.n}">להתחיל מחדש</button><button data-a="home">לתפריט</button>`,true)}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.lv)intro(+b.dataset.lv);else if(b.dataset.a==='start')play();else if(b.dataset.a==='home')home();
+  if(b.dataset.pg){page=+b.dataset.pg;home()}else if(b.dataset.lv)intro(+b.dataset.lv);else if(b.dataset.a==='start')play();else if(b.dataset.a==='home'){page=-1;home()}
   else if(b.dataset.a==='mute'){mute=!mute;try{localStorage.setItem('bolanMute',mute?'1':'0')}catch(_){}home()}});
 $('pause').onclick=pauseGame;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});

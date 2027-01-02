@@ -71,13 +71,14 @@ function makeMap(L){
  return{t,town:[tx,ty],houses:h,lakes};
 }
 const gcv=document.createElement('canvas');gcv.width=gcv.height=N*8;const gx=gcv.getContext('2d');let gtex,dirty=false;
-function paint(i){const x=i%N,y=i/N|0,px=x*8,py=y*8,t=G.t[i];gx.fillStyle=G.burnt[i]?'#2b241f':['#8d8a47','#4c5c2a','#245f7c','','#98875c','#86835f','#8a6a45'][t];gx.fillRect(px,py,8,8);
+function paint(i){const x=i%N,y=i/N|0,px=x*8,py=y*8,t=G.t[i];gx.fillStyle=G.burnt[i]?'#2b241f':['#8d8a47','#4c5c2a','#245f7c','','#98875c','#86835f','#8a6a45','#55575c'][t];gx.fillRect(px,py,8,8);
+ if(G.city&&t===PAVE&&!G.burnt[i]&&!(y>=AIR.y-3)){gx.fillStyle='#45484e';gx.fillRect(px,py,8,8);gx.fillStyle='#cfc9a8';if(x%4===0&&y%4!==0)gx.fillRect(px+3,py+2,1,4);else if(y%4===0&&x%4!==0)gx.fillRect(px+2,py+3,4,1)}
  if(G.burnt[i]&&(i*31)%7<2){gx.fillStyle='#4a4038';gx.fillRect(px+(i%5),py+(i%3),3,3)}
  if(G.wet[i]>0&&t!==WATER&&t!==PAVE){gx.fillStyle='rgba(25,45,70,.4)';gx.fillRect(px,py,8,8)}dirty=true}
 function buildScene(){
  scene=new T.Scene();G.env=skyInit(scene);
  gtex=new T.CanvasTexture(gcv);gtex.encoding=T.sRGBEncoding;gtex.anisotropy=rnd.capabilities.getMaxAnisotropy();for(let i=0;i<N*N;i++)paint(i);
- const gr=new T.Mesh(new T.PlaneGeometry(N*S,N*S),groundMat(gtex));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
+ const gr=new T.Mesh(new T.PlaneGeometry(N*S,N*S),groundMat(gtex,G.city?.08:1));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
  const out=new T.Mesh(new T.PlaneGeometry(2000,2000),mat(0x6f7138));out.rotation.x=-Math.PI/2;out.position.y=-.4;scene.add(out);
  mountains(scene);
  const pine=[],oak=[];for(let i=0;i<N*N;i++){const forest=G.t[i]===FOREST,lone=G.t[i]===GRASS&&R()<.045&&!nearBase(i%N,i/N|0,1);if(forest||lone)for(let k=0;k<(forest?2:1);k++)(R()<.7?pine:oak).push({i,x:W(i%N)+(R()-.5)*3.4,z:W(i/N|0)+(R()-.5)*3.4,s:.75+R()*.7})}
@@ -107,7 +108,7 @@ function step(){
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(!inb(a,b))continue;const j=I(a,b);if(G.fire[j]>0||!flammable(j)||G.wet[j]>0)continue;
    const l=Math.hypot(dx,dy),al=(dx*wx+dy*wy)/l,k=(G.t[j]===FOREST?.012:G.t[j]===HOUSE?.018:.007)*(1+al*G.wind.s*2.2)*G.D.spread*(l>1?.6:1)*G.fire[i]*(G.li===0?.5:1);if(Math.random()<k)add.push(j)}
   if(G.age[i]>(t===FOREST?30:t===HOUSE?22:16)){G.fire[i]=0;G.burnt[i]=1;if(t===FOREST){(G.trees.at[i]||[]).forEach(([im,n])=>{im.setColorAt(n,new T.Color(0x0a0807));im.instanceColor.needsUpdate=true})}
-   if(t===HOUSE){G.lost++;const h=G.hm[i];h.scale.y=.3;h.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.color.set(0x241d18)}});tip('🏚️ בית נשרף')}paint(i)}
+   if(t===HOUSE){G.lost++;const h=G.hm[i];if(h&&h.burn)h.burn();else if(h){h.scale.y=.3;h.traverse(o=>{if(o.material){const dark=m=>{const c=m.clone();c.color.set(0x241d18);return c};o.material=Array.isArray(o.material)?o.material.map(dark):dark(o.material)}});}tip('🏚️ בית נשרף')}paint(i)}
  }
  add.forEach(j=>G.fire[j]=Math.max(G.fire[j],.3));G.fireN=n;
 }
@@ -148,7 +149,7 @@ function takeoff(dt,sy,up){
   if(q.y>13){p.to='';p.gear=0;if(u.gear)u.gear.visible=false;$('drop').innerHTML='💧<br>הטל מים';tip('מעולה! עקבו אחרי החץ אל האש',5)}}
  q.x+=p.v*dt;p.roll=0;p.h=0;p.m.rotation.set(p.to==='roll'&&p.v>5?Math.sin(G.time*31)*.006:0,0,p.pitch);
 }
-const ground=(x,z)=>{const a=C(x),b=C(z);if(!inb(a,b))return{h:0,water:false};const t=G.t[I(a,b)];return{h:t===FOREST&&!G.burnt[I(a,b)]?3:t===HOUSE?3:0,water:t===WATER,pave:t===PAVE}};
+const ground=(x,z)=>{const a=C(x),b=C(z);if(!inb(a,b))return{h:0,water:false};const t=G.t[I(a,b)];return{h:G.hh&&G.hh[I(a,b)]?G.hh[I(a,b)]:t===FOREST&&!G.burnt[I(a,b)]?3:t===HOUSE?3:0,water:t===WATER,pave:t===PAVE}};
 function fly(dt){
  const p=G.p,K=KIND[p.k],q=p.m.position,heli=p.k==='heli';
  const u_=p.m.userData,spin=p.to==='ready'?14:42;if(u_.rotor){u_.rotor.rotation.y+=dt*26;u_.tail.rotation.z+=dt*30}else (u_.props||[]).forEach(o=>HERC?o.rotation.z+=spin*dt:o.rotation.x+=spin*dt);
@@ -192,11 +193,11 @@ const dm=new T.Object3D();
 function fx(dt,now){
  let n=0;const lit=[];
  for(let i=0;i<N*N&&n<2197;i++)if(G.fire[i]>0){lit.push(i);for(let k=0;k<2;k++){const s=(.55+G.fire[i]*.75)*(G.t[i]===GRASS?.7:1.15)*(k?.75:1)*(1+Math.sin(now*(9+k*3)+i+k*2)*.22);
-   dm.position.set(W(i%N)+Math.sin(i*3.1+k*2.4)*1.4,0,W(i/N|0)+Math.cos(i*1.7+k*2.4)*1.4);dm.rotation.set(0,Math.atan2(cam.position.x-dm.position.x,cam.position.z-dm.position.z),0);dm.scale.set(s,s,s);dm.updateMatrix();flames.setMatrixAt(n++,dm.matrix)}}
+   dm.position.set(W(i%N)+Math.sin(i*3.1+k*2.4)*1.4,G.hh&&G.hh[i]?G.hh[i]*(G.burnt[i]?.3:.85):0,W(i/N|0)+Math.cos(i*1.7+k*2.4)*1.4);dm.rotation.set(0,Math.atan2(cam.position.x-dm.position.x,cam.position.z-dm.position.z),0);dm.scale.set(s,s,s);dm.updateMatrix();flames.setMatrixAt(n++,dm.matrix)}}
  flames.count=n;flames.instanceMatrix.needsUpdate=true;
  TIME.value=now;{let g=0;for(const i of lit){if(g>=700)break;const s=G.fire[i]*(1+Math.sin(now*7+i)*.12);dm.position.set(W(i%N),.35,W(i/N|0));dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.updateMatrix();G.glow.setMatrixAt(g++,dm.matrix)}G.glow.count=g;G.glow.instanceMatrix.needsUpdate=true}
  let spawnN=lit.length?2:0;
- for(const q of smoke){if(q.life<=0){if(spawnN>0&&Math.random()<.2){spawnN--;const i=lit[Math.random()*lit.length|0];q.life=1;q.s.position.set(W(i%N),5,W(i/N|0));q.s.visible=true}else continue}
+ for(const q of smoke){if(q.life<=0){if(spawnN>0&&Math.random()<.2){spawnN--;const i=lit[Math.random()*lit.length|0];q.life=1;q.s.position.set(W(i%N),5+(G.hh?G.hh[i]||0:0),W(i/N|0));q.s.visible=true}else continue}
   q.life-=dt*.14;const p=q.s.position;p.y+=dt*4;p.x+=Math.cos(G.wind.a)*G.wind.s*dt*6;p.z+=Math.sin(G.wind.a)*G.wind.s*dt*6;q.s.scale.setScalar(5+(1-q.life)*16);q.s.material.opacity=Math.max(0,q.life)*.6;if(q.life<=0)q.s.visible=false}
  parts=parts.filter(q=>{q.life-=dt;const p=q.s.position;p.x+=q.vx*dt;p.y+=q.vy*dt;p.z+=q.vz*dt;q.vy-=22*dt;q.s.scale.multiplyScalar(1+dt*.5);if(q.life<=0||p.y<0){scene.remove(q.s);q.s.material.dispose();return false}return true});
  if(dirty){gtex.needsUpdate=true;dirty=false}
@@ -228,7 +229,7 @@ function hud(dt){
  const wa=Math.atan2(-Math.sin(G.wind.a),Math.cos(G.wind.a))-p.h;$('wind').style.transform=`rotate(${-wa}rad)`;
  $('sF').textContent='🔥 '+G.fireN+(G.waves?' · עוד '+G.waves:'');$('sH').textContent='🏠 '+(G.houses-G.lost)+'/'+G.houses;
  mapT-=dt;if(mapT<=0){mapT=.2;const k=110/N;
-  for(let i=0;i<N*N;i++){const t=G.t[i];mx.fillStyle=G.fire[i]>0?'#ff5a1f':t===HOUSE&&!G.burnt[i]?'#fff':G.burnt[i]?'#222':['#6c6f34','#3f4f24','#2d8fd0','','#444','#999','#d9a35f'][t];mx.fillRect((i%N)*k,(i/N|0)*k,k+1,k+1)}
+  for(let i=0;i<N*N;i++){const t=G.t[i];mx.fillStyle=G.fire[i]>0?'#ff5a1f':t===HOUSE&&!G.burnt[i]?'#fff':G.burnt[i]?'#222':['#6c6f34','#3f4f24','#2d8fd0','','#444','#999','#d9a35f','#f0f'][t];mx.fillRect((i%N)*k,(i/N|0)*k,k+1,k+1)}
   mx.save();mx.translate((q.x+HW)/(N*S)*110,(q.z+HW)/(N*S)*110);mx.rotate(-p.h);mx.fillStyle='#ffe14d';mx.strokeStyle='#000';mx.beginPath();mx.moveTo(8,0);mx.lineTo(-5,-5);mx.lineTo(-5,5);mx.closePath();mx.fill();mx.stroke();mx.restore();
   goal=G.D.fuel&&p.fuel<28?{n:'⛽ לבסיס',x:W(AIR.x+RW/2),z:W(AIR.y+2),d:Math.hypot(W(AIR.x+RW/2)-q.x,W(AIR.y+2)-q.z)}:p.water<12?{n:'💧 למים',...nearest(q.x,q.z,i=>G.t[i]===WATER)}:{n:'🔥 לאש',...nearest(q.x,q.z,i=>G.fire[i]>0)}}
  const a=$('arrow');if(goal&&goal.d>18&&!p.to){let d=Math.atan2(-(goal.z-q.z),goal.x-q.x)-p.h;d=Math.atan2(Math.sin(d),Math.cos(d));a.style.visibility='visible';a.firstChild.textContent='⬆';a.firstChild.style.transform=`rotate(${-d}rad)`;a.lastChild.textContent=goal.n+' · '+Math.round(goal.d*4)+' מ׳'}else a.style.visibility='hidden';

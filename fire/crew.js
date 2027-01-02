@@ -16,7 +16,7 @@ function buttons(){
  if(k==='heli'){$('bUp').textContent='▲';$('bDn').textContent='▼'}else{$('bUp').textContent='מהר';$('bDn').textContent='לאט'}
  for(const b of $('veh').children)b.classList.toggle('on',b.dataset.v===k);
 }
-const HINT={plane:'מטוס: הרבה מים בבת אחת. לחצו "המראה".',heli:'מסוק: מדויק, ויכול לחלץ תושבים כשמרחפים נמוך.',truck:'כבאית: ג׳ויסטיק לנהיגה, החזיקו "התז מים". ממלאים ליד אגם או בבסיס.',dozer:'דחפור: נסעו לפני האש עם להב למטה כדי לחפור קו שהאש לא עוברת.'};
+const HINT={plane:'מטוס: הרבה מים בבת אחת. לחצו "המראה".',heli:'מסוק: מדויק, ויכול לחלץ תושבים כשמרחפים נמוך.',truck:'כבאית: ג׳ויסטיק לנהיגה, החזיקו "התז מים". ממלאים ליד אגם, בבסיס או בברז כיבוי.',dozer:'דחפור: נסעו לפני האש עם להב למטה כדי לחפור קו שהאש לא עוברת.'};
 function park(){ /* an aircraft left behind returns to base, keeping what is in its tanks */
  const p=G.p;if(isGround(p.k)){p.v=0;return}const keep={water:p.water,fuel:p.fuel,hp:p.hp};spawn();Object.assign(p,keep)}
 function switchTo(k){
@@ -68,18 +68,19 @@ function drive(dt){
  const want=sy>0?sy*max:sy*max*.5;p.v+=(want-p.v)*Math.min(1,dt*2.5);
  p.h-=sx*dt*(dz?1.6:1.9)*(p.v<-1?-1:1)*Math.min(1,.35+Math.abs(p.v)/6);
  const nx=q.x+Math.cos(p.h)*p.v*dt,nz=q.z-Math.sin(p.h)*p.v*dt,na=C(nx),nb=C(nz),nt=inb(na,nb)?G.t[I(na,nb)]:WATER;
- if(nt===WATER||(nt===HOUSE&&Math.hypot(nx-W(na),nz-W(nb))<1.9&&!G.burnt[I(na,nb)]))p.v*=-.25;else{q.x=nx;q.z=nz}
+ if(nt===WATER||nt===BIG||(G.city&&nt===HOUSE&&!G.burnt[I(na,nb)])||(!dz&&blocked(nx,nz))||(nt===HOUSE&&Math.hypot(nx-W(na),nz-W(nb))<1.9&&!G.burnt[I(na,nb)]))p.v*=-.25;else{q.x=nx;q.z=nz}
  p.m.rotation.set(0,p.h,0);q.y=Math.abs(p.v)>1?Math.sin(G.time*22)*.03:0;
  if(dz){if(p.blade&&Math.abs(p.v)>.8){const fx_=Math.cos(p.h),fz=-Math.sin(p.h);for(const s of[-3,0,3]){const x=C(q.x+fx_*2-fz*s),y=C(q.z+fz*2+fx_*s);if(inb(x,y))clearCell(I(x,y))}
     if(Math.random()<dt*14)part(q.x+fx_*2.5,.5,q.z+fz*2.5,(Math.random()-.5)*4,3,(Math.random()-.5)*4,.6,1.6,1)}}
  else{
-  let wet=false;for(let y=b-2;y<=b+2;y++)for(let x=a-2;x<=a+2;x++)if(inb(x,y)&&(G.t[I(x,y)]===WATER||G.t[I(x,y)]===PAVE))wet=true;
+  const wet=canFill(q);
   p.filling=wet&&p.water<100&&(p.water<=0||!ctl.drop&&!keys[' ']);if(p.filling){p.water=Math.min(100,p.water+30*dt);if(p.water>=100){tip('המיכל מלא',2);beep(700,.25)}}
   if((ctl.drop||keys[' '])&&p.water>0){
    p.water=Math.max(0,p.water-7*G.D.drain*dt);
    /* the nozzle turns by itself to a fire in front */
    let tx=q.x+Math.cos(p.h)*11,tz=q.z-Math.sin(p.h)*11,best=22;
    for(let y=b-6;y<=b+6;y++)for(let x=a-6;x<=a+6;x++)if(inb(x,y)&&G.fire[I(x,y)]>0){const dx=W(x)-q.x,dzz=W(y)-q.z,d=Math.hypot(dx,dzz);let g=Math.atan2(-dzz,dx)-p.h;g=Math.atan2(Math.sin(g),Math.cos(g));if(d<best&&(Math.abs(g)<1.25||d<7)){best=d;tx=W(x);tz=W(y)}}
+   const mg=G.mega&&G.mega.find(m=>m.stage===2);if(mg){const d=Math.hypot(mg.x-q.x,mg.z-q.z);let g=Math.atan2(-(mg.z-q.z),mg.x-q.x)-p.h;g=Math.atan2(Math.sin(g),Math.cos(g));if(d<24&&(Math.abs(g)<1.25||d<11)){tx=mg.x;tz=mg.z}}
    const T_=.55;for(let n=0;n<2;n++)part(q.x,3,q.z,(tx-q.x)/T_+(Math.random()-.5)*4,(-3+11*T_*T_)/T_+(Math.random()-.5)*2,(tz-q.z)/T_+(Math.random()-.5)*4,T_,1.4);
    p.acc=(p.acc||0)+dt;if(p.acc>.15){drops.push({t:T_,x:tx,z:tz,r:1,a:p.acc*3.8});p.acc=0}
    if(p.water<=0)tip('נגמרו המים. נסעו לאגם או לבסיס 🔵',4)}
@@ -91,8 +92,8 @@ const fly0=fly;fly=function(dt){if(isGround(G.p.k)){ring.visible=false;drive(dt)
 const camera0=camera;
 camera=function(dt){
  const p=G.p;if(!isGround(p.k))return camera0(dt);
- const q=p.m.position,fx_=Math.cos(p.h),fz=-Math.sin(p.h),k=Math.min(1,dt*4),back=12,e=G.env;
- cam.position.x+=(q.x-fx_*back-cam.position.x)*k;cam.position.z+=(q.z-fz*back-cam.position.z)*k;cam.position.y+=(17-cam.position.y)*k;cam.lookAt(q.x+fx_*5,1,q.z+fz*5);
+ const q=p.m.position,fx_=Math.cos(p.h),fz=-Math.sin(p.h),k=Math.min(1,dt*4),back=G.city?7:12,high=G.city?27:17,e=G.env;
+ cam.position.x+=(q.x-fx_*back-cam.position.x)*k;cam.position.z+=(q.z-fz*back-cam.position.z)*k;cam.position.y+=(high-cam.position.y)*k;cam.lookAt(q.x+fx_*5,1,q.z+fz*5);
  const f=cam.aspect<1?74:58;if(Math.abs(cam.fov-f)>.2){cam.fov+=(f-cam.fov)*k;cam.updateProjectionMatrix()}
  e.sky.position.copy(cam.position);e.sun.target.position.copy(q);e.sun.position.copy(q).addScaledVector(SUN,120);
 };
@@ -106,9 +107,9 @@ function sosStep(dt){
  if((G.sosT-=dt)<=0)G.sosT=G.sos.length<2&&sosAdd()?(G.D.every):6;
  const p=G.p,q=p.m.position;let shown=false;
  G.sos=G.sos.filter(o=>{
-  const x=W(o.i%N),z=W(o.i/N|0);o.s.position.y=7+Math.sin(G.time*4)*.6;
+  const x=W(o.i%N),z=W(o.i/N|0);o.s.position.y=(G.hh?G.hh[o.i]||0:0)+7+Math.sin(G.time*4)*.6;
   if(G.burnt[o.i]){scene.remove(o.s);G.miss++;banner('אוי לא','לא הספקנו לחלץ');return false}
-  const d=Math.hypot(q.x-x,q.z-z),ok=p.k==='truck'?d<9&&Math.abs(p.v)<2.5:p.k==='heli'?d<8&&q.y<10&&Math.abs(p.v)<5:false;
+  const d=Math.hypot(q.x-x,q.z-z),ok=p.k==='truck'?d<9&&Math.abs(p.v)<2.5:p.k==='heli'?d<8&&q.y<(G.hh?G.hh[o.i]||0:0)+9&&Math.abs(p.v)<5:false;
   if(ok){o.k+=dt/3;shown=true;$('sosBar').textContent='מחלצים... '+Math.round(Math.min(1,o.k)*100)+'%'}else o.k=Math.max(0,o.k-dt/2);
   if(o.k>=1){scene.remove(o.s);G.saved++;banner('כל הכבוד','התושבים חולצו');beep(520,.2);setTimeout(()=>beep(780,.4),200);return false}
   return true});
@@ -125,7 +126,7 @@ hud=function(dt){
  if(gr){$('fuelRow').style.display='none';$('sA').textContent=p.k==='dozer'?'חפרתם '+(G.cut||0)*4+' מ׳'+(p.blade?' · להב למטה':''):Math.round(Math.abs(p.v)*5)+' קמ״ש'+(p.filling?' · ממלא!':'')}
  if(G.sos.length)$('sF').textContent+=' · 🆘 '+G.sos.length;
  const sos=(p.k==='truck'||p.k==='heli')&&G.sos.length&&!p.to?G.sos[0]:null;
- const g=sos?{n:'🆘 לחילוץ',x:W(sos.i%N),z:W(sos.i/N|0)}:gr?(p.k==='truck'&&p.water<12?{n:'💧 למים',...nearest(q.x,q.z,i=>G.t[i]===WATER||G.t[i]===PAVE)}:{n:'🔥 לאש',...nearest(q.x,q.z,i=>G.fire[i]>0)}):null;
+ const g=sos?{n:'🆘 לחילוץ',x:W(sos.i%N),z:W(sos.i/N|0)}:gr?(p.k==='truck'&&p.water<12?{n:'💧 למים',...fillPoint(q)}:{n:'🔥 לאש',...nearest(q.x,q.z,i=>G.fire[i]>0)}):null;
  if(g){const a=$('arrow'),d_=Math.hypot(g.x-q.x,g.z-q.z);if(d_>9){let d=Math.atan2(-(g.z-q.z),g.x-q.x)-p.h;d=Math.atan2(Math.sin(d),Math.cos(d));a.style.visibility='visible';a.firstChild.textContent='⬆';a.firstChild.style.transform=`rotate(${-d}rad)`;a.lastChild.textContent=g.n+' · '+Math.round(d_*4)+' מ׳'}else a.style.visibility='hidden'}
  const k=110/(N*S),dot=(x,z,c,r)=>{mx.fillStyle=c;mx.beginPath();mx.arc((x+HW)*k,(z+HW)*k,r,0,7);mx.fill()};
  for(const u of Object.values(G.units))if(u!==p&&isGround(u.k))dot(u.m.position.x,u.m.position.z,u.k==='truck'?'#ff2a2a':'#ffd21f',3.5);

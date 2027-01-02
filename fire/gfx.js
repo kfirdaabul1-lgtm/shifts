@@ -28,16 +28,16 @@ function skyInit(scene){
 let ENV=null;
 function envMap(){if(!ENV){const p=new T.PMREMGenerator(rnd),s=new T.Scene(),em=skyMat.clone();em.fragmentShader=em.fragmentShader.replace(/\}\s*$/,'\n#include <encodings_fragment>\n}');s.add(new T.Mesh(new T.SphereGeometry(50,24,12),em));ENV=p.fromScene(s).texture;p.dispose()}return ENV}
 /* ground: the game canvas, with soft edges, grain and moving water */
-function groundMat(tex){
+function groundMat(tex,warp=1){
  const m=new T.MeshLambertMaterial({map:tex});
- m.onBeforeCompile=sh=>{sh.uniforms.nz={value:NOISE};sh.uniforms.tt=TIME;sh.uniforms.sd={value:SUN};
+ m.onBeforeCompile=sh=>{sh.uniforms.nz={value:NOISE};sh.uniforms.wk={value:warp};sh.uniforms.tt=TIME;sh.uniforms.sd={value:SUN};
   sh.vertexShader='varying vec3 wp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader='varying vec3 wp;uniform sampler2D nz;uniform float tt;uniform vec3 sd;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+  sh.fragmentShader='varying vec3 wp;uniform sampler2D nz;uniform float tt,wk;uniform vec3 sd;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
    vec3 n1=texture2D(nz,wp.xz*.019).rgb,n2=texture2D(nz,wp.xz*.093).rgb,n0=texture2D(nz,wp.xz*.0045).rgb;
-   vec2 wu=vUv+(vec2(n1.r,n1.g)-.5)*.016+(vec2(n2.r,n2.g)-.5)*.004;
+   vec2 wu=vUv+(vec2(n1.r,n1.g)-.5)*.016*wk+(vec2(n2.r,n2.g)-.5)*.004*wk;
    vec3 gc=texture2D(map,wu).rgb;
    float wat=smoothstep(.06,.14,gc.b-gc.r);
-   vec3 land=gc*(.68+.5*n2.b+.22*(n1.b-.5));land=mix(land,land*vec3(1.35,1.14,.7),smoothstep(.5,.8,n0.r)*.6);
+   vec3 land=gc*(.68+.5*n2.b+.22*(n1.b-.5));land=mix(land,land*vec3(1.35,1.14,.7),smoothstep(.5,.8,n0.r)*.6*wk);
    vec2 a=texture2D(nz,wp.xz*.045+vec2(tt*.02,tt*.013)).rg,b=texture2D(nz,wp.xz*.11-vec2(tt*.03,-tt*.02)).gb;
    vec3 wn=normalize(vec3((a.x-.5)*.35+(b.x-.5)*.25,1.4,(a.y-.5)*.35+(b.y-.5)*.25)),v=normalize(wp-cameraPosition),r=reflect(v,wn);
    vec3 water=mix(vec3(.04,.23,.34),vec3(.45,.62,.80),clamp(.06+pow(1.-max(dot(-v,wn),0.),4.),0.,.8))+vec3(1.,.85,.6)*pow(max(dot(r,sd),0.),60.)*1.4;

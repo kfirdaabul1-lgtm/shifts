@@ -42,6 +42,11 @@ const LEVELS=[
 ];
 let save={};try{save=JSON.parse(localStorage.getItem('fire_pilot'))||{}}catch(e){}
 const store=()=>{try{localStorage.setItem('fire_pilot',JSON.stringify(save))}catch(e){}};
+const DIFF=[
+ {n:'רגיל',spread:1,drain:1,fires:0,waves:0,every:55,lose:.5,scoop:7,shift:0,fuel:0},
+ {n:'קשה',spread:1.4,drain:1.2,fires:1,waves:1,every:48,lose:.3,scoop:4.5,shift:50,fuel:170},
+ {n:'טייס ותיק',spread:1.75,drain:1.4,fires:1,waves:3,every:40,lose:.2,scoop:3.5,shift:35,fuel:130}];
+const diff=()=>DIFF[save.d??1],star=i=>save['l'+i+'_'+(save.d??1)]||0,passed=i=>save['l'+i]||DIFF.some((_,d)=>save['l'+i+'_'+d]);
 const rnd=new T.WebGLRenderer({antialias:true});rnd.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.prepend(rnd.domElement);
 const cam=new T.PerspectiveCamera(65,1,1,1800);
 function resize(){rnd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:62;cam.updateProjectionMatrix()}
@@ -98,7 +103,7 @@ function step(){
   if(G.wet[i]>0){G.wet[i]-=.5;if(G.wet[i]<=0)paint(i)}
   if(G.fire[i]<=0)continue;n++;const x=i%N,y=i/N|0,t=G.t[i];G.age[i]+=.5;G.fire[i]=Math.min(1,G.fire[i]+.06);
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(!inb(a,b))continue;const j=I(a,b);if(G.fire[j]>0||!flammable(j)||G.wet[j]>0)continue;
-   const l=Math.hypot(dx,dy),al=(dx*wx+dy*wy)/l,k=(G.t[j]===FOREST?.012:G.t[j]===HOUSE?.018:.007)*(1+al*G.wind.s*2.2)*(l>1?.6:1)*G.fire[i]*(G.li===0?.5:1);if(Math.random()<k)add.push(j)}
+   const l=Math.hypot(dx,dy),al=(dx*wx+dy*wy)/l,k=(G.t[j]===FOREST?.012:G.t[j]===HOUSE?.018:.007)*(1+al*G.wind.s*2.2)*G.D.spread*(l>1?.6:1)*G.fire[i]*(G.li===0?.5:1);if(Math.random()<k)add.push(j)}
   if(G.age[i]>(t===FOREST?30:t===HOUSE?22:16)){G.fire[i]=0;G.burnt[i]=1;if(t===FOREST){(G.trees.at[i]||[]).forEach(([im,n])=>{im.setColorAt(n,new T.Color(0x0a0807));im.instanceColor.needsUpdate=true})}
    if(t===HOUSE){G.lost++;const h=G.hm[i];h.scale.y=.3;h.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.color.set(0x241d18)}});tip('🏚️ בית נשרף')}paint(i)}
  }
@@ -109,7 +114,7 @@ function douse(px,pz,r,amt){const x0=C(px),y0=C(pz);let out=0;for(let y=y0-r;y<=
 const KIND={plane:{n:'מטוס כיבוי',min:18,cruise:27,max:42,turn:1.15,rate:34,fill:55},heli:{n:'מסוק',min:-6,cruise:0,max:24,turn:1.8,rate:42,fill:48}};
 const ctl={x:0,y:0,up:0,dn:0,drop:0},keys={};
 function spawn(){
- const p=G.p,heli=p.k==='heli',u=p.m.userData;p.sit=u.sit||1.3;p.m.position.set(W(AIR.x)+(heli?30:4),p.sit,W(AIR.y)+(heli?0:10));p.h=0;p.v=0;p.pitch=0;p.roll=0;p.water=100;p.hp=100;
+ const p=G.p,heli=p.k==='heli',u=p.m.userData;p.sit=u.sit||1.3;p.m.position.set(W(AIR.x)+(heli?30:4),p.sit,W(AIR.y)+(heli?0:10));p.h=0;p.v=0;p.pitch=0;p.roll=0;p.water=100;p.hp=100;p.fuel=100;
  p.to=heli?'':'ready';p.spool=0;p.gear=1;p.t0=G.time;p.rot=0;p.intro=0;if(u.gear){u.gear.visible=true;u.gear.position.y=u.gearY}
  $('drop').innerHTML=heli?'💧<br>הטל מים':'🛫<br>המראה';
  cam.position.set(p.m.position.x+(heli?-16:15),heli?8:2.6,p.m.position.z+(heli?0:9));
@@ -118,8 +123,8 @@ function start(li){
  const endless=li<0,L=endless?{n:'משמרת בלי סוף',fires:3,waves:0,houses:20,wind:.6,head:6}:LEVELS[li];
  seed=endless?1+(Math.random()*1e6|0):211+li*5309;const m=makeMap(L);
  G={li,L,endless,t:m.t,town:m.town,houses:m.houses,lost:0,burnt:new Uint8Array(N*N),fire:new Float32Array(N*N),age:new Float32Array(N*N),wet:new Float32Array(N*N),
-  wind:{a:Math.atan2(m.town[1]-48,m.town[0]-48)+(R()-.5),s:L.wind},waves:L.waves,next:55,acc:0,time:0,over:false,fireN:0,score:0};
- buildScene();for(let f=0;f<L.fires;f++)ignite();for(let n=0;n<L.head;n++)step();
+  wind:{a:Math.atan2(m.town[1]-48,m.town[0]-48)+(R()-.5),s:L.wind},D:diff(),waves:L.waves+(endless?0:diff().waves),next:diff().every,shiftT:diff().shift,acc:0,time:0,over:false,fireN:0,score:0};
+ buildScene();for(let f=0;f<L.fires+G.D.fires;f++)ignite();for(let n=0;n<L.head;n++)step();
  const k=save.k||'plane',mesh=k==='heli'?mHeli():HERC?mHerc():mPlane();if(k==='heli'||!HERC)mesh.scale.setScalar(1.7);mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});mesh.rotation.order='YZX';if(mesh.userData.gear)mesh.userData.gearY=mesh.userData.gear.position.y;scene.add(mesh);G.p={k,m:mesh};spawn();paused=false;$('bp').textContent='⏸';
  $('menu').classList.add('hide');$('hud').classList.remove('hide');$('drop').classList.remove('on');ctl.drop=ctl.up=ctl.dn=0;
  const heli=k==='heli';$('bUp').textContent=heli?'▲':'מהר';$('bDn').textContent=heli?'▼':'לאט';
@@ -141,7 +146,7 @@ function takeoff(dt,sy,up){
   if(q.y>13){p.to='';p.gear=0;if(u.gear)u.gear.visible=false;$('drop').innerHTML='💧<br>הטל מים';tip('מעולה! עקבו אחרי החץ אל האש',5)}}
  q.x+=p.v*dt;p.roll=0;p.h=0;p.m.rotation.set(p.to==='roll'&&p.v>5?Math.sin(G.time*31)*.006:0,0,p.pitch);
 }
-const ground=(x,z)=>{const a=C(x),b=C(z);if(!inb(a,b))return{h:0,water:false};const t=G.t[I(a,b)];return{h:t===FOREST&&!G.burnt[I(a,b)]?3:t===HOUSE?3:0,water:t===WATER}};
+const ground=(x,z)=>{const a=C(x),b=C(z);if(!inb(a,b))return{h:0,water:false};const t=G.t[I(a,b)];return{h:t===FOREST&&!G.burnt[I(a,b)]?3:t===HOUSE?3:0,water:t===WATER,pave:t===PAVE}};
 function fly(dt){
  const p=G.p,K=KIND[p.k],q=p.m.position,heli=p.k==='heli';
  const u_=p.m.userData,spin=p.to==='ready'?14:42;if(u_.rotor){u_.rotor.rotation.y+=dt*26;u_.tail.rotation.z+=dt*30}else (u_.props||[]).forEach(o=>HERC?o.rotation.z+=spin*dt:o.rotation.x+=spin*dt);
@@ -159,10 +164,15 @@ function fly(dt){
   else if(q.y<g.h+1){q.y=g.h+2.5;p.pitch=.3;hurt(25,'פגעתם בקרקע! משכו למעלה')}}
  q.x+=Math.cos(p.h)*p.v*dt;q.z-=Math.sin(p.h)*p.v*dt;p.m.rotation.set(p.roll,p.h,p.pitch);
  /* water: scoop from lakes, drop on fires */
- const gn=ground(q.x,q.z);p.filling=gn.water&&q.y<(heli?7:5)&&p.water<100;
+ const gn=ground(q.x,q.z);p.filling=gn.water&&q.y<(heli?G.D.scoop+2:G.D.scoop)&&p.water<100;
+ if(G.D.fuel){const base=gn.pave&&q.y<12&&p.fuel<100;if(base){p.fuel=Math.min(100,p.fuel+45*dt);if(p.fuel>=100){tip('מיכל הדלק מלא',3);beep(700,.3)}}else p.fuel=Math.max(0,p.fuel-100/G.D.fuel*dt);
+  p.refuel=base;
+  if(p.fuel<22&&G.time-(p.warn||0)>6){p.warn=G.time;tip('⛽ דלק נמוך! טוסו נמוך מעל המסלול',4);beep(330,.5)}
+  if(p.fuel<=0){p.v=Math.max(heli?0:12,p.v-14*dt);q.y-=7*dt;if(q.y<=1.2){banner('נגמר הדלק','ממריאים מחדש');spawn();return}}}
+ if(G.D.fuel){const a_=C(q.x),b_=C(q.z);if(inb(a_,b_)&&G.fire[I(a_,b_)]>0&&q.y<30){q.y+=(Math.random()-.35)*14*dt;p.h+=(Math.random()-.5)*dt*.9;p.m.rotation.x+=(Math.random()-.5)*.12}}
  if(p.filling){p.water=Math.min(100,p.water+K.fill*dt);for(let n=0;n<2;n++)part(q.x+(Math.random()-.5)*4,.4,q.z+(Math.random()-.5)*4,0,5,0,.5,1.6);if(p.water>=100)tip('המיכל מלא! אל האש',3)}
  const dropping=(ctl.drop||keys[' '])&&p.water>0&&!p.filling&&!p.hold;
- if(dropping){p.water=Math.max(0,p.water-K.rate*dt);p.acc=(p.acc||0)+dt;
+ if(dropping){p.water=Math.max(0,p.water-K.rate*G.D.drain*dt);p.acc=(p.acc||0)+dt;
   for(let n=0;n<3;n++)part(q.x+(Math.random()-.5)*3,q.y-1.2,q.z+(Math.random()-.5)*3,Math.cos(p.h)*p.v+(Math.random()-.5)*4,0,-Math.sin(p.h)*p.v+(Math.random()-.5)*4,4,2.4);
   if(p.acc>.1){const t=Math.sqrt(2*q.y/22);drops.push({land:1,t,x:q.x+Math.cos(p.h)*p.v*t,z:q.z-Math.sin(p.h)*p.v*t,r:q.y<22?3:4,a:(q.y<22?1.3:q.y<38?.9:.55)*p.acc*8});p.acc=0}
   if(p.water<=0)tip('נגמרו המים. חזרו לאגם 🔵',4)}
@@ -193,17 +203,18 @@ function nearest(x,z,fn){let best=null,bd=1e12;for(let i=0;i<N*N;i++)if(fn(i)){c
 function tick(dt){
  if(!G||G.over)return;G.time+=dt;G.acc+=dt;
  while(G.acc>=.5){G.acc-=.5;step()}
+ if(G.D.shift&&(G.shiftT-=dt)<=0){G.shiftT=G.D.shift;G.wind.a+=(Math.random()<.5?-1:1)*(1+Math.random());G.wind.s=Math.min(1,G.wind.s+.12);banner('שימו לב','הרוח משתנה!');beep(240,.8)}
  fly(dt);
  drops=drops.filter(d=>{d.t-=dt;if(d.t>0)return true;douse(d.x,d.z,d.r,d.a);return false});
  const out=!G.fire.some(v=>v>0);G.next-=dt;
- if(G.endless){if(G.next<=0||out&&G.next<25){G.next=Math.max(25,50-G.time/30);ignite();G.wind.s=Math.min(1,.6+G.time/600);banner('מוקד החירום','מוקד אש חדש')}}
- else if(G.waves>0&&(G.next<=0||out&&G.next<28)){G.waves--;G.next=55;ignite();banner('מוקד החירום','מוקד אש חדש');beep(520,.5)}
- if(G.lost>G.houses*.5)finish(false);else if(!G.endless&&out&&!G.waves&&!G.fire.some(v=>v>0))finish(true);
+ if(G.endless){if(G.next<=0||out&&G.next<25){G.next=Math.max(20,(G.D.every-5)-G.time/30);ignite();G.wind.s=Math.min(1,.6+G.time/600);banner('מוקד החירום','מוקד אש חדש')}}
+ else if(G.waves>0&&(G.next<=0||out&&G.next<28)){G.waves--;G.next=G.D.every;ignite();banner('מוקד החירום','מוקד אש חדש');beep(520,.5)}
+ if(G.lost>G.houses*G.D.lose)finish(false);else if(!G.endless&&out&&!G.waves&&!G.fire.some(v=>v>0))finish(true);
 }
 function finish(win){
  G.over=true;engine(0);let st=0,extra='';
- if(win){st=1+(G.lost===0?1:0)+(G.time<120+G.li*40?1:0);save['l'+G.li]=Math.max(save['l'+G.li]||0,st);store()}
- if(G.endless){const s=Math.round(G.time);if(s>(save.best||0)){save.best=s;store();extra='<p>🏅 שיא חדש!</p>'}extra+=`<p>החזקתם ${s} שניות</p>`}
+ if(win){st=1+(G.lost===0?1:0)+(G.time<120+G.li*40?1:0);const key='l'+G.li+'_'+(save.d??1);save[key]=Math.max(save[key]||0,st);store()}
+ if(G.endless){const s=Math.round(G.time);const bk='best'+(save.d??1);if(s>(save[bk]||0)){save[bk]=s;store();extra='<p>🏅 שיא חדש!</p>'}extra+=`<p>החזקתם ${s} שניות</p>`}
  show(`<h1>${win?'האש כבויה!':'העיירה אבדה'}</h1>${win?`<p class="st" style="font-size:40px">${'★'.repeat(st)}${'☆'.repeat(3-st)}</p>`:''}${extra}<p>כיביתם ${G.score} מוקדים<br>בתים שנשרפו: ${G.lost} מתוך ${G.houses}<br>זמן: ${Math.round(G.time)} שניות</p>`+
   (win&&G.li<LEVELS.length-1?`<button class="go" data-l="${G.li+1}">לשלב הבא</button>`:'')+`<button class="go" data-l="${G.li}">שוב</button><button data-menu>תפריט</button>`);
 }
@@ -211,12 +222,13 @@ function finish(win){
 const mx=$('map').getContext('2d');let mapT=0,goal=null;
 function hud(dt){
  const p=G.p,q=p.m.position;
- $('gW').style.width=p.water+'%';$('gD').style.width=Math.max(0,p.hp)+'%';$('sA').textContent=(p.to?Math.round(p.v*5.2)+' קשר · ':'')+'גובה '+Math.round(Math.max(0,q.y-p.sit)*4)+' מ׳'+(p.filling?' · שואב!':'');
+ $('gW').style.width=p.water+'%';$('fuelRow').style.display=G.D.fuel?'':'none';$('gF').style.width=p.fuel+'%';$('gF').style.background=p.fuel<22?'#ff4b3a':'#ffc233';$('gD').style.width=Math.max(0,p.hp)+'%';$('sA').textContent=(p.to?Math.round(p.v*5.2)+' קשר · ':'')+'גובה '+Math.round(Math.max(0,q.y-p.sit)*4)+' מ׳'+(p.filling?' · שואב!':'')+(p.refuel?' · מתדלק!':'');
+ const wa=Math.atan2(-Math.sin(G.wind.a),Math.cos(G.wind.a))-p.h;$('wind').style.transform=`rotate(${-wa}rad)`;
  $('sF').textContent='🔥 '+G.fireN+(G.waves?' · עוד '+G.waves:'');$('sH').textContent='🏠 '+(G.houses-G.lost)+'/'+G.houses;
  mapT-=dt;if(mapT<=0){mapT=.2;const k=110/N;
   for(let i=0;i<N*N;i++){const t=G.t[i];mx.fillStyle=G.fire[i]>0?'#ff5a1f':t===HOUSE&&!G.burnt[i]?'#fff':G.burnt[i]?'#222':['#6c6f34','#3f4f24','#2d8fd0','','#444','#999'][t];mx.fillRect((i%N)*k,(i/N|0)*k,k+1,k+1)}
   mx.save();mx.translate((q.x+HW)/(N*S)*110,(q.z+HW)/(N*S)*110);mx.rotate(-p.h);mx.fillStyle='#ffe14d';mx.strokeStyle='#000';mx.beginPath();mx.moveTo(8,0);mx.lineTo(-5,-5);mx.lineTo(-5,5);mx.closePath();mx.fill();mx.stroke();mx.restore();
-  goal=p.water<12?{n:'💧 למים',...nearest(q.x,q.z,i=>G.t[i]===WATER)}:{n:'🔥 לאש',...nearest(q.x,q.z,i=>G.fire[i]>0)}}
+  goal=G.D.fuel&&p.fuel<28?{n:'⛽ לבסיס',x:W(AIR.x+RW/2),z:W(AIR.y+2),d:Math.hypot(W(AIR.x+RW/2)-q.x,W(AIR.y+2)-q.z)}:p.water<12?{n:'💧 למים',...nearest(q.x,q.z,i=>G.t[i]===WATER)}:{n:'🔥 לאש',...nearest(q.x,q.z,i=>G.fire[i]>0)}}
  const a=$('arrow');if(goal&&goal.d>18&&!p.to){let d=Math.atan2(-(goal.z-q.z),goal.x-q.x)-p.h;d=Math.atan2(Math.sin(d),Math.cos(d));a.style.visibility='visible';a.firstChild.textContent='⬆';a.firstChild.style.transform=`rotate(${-d}rad)`;a.lastChild.textContent=goal.n+' · '+Math.round(goal.d*4)+' מ׳'}else a.style.visibility='hidden';
 }
 function camera(dt){
@@ -239,14 +251,16 @@ function engine(v){if(!audio())return;if(!eng){const o=snd.createOscillator(),g=
  const p=G&&G.p;eng.g.gain.value=v===0||!p||save.mute?0:p.to==='roll'?.075:.035;if(p)eng.o.frequency.value=p.k==='heli'?48+p.v:p.to==='ready'?46:p.to==='roll'?52+Math.min(1,p.spool)*26+p.v*1.4:58+p.v*1.7}
 function show(h){const m=$('menu');m.innerHTML=h;m.classList.remove('hide');m.scrollTop=0}
 function menu(){
- if(G){G.over=true;engine(0)}$('hud').classList.add('hide');let open=true;const k=save.k||'plane';
+ if(G){G.over=true;engine(0)}$('hud').classList.add('hide');let open=true;const k=save.k||'plane',dn=save.d??1;
  show(`<h1>🔥 כוננות אש</h1><p>אתם הטייסים. שואבים מים מהאגם, טסים אל האש ומטילים.</p>
+ <div class="pick">${DIFF.map((d,i)=>`<button data-d="${i}" class="${dn===i?'on':''}">${d.n}</button>`).join('')}</div>
+ <p style="font-size:13px">${['אש רגועה, בלי דלק.','אש מהירה, רוח משתנה, דלק מוגבל. מאבדים אם נשרפים 30% מהבתים.','אש פראית, שאיבה ממש נמוכה, מעט דלק. מאבדים אם נשרפים 20% מהבתים.'][dn]}</p>
  <div class="pick"><button data-k="plane" class="${k==='plane'?'on':''}">✈️ מטוס כיבוי</button><button data-k="heli" class="${k==='heli'?'on':''}">🚁 מסוק</button></div>`+
- LEVELS.map((L,i)=>{const s=save['l'+i]||0,h=`<button class="lv" data-l="${i}" ${open?'':'disabled'}><span>${i+1}. ${L.n}</span><span class="st">${open?'★'.repeat(s)+'☆'.repeat(3-s):'🔒'}</span></button>`;open=!!s;return h}).join('')+
- `<button class="go" data-l="-1">🌡️ בלי סוף${save.best?' · שיא '+save.best+' ש׳':''}</button><button data-mute>${save.mute?'🔇 צליל כבוי':'🔊 צליל פועל'}</button><button data-ref>⚙️ רענון המשחק · גרסה 3</button><p><a class="alt" href="command.html">🗺️ מצב מפקד (המשחק הקודם)</a></p>`);
+ LEVELS.map((L,i)=>{const s=star(i),h=`<button class="lv" data-l="${i}" ${open?'':'disabled'}><span>${i+1}. ${L.n}</span><span class="st">${open?'★'.repeat(s)+'☆'.repeat(3-s):'🔒'}</span></button>`;open=!!passed(i);return h}).join('')+
+ `<button class="go" data-l="-1">🌡️ בלי סוף${save['best'+dn]?' · שיא '+save['best'+dn]+' ש׳':''}</button><button data-mute>${save.mute?'🔇 צליל כבוי':'🔊 צליל פועל'}</button><button data-ref>⚙️ רענון המשחק · גרסה 4</button><p><a class="alt" href="command.html">🗺️ מצב מפקד (המשחק הקודם)</a></p>`);
 }
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.l!==undefined)start(+d.l);else if(d.k){save.k=d.k;store();menu()}else if('mute'in d){save.mute=!save.mute;store();menu()}else if('menu'in d)menu();else if('ref'in d)location.reload()});
+ if(d.l!==undefined)start(+d.l);else if(d.d!==undefined){save.d=+d.d;store();menu()}else if(d.k){save.k=d.k;store();menu()}else if('mute'in d){save.mute=!save.mute;store();menu()}else if('menu'in d)menu();else if('ref'in d)location.reload()});
 $('bm').onclick=menu;
 $('bp').onclick=()=>{paused=!paused;$('bp').textContent=paused?'▶':'⏸';if(paused)engine(0)};
 /* touch: joystick + hold buttons, each with its own finger */
